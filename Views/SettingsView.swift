@@ -1,0 +1,216 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @ObservedObject var store: CalendarStore
+    var onClose: (() -> Void)?
+
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+
+    @State private var isShowingLifeCategoryManager = false
+    @State private var isShowingDeadlineCategoryManager = false
+    @State private var isShowingCustomAppearance = false
+    @State private var isShowingScreenTimeLab = false
+    @State private var isShowingAppCaptureLab = false
+    @State private var isShowingResetConfirmation = false
+    @AppStorage("dayTimeline.appearance")
+    private var appearanceRawValue = AppAppearance.system.rawValue
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+
+            Form {
+                Section("Appearance") {
+                    Picker("View Mode", selection: $appearanceRawValue) {
+                        ForEach(AppAppearance.allCases) { appearance in
+                            Text(appearance.displayName)
+                                .tag(appearance.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Button {
+                        isShowingCustomAppearance = true
+                    } label: {
+                        Label("Custom Appearance", systemImage: "paintpalette")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+                }
+
+                Section("Data") {
+                    Label("Local data: SwiftData enabled", systemImage: "externaldrive.fill")
+                        .font(rowFont)
+                        .padding(.vertical, 4)
+
+                    Text("Events, sessions, and categories are stored locally on this device.")
+                        .font(AppTypography.text(.body))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 4)
+                }
+
+                Section("Categories") {
+                    Button {
+                        isShowingLifeCategoryManager = true
+                    } label: {
+                        Label("Life Categories", systemImage: "tag")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+
+                    Button {
+                        isShowingDeadlineCategoryManager = true
+                    } label: {
+                        Label("Task Categories", systemImage: "checklist")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+                }
+
+                Section("Labs") {
+                    #if os(iOS)
+                    Button {
+                        isShowingAppCaptureLab = true
+                    } label: {
+                        Label("App Capture Lab", systemImage: "app.badge.checkmark")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+                    #endif
+
+                    Button {
+                        isShowingScreenTimeLab = true
+                    } label: {
+                        Label("Screen Time", systemImage: "hourglass")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+                }
+
+                Section("Coming Soon") {
+                    Label("Apple Calendar Sync: Coming soon", systemImage: "calendar.badge.plus")
+                        .font(rowFont)
+                        .padding(.vertical, 4)
+                    Label("Location / Travel Detection: Coming soon", systemImage: "location")
+                        .font(rowFont)
+                        .padding(.vertical, 4)
+                }
+
+                Section("Danger Zone") {
+                    Button(role: .destructive) {
+                        isShowingResetConfirmation = true
+                    } label: {
+                        Label("Reset Local Data", systemImage: "trash")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+                }
+            }
+            .formStyle(.grouped)
+            .controlSize(.large)
+            .scrollContentBackground(.hidden)
+        }
+        .confirmationDialog(
+            "Reset Local Data?",
+            isPresented: $isShowingResetConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Reset", role: .destructive) {
+                #if os(iOS)
+                FocusAppBlockingCoordinator.clear()
+                LocalNotificationService.cancelFocusTimerCompletionNotifications()
+                FocusAppBlockingPreferences.reset()
+                ScreenTimeContinuousUseCoordinator.stop()
+                ScreenTimeContinuousUsePreferences.reset()
+                LocalNotificationService.cancelContinuousUseReminderNotifications()
+                #endif
+                store.resetLocalDataForDevelopment()
+            }
+
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will delete all local events, sessions, deadlines, timer items, focus items, tasks, progress logs, and custom categories on this device. This cannot be undone.")
+        }
+        .sheet(isPresented: $isShowingLifeCategoryManager) {
+            LifeCategoryManagerView()
+        }
+        .sheet(isPresented: $isShowingDeadlineCategoryManager) {
+            DeadlineCategoryManagerView()
+        }
+        .sheet(isPresented: $isShowingCustomAppearance) {
+            NavigationStack {
+                CustomAppearanceView()
+            }
+        }
+        .sheet(isPresented: $isShowingScreenTimeLab) {
+            NavigationStack {
+                ScreenTimeLabView()
+            }
+        }
+        #if os(iOS)
+        .sheet(isPresented: $isShowingAppCaptureLab) {
+            NavigationStack {
+                AppCaptureLabView(store: store)
+            }
+        }
+        #endif
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 16) {
+            Text("Settings")
+                .font(headerFont)
+
+            Spacer()
+
+            if let onClose {
+                Button {
+                    onClose()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 34, height: 34)
+                        .background(
+                            Circle()
+                                .fill(Color.secondary.opacity(0.12))
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Settings")
+            }
+        }
+        .padding(.horizontal, headerHorizontalPadding)
+        .padding(.top, headerTopPadding)
+        .padding(.bottom, 10)
+        .background(.background)
+    }
+
+    private var isCompactWidth: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    private var headerFont: Font {
+        isCompactWidth
+            ? AppTypography.text(.title, weight: .bold)
+            : AppTypography.text(.largeTitle, weight: .bold)
+    }
+
+    private var rowFont: Font {
+        isCompactWidth ? AppTypography.text(.body) : AppTypography.text(.title3)
+    }
+
+    private var headerHorizontalPadding: CGFloat {
+        isCompactWidth ? 16 : 24
+    }
+
+    private var headerTopPadding: CGFloat {
+        isCompactWidth ? 12 : 18
+    }
+}

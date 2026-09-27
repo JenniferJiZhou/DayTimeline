@@ -1,0 +1,85 @@
+import CoreGraphics
+
+enum WeekGestureAxis: Equatable {
+    case undetermined
+    case horizontal
+    case vertical
+}
+
+enum CircularWeekSnapDecision: Equatable {
+    case settle(position: CGFloat)
+    case snapWeek(target: Int)
+}
+
+struct CircularWeekWindow: Equatable {
+    let anchorIndex: Int
+    let fraction: CGFloat
+
+    var liveIndices: [Int] {
+        [anchorIndex - 1, anchorIndex, anchorIndex + 1]
+    }
+}
+
+enum CircularWeekCarouselPolicy {
+    static let intentDistance: CGFloat = 8
+    static let horizontalDominance: CGFloat = 1.15
+    static let snapVelocity: CGFloat = 0.65
+    static let daysPerWeek: CGFloat = 7
+
+    static func axis(totalX: CGFloat, totalY: CGFloat) -> WeekGestureAxis {
+        guard hypot(totalX, totalY) >= intentDistance else {
+            return .undetermined
+        }
+
+        return abs(totalX) >= abs(totalY) * horizontalDominance
+            ? .horizontal
+            : .vertical
+    }
+
+    static func window(for position: CGFloat) -> CircularWeekWindow {
+        let anchor = Int(floor(position))
+        return CircularWeekWindow(
+            anchorIndex: anchor,
+            fraction: position - CGFloat(anchor)
+        )
+    }
+
+    static func logicalPosition(
+        startPosition: CGFloat,
+        physicalTranslationX: CGFloat,
+        viewportWidth: CGFloat
+    ) -> CGFloat {
+        guard viewportWidth > 0 else { return startPosition }
+        return startPosition - physicalTranslationX / viewportWidth
+    }
+
+    static func logicalVelocity(
+        physicalVelocityX: CGFloat,
+        viewportWidth: CGFloat
+    ) -> CGFloat {
+        guard viewportWidth > 0 else { return 0 }
+        return -physicalVelocityX / viewportWidth
+    }
+
+    static func nearestDayPosition(to position: CGFloat) -> CGFloat {
+        (position * daysPerWeek).rounded() / daysPerWeek
+    }
+
+    static func release(
+        position: CGFloat,
+        startPosition: CGFloat,
+        velocityX: CGFloat,
+        velocityY: CGFloat
+    ) -> CircularWeekSnapDecision {
+        guard abs(velocityX) >= snapVelocity,
+              abs(velocityX) >= abs(velocityY) * horizontalDominance
+        else {
+            return .settle(position: nearestDayPosition(to: position))
+        }
+
+        let target = velocityX > 0
+            ? Int(floor(startPosition)) + 1
+            : Int(ceil(startPosition)) - 1
+        return .snapWeek(target: target)
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "daytimeline": {
+      "command": "./mcp/daytimeline_server.py",
+      "cwd": ".",
+      "enabled": true,
+      "startup_timeout_sec": 15
+    }
+  }
+}
+

@@ -1,0 +1,1389 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		NCF000000000000000000001 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
+		NCF000000000000000000002 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
+		NCF000000000000000000003 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
+		NCF000000000000000000004 /* OFL-Neucha.txt in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000012 /* OFL-Neucha.txt */; };
+		LCF000000000000000000001 /* LongCang-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = LCF000000000000000000011 /* LongCang-Regular.ttf */; };
+		LCF000000000000000000002 /* LongCang-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = LCF000000000000000000011 /* LongCang-Regular.ttf */; };
+		LCF000000000000000000003 /* LongCang-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = LCF000000000000000000011 /* LongCang-Regular.ttf */; };
+		LCF000000000000000000004 /* OFL-LongCang.txt in Resources */ = {isa = PBXBuildFile; fileRef = LCF000000000000000000012 /* OFL-LongCang.txt */; };
+		A10000000000000000000001 /* DayTimelineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* DayTimelineApp.swift */; };
+		A10000000000000000000002 /* LifeCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* LifeCategory.swift */; };
+		APA000000000000000000001 /* AppAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = APB000000000000000000001 /* AppAppearance.swift */; };
+		ATY000000000000000000001 /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = ATY000000000000000000002 /* AppTypography.swift */; };
+		ATY000000000000000000003 /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = ATY000000000000000000002 /* AppTypography.swift */; };
+		ATY000000000000000000004 /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = ATY000000000000000000002 /* AppTypography.swift */; };
+		CMA000000000000000000001 /* CustomAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CMB000000000000000000001 /* CustomAppearance.swift */; };
+		TLP000000000000000000001 /* TimelineBlockPresentationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = TLP000000000000000000002 /* TimelineBlockPresentationPolicy.swift */; };
+		SFP000000000000000000001 /* SharedFocusSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = SFP000000000000000000002 /* SharedFocusSessionPolicy.swift */; };
+		FCP000000000000000000001 /* FocusTimerCompletionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCP000000000000000000002 /* FocusTimerCompletionPolicy.swift */; };
+		A10000000000000000000003 /* ScheduledEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* ScheduledEvent.swift */; };
+		A10000000000000000000004 /* ActualSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* ActualSession.swift */; };
+		A10000000000000000000005 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* CalendarStore.swift */; };
+		SFC000000000000000000001 /* SharedFocusCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = SFC000000000000000000002 /* SharedFocusCoordinator.swift */; };
+		MLI000000000000000000001 /* MacLaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = MLI000000000000000000002 /* MacLaunchAtLogin.swift */; };
+		DTC000000000000000000001 /* DayTimelineCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = DTC000000000000000000002 /* DayTimelineCommand.swift */; };
+		DTE000000000000000000001 /* DayTimelineCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DTE000000000000000000002 /* DayTimelineCommandExecutor.swift */; };
+		DTI000000000000000000001 /* DayTimelineCommandInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = DTI000000000000000000002 /* DayTimelineCommandInbox.swift */; };
+		A10000000000000000000006 /* DateFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* DateFormatting.swift */; };
+		A10000000000000000000007 /* TimelineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* TimelineLayout.swift */; };
+		WTM000000000000000000001 /* WeekTimelineSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTM000000000000000000002 /* WeekTimelineSnapshot.swift */; };
+		CWP000000000000000000001 /* CircularWeekCarouselPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CWP000000000000000000002 /* CircularWeekCarouselPolicy.swift */; };
+		CWW000000000000000000001 /* CircularWeekWorkingSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CWW000000000000000000002 /* CircularWeekWorkingSet.swift */; };
+		CWH000000000000000000001 /* CircularWeekTimelineHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CWH000000000000000000002 /* CircularWeekTimelineHost.swift */; };
+		CHI000000000000000000001 /* CircularWeekTimelineHost+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = CHI000000000000000000002 /* CircularWeekTimelineHost+iOS.swift */; };
+		CHM000000000000000000001 /* CircularWeekTimelineHost+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = CHM000000000000000000002 /* CircularWeekTimelineHost+macOS.swift */; };
+		WTB000000000000000000001 /* WeekTimelinePageBands.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTB000000000000000000002 /* WeekTimelinePageBands.swift */; };
+		MTX000000000000000000001 /* MatrixDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000011 /* MatrixDomain.swift */; };
+		MTX000000000000000000002 /* MatrixPeriodPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000012 /* MatrixPeriodPolicy.swift */; };
+		MTX000000000000000000003 /* MatrixPlacementPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000013 /* MatrixPlacementPolicy.swift */; };
+		MTX000000000000000000004 /* MatrixRolloverPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000014 /* MatrixRolloverPolicy.swift */; };
+		MTX000000000000000000005 /* MatrixPresentationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000015 /* MatrixPresentationPolicy.swift */; };
+		MTX000000000000000000006 /* MatrixPersistentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000016 /* MatrixPersistentModels.swift */; };
+		MTX000000000000000000007 /* MatrixStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000017 /* MatrixStore.swift */; };
+		MTX000000000000000000008 /* MatrixView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000018 /* MatrixView.swift */; };
+		MTX000000000000000000009 /* MatrixSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000019 /* MatrixSetupView.swift */; };
+		MTX00000000000000000000A /* MatrixGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001A /* MatrixGridView.swift */; };
+		MTX00000000000000000000B /* MatrixItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001B /* MatrixItemDetailView.swift */; };
+		MTX00000000000000000000C /* MatrixNeedsPlacementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001C /* MatrixNeedsPlacementView.swift */; };
+		MTX00000000000000000000D /* MatrixGridPinnedHeaderOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001D /* MatrixGridPinnedHeaderOffset.swift */; };
+		A10000000000000000000008 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* RootView.swift */; };
+		A10000000000000000000009 /* DayTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* DayTimelineView.swift */; };
+		A1000000000000000000000A /* TimelineBlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* TimelineBlockView.swift */; };
+		A1000000000000000000000B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* SettingsView.swift */; };
+		CVA000000000000000000001 /* CustomAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CVB000000000000000000001 /* CustomAppearanceView.swift */; };
+		CHS000000000000000000001 /* CalendarHeaderSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = CHS000000000000000000002 /* CalendarHeaderSurface.swift */; };
+		CNI000000000000000000001 /* ContinuousNowIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CNI000000000000000000002 /* ContinuousNowIndicator.swift */; };
+		SSA000000000000000000001 /* SessionBlockSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = SSB000000000000000000001 /* SessionBlockSurface.swift */; };
+		A1000000000000000000000E /* NoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* NoteEditorView.swift */; };
+		A1000000000000000000000F /* TimelineAddRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* TimelineAddRequest.swift */; };
+		A10000000000000000000010 /* SelectedTimelineItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* SelectedTimelineItem.swift */; };
+		A10000000000000000000011 /* EditScheduledEventView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* EditScheduledEventView.swift */; };
+		A10000000000000000000012 /* EditActualSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* EditActualSessionView.swift */; };
+		A10000000000000000000013 /* TimelineOverlapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* TimelineOverlapLayout.swift */; };
+		A10000000000000000000014 /* PersistentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* PersistentModels.swift */; };
+		A10000000000000000000015 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* StatsView.swift */; };
+		A10000000000000000000016 /* CalendarViewMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* CalendarViewMode.swift */; };
+		A10000000000000000000017 /* TimelineRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* TimelineRootView.swift */; };
+		A10000000000000000000018 /* CustomTimelinePlaceholderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000019 /* CustomTimelinePlaceholderView.swift */; };
+		A10000000000000000000019 /* CustomSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001A /* CustomSelectionView.swift */; };
+		A1000000000000000000001A /* WeekTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001B /* WeekTimelineView.swift */; };
+		A1000000000000000000001B /* MonthCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001C /* MonthCalendarView.swift */; };
+		A1000000000000000000001C /* TimelineItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* TimelineItemDetailView.swift */; };
+		A1000000000000000000001D /* YearCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001E /* YearCalendarView.swift */; };
+		A1000000000000000000001E /* CustomSelectionMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001F /* CustomSelectionMode.swift */; };
+		A1000000000000000000001F /* CustomWeekComparisonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* CustomWeekComparisonView.swift */; };
+		A10000000000000000000020 /* QuickCalendarPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* QuickCalendarPanelView.swift */; };
+		A10000000000000000000021 /* DeadlineCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* DeadlineCategory.swift */; };
+		A10000000000000000000022 /* DeadlineItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000023 /* DeadlineItem.swift */; };
+		A10000000000000000000023 /* AddItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000024 /* AddItemView.swift */; };
+		A10000000000000000000024 /* DeadlineListSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000025 /* DeadlineListSectionView.swift */; };
+		A10000000000000000000025 /* EditDeadlineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000026 /* EditDeadlineView.swift */; };
+		A10000000000000000000026 /* CompactDeadlineListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000027 /* CompactDeadlineListView.swift */; };
+		A10000000000000000000027 /* DeadlineDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000028 /* DeadlineDetailView.swift */; };
+		A10000000000000000000028 /* EventRepeatRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000029 /* EventRepeatRule.swift */; };
+		A10000000000000000000029 /* ScheduledEventOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002A /* ScheduledEventOccurrence.swift */; };
+		A1000000000000000000002A /* DeadlineRepeatRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002B /* DeadlineRepeatRule.swift */; };
+		A1000000000000000000002B /* DeadlineOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002C /* DeadlineOccurrence.swift */; };
+		A1000000000000000000002C /* CustomRepeatUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002D /* CustomRepeatUnit.swift */; };
+		A1000000000000000000002D /* ScheduledEventCustomRepeatSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002E /* ScheduledEventCustomRepeatSection.swift */; };
+		A1000000000000000000002E /* LifeCategoryManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002F /* LifeCategoryManagerView.swift */; };
+		A1000000000000000000002F /* LifeCategoryPickerControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000030 /* LifeCategoryPickerControl.swift */; };
+		A10000000000000000000030 /* DeadlineCategoryManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000031 /* DeadlineCategoryManagerView.swift */; };
+		A10000000000000000000031 /* DeadlineCategoryPickerControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000032 /* DeadlineCategoryPickerControl.swift */; };
+		A10000000000000000000032 /* FocusTimerMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000033 /* FocusTimerMode.swift */; };
+		A10000000000000000000033 /* FocusTimerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* FocusTimerState.swift */; };
+		A10000000000000000000034 /* TimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* TimerView.swift */; };
+		A10000000000000000000035 /* TimerStartButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000036 /* TimerStartButton.swift */; };
+		A10000000000000000000036 /* TimerSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000037 /* TimerSetupView.swift */; };
+		A10000000000000000000037 /* ActiveTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* ActiveTimerView.swift */; };
+		A10000000000000000000038 /* TimerCompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* TimerCompletionView.swift */; };
+		A10000000000000000000039 /* FocusItemSourceKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000003A /* FocusItemSourceKind.swift */; };
+		A1000000000000000000003A /* FocusItemCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000003B /* FocusItemCardView.swift */; };
+		A1000000000000000000003B /* FocusItemCreateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000003C /* FocusItemCreateView.swift */; };
+		A1000000000000000000003C /* FocusLifeCategoryChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000003D /* FocusLifeCategoryChooserView.swift */; };
+		A1000000000000000000003D /* FocusItemConfigureFromCategoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000003E /* FocusItemConfigureFromCategoryView.swift */; };
+		A1000000000000000000003E /* PersonalTaskKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000003F /* PersonalTaskKind.swift */; };
+		A1000000000000000000003F /* TasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000040 /* TasksView.swift */; };
+		A10000000000000000000040 /* DueBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000041 /* DueBoardView.swift */; };
+		A10000000000000000000041 /* DueBoardRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000042 /* DueBoardRowView.swift */; };
+		A10000000000000000000042 /* SevenDayDeadlineStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000043 /* SevenDayDeadlineStripView.swift */; };
+		A10000000000000000000043 /* PersonalTaskSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000044 /* PersonalTaskSectionView.swift */; };
+		A10000000000000000000044 /* PersonalTaskAddView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000045 /* PersonalTaskAddView.swift */; };
+		A10000000000000000000045 /* PersonalTaskDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000046 /* PersonalTaskDetailView.swift */; };
+		A10000000000000000000046 /* PersonalTaskEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000047 /* PersonalTaskEditView.swift */; };
+		A10000000000000000000047 /* PersonalTaskProgressEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000048 /* PersonalTaskProgressEntryView.swift */; };
+		A10000000000000000000049 /* LinkTaskProjectChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000049 /* LinkTaskProjectChooserView.swift */; };
+		A1000000000000000000004A /* LocalNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000004A /* LocalNotificationService.swift */; };
+		FCB000000000000000000001 /* FocusAppBlockingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB000000000000000000002 /* FocusAppBlockingCoordinator.swift */; };
+		A1000000000000000000004B /* ScreenTimeLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000004B /* ScreenTimeLabView.swift */; };
+		AA2000000000000000000001 /* ScreenTimeReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2000000000000000000001 /* ScreenTimeReportExtension.swift */; };
+		AA2000000000000000000002 /* ScreenTimeLabTotalReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2000000000000000000002 /* ScreenTimeLabTotalReport.swift */; };
+		AA2000000000000000000003 /* ScreenTimeLabTotalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2000000000000000000003 /* ScreenTimeLabTotalView.swift */; };
+		AA2000000000000000000004 /* ScreenTimeReportExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BB2000000000000000000006 /* ScreenTimeReportExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		ACA000000000000000000001 /* AppCaptureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000001 /* AppCaptureModels.swift */; };
+		ACA000000000000000000002 /* AppCaptureReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000002 /* AppCaptureReconciler.swift */; };
+		ACA000000000000000000003 /* AppCaptureIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000003 /* AppCaptureIntents.swift */; };
+		ACA000000000000000000004 /* AppCaptureLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000004 /* AppCaptureLabView.swift */; };
+		ACA000000000000000000005 /* AppCaptureInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB000000000000000000005 /* AppCaptureInboxView.swift */; };
+		LAA000000000000000000001 /* TimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000001 /* TimerActivityAttributes.swift */; };
+		LAA000000000000000000002 /* TimerLiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000002 /* TimerLiveActivityIntents.swift */; };
+		LAA000000000000000000003 /* TimerLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000003 /* TimerLiveActivityManager.swift */; };
+		LAA000000000000000000004 /* TimerLiveActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000004 /* TimerLiveActivityBundle.swift */; };
+		LAA000000000000000000005 /* TimerLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000005 /* TimerLiveActivityWidget.swift */; };
+		LAA000000000000000000006 /* TimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000001 /* TimerActivityAttributes.swift */; };
+		LAA000000000000000000007 /* TimerLiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000002 /* TimerLiveActivityIntents.swift */; };
+		LAA000000000000000000008 /* TimerLiveActivityExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = LBB000000000000000000007 /* TimerLiveActivityExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		LCA000000000000000000001 /* AppCaptureActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = LCB000000000000000000001 /* AppCaptureActivityAttributes.swift */; };
+		LCA000000000000000000002 /* AppCaptureActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = LCB000000000000000000001 /* AppCaptureActivityAttributes.swift */; };
+		LCA000000000000000000003 /* AppCaptureLiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = LCB000000000000000000002 /* AppCaptureLiveActivityIntents.swift */; };
+		LCA000000000000000000004 /* AppCaptureLiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = LCB000000000000000000002 /* AppCaptureLiveActivityIntents.swift */; };
+		LCA000000000000000000005 /* AppCaptureLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = LCB000000000000000000003 /* AppCaptureLiveActivityManager.swift */; };
+		LCA000000000000000000006 /* AppCaptureLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = LCB000000000000000000004 /* AppCaptureLiveActivityWidget.swift */; };
+		STM000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = STF000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift */; };
+		STM000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = STF000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift */; };
+		STM000000000000000000003 /* ScreenTimeMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = STF000000000000000000003 /* ScreenTimeMonitorExtension.swift */; };
+		STM000000000000000000004 /* ScreenTimeContinuousUsePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = STF000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift */; };
+		STM000000000000000000005 /* ScreenTimeContinuousUseCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = STF000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift */; };
+		STM000000000000000000006 /* ScreenTimeMonitorExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = STF000000000000000000006 /* ScreenTimeMonitorExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CC2000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = G10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EE2000000000000000000001;
+			remoteInfo = ScreenTimeReportExtension;
+		};
+		LCC000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = G10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = LEE000000000000000000001;
+			remoteInfo = TimerLiveActivityExtension;
+		};
+		STC000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = G10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = STE000000000000000000001;
+			remoteInfo = ScreenTimeMonitorExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FF2000000000000000000004 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				AA2000000000000000000004 /* ScreenTimeReportExtension.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		LFF000000000000000000004 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				LAA000000000000000000008 /* TimerLiveActivityExtension.appex in Embed App Extensions */,
+				STM000000000000000000006 /* ScreenTimeMonitorExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		NCF000000000000000000011 /* Neucha.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Neucha.ttf"; sourceTree = "<group>"; };
+		NCF000000000000000000012 /* OFL-Neucha.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Neucha.txt"; sourceTree = "<group>"; };
+		LCF000000000000000000011 /* LongCang-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LongCang-Regular.ttf"; sourceTree = "<group>"; };
+		LCF000000000000000000012 /* OFL-LongCang.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-LongCang.txt"; sourceTree = "<group>"; };
+		ACB000000000000000000001 /* AppCaptureModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureModels.swift; sourceTree = "<group>"; };
+		ACB000000000000000000002 /* AppCaptureReconciler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureReconciler.swift; sourceTree = "<group>"; };
+		ACB000000000000000000003 /* AppCaptureIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureIntents.swift; sourceTree = "<group>"; };
+		ACB000000000000000000004 /* AppCaptureLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureLabView.swift; sourceTree = "<group>"; };
+		ACB000000000000000000005 /* AppCaptureInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureInboxView.swift; sourceTree = "<group>"; };
+		B10000000000000000000001 /* DayTimelineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimelineApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* LifeCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCategory.swift; sourceTree = "<group>"; };
+		APB000000000000000000001 /* AppAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAppearance.swift; sourceTree = "<group>"; };
+		ATY000000000000000000002 /* AppTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTypography.swift; sourceTree = "<group>"; };
+		CMB000000000000000000001 /* CustomAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomAppearance.swift; sourceTree = "<group>"; };
+		TLP000000000000000000002 /* TimelineBlockPresentationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineBlockPresentationPolicy.swift; sourceTree = "<group>"; };
+		SFP000000000000000000002 /* SharedFocusSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFocusSessionPolicy.swift; sourceTree = "<group>"; };
+		FCP000000000000000000002 /* FocusTimerCompletionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerCompletionPolicy.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* ScheduledEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledEvent.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* ActualSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActualSession.swift; sourceTree = "<group>"; };
+		B10000000000000000000005 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
+		SFC000000000000000000002 /* SharedFocusCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFocusCoordinator.swift; sourceTree = "<group>"; };
+		MLI000000000000000000002 /* MacLaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Utils/MacLaunchAtLogin.swift; sourceTree = "<group>"; };
+		DTC000000000000000000002 /* DayTimelineCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Automation/DayTimelineCommand.swift; sourceTree = SOURCE_ROOT; };
+		DTE000000000000000000002 /* DayTimelineCommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Automation/DayTimelineCommandExecutor.swift; sourceTree = SOURCE_ROOT; };
+		DTI000000000000000000002 /* DayTimelineCommandInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Automation/DayTimelineCommandInbox.swift; sourceTree = SOURCE_ROOT; };
+		B10000000000000000000006 /* DateFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateFormatting.swift; sourceTree = "<group>"; };
+		B10000000000000000000007 /* TimelineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineLayout.swift; sourceTree = "<group>"; };
+		WTM000000000000000000002 /* WeekTimelineSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekTimelineSnapshot.swift; sourceTree = "<group>"; };
+		CWP000000000000000000002 /* CircularWeekCarouselPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircularWeekCarouselPolicy.swift; sourceTree = "<group>"; };
+		CWW000000000000000000002 /* CircularWeekWorkingSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircularWeekWorkingSet.swift; sourceTree = "<group>"; };
+		CWH000000000000000000002 /* CircularWeekTimelineHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircularWeekTimelineHost.swift; sourceTree = "<group>"; };
+		CHI000000000000000000002 /* CircularWeekTimelineHost+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CircularWeekTimelineHost+iOS.swift"; sourceTree = "<group>"; };
+		CHM000000000000000000002 /* CircularWeekTimelineHost+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CircularWeekTimelineHost+macOS.swift"; sourceTree = "<group>"; };
+		WTB000000000000000000002 /* WeekTimelinePageBands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekTimelinePageBands.swift; sourceTree = "<group>"; };
+		MTX000000000000000000011 /* MatrixDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixDomain.swift; sourceTree = "<group>"; };
+		MTX000000000000000000012 /* MatrixPeriodPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPeriodPolicy.swift; sourceTree = "<group>"; };
+		MTX000000000000000000013 /* MatrixPlacementPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPlacementPolicy.swift; sourceTree = "<group>"; };
+		MTX000000000000000000014 /* MatrixRolloverPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixRolloverPolicy.swift; sourceTree = "<group>"; };
+		MTX000000000000000000015 /* MatrixPresentationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPresentationPolicy.swift; sourceTree = "<group>"; };
+		MTX000000000000000000016 /* MatrixPersistentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPersistentModels.swift; sourceTree = "<group>"; };
+		MTX000000000000000000017 /* MatrixStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixStore.swift; sourceTree = "<group>"; };
+		MTX000000000000000000018 /* MatrixView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixView.swift; sourceTree = "<group>"; };
+		MTX000000000000000000019 /* MatrixSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixSetupView.swift; sourceTree = "<group>"; };
+		MTX00000000000000000001A /* MatrixGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixGridView.swift; sourceTree = "<group>"; };
+		MTX00000000000000000001B /* MatrixItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixItemDetailView.swift; sourceTree = "<group>"; };
+		MTX00000000000000000001C /* MatrixNeedsPlacementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixNeedsPlacementView.swift; sourceTree = "<group>"; };
+		MTX00000000000000000001D /* MatrixGridPinnedHeaderOffset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixGridPinnedHeaderOffset.swift; sourceTree = "<group>"; };
+		B10000000000000000000008 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* DayTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimelineView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000A /* TimelineBlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineBlockView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		CVB000000000000000000001 /* CustomAppearanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomAppearanceView.swift; sourceTree = "<group>"; };
+		CHS000000000000000000002 /* CalendarHeaderSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHeaderSurface.swift; sourceTree = "<group>"; };
+		CNI000000000000000000002 /* ContinuousNowIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinuousNowIndicator.swift; sourceTree = "<group>"; };
+		SSB000000000000000000001 /* SessionBlockSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionBlockSurface.swift; sourceTree = "<group>"; };
+		B1000000000000000000000C /* DayTimeline.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DayTimeline.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000000000000000000000F /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditorView.swift; sourceTree = "<group>"; };
+		B10000000000000000000010 /* TimelineAddRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineAddRequest.swift; sourceTree = "<group>"; };
+		B10000000000000000000011 /* SelectedTimelineItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedTimelineItem.swift; sourceTree = "<group>"; };
+		B10000000000000000000012 /* EditScheduledEventView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditScheduledEventView.swift; sourceTree = "<group>"; };
+		B10000000000000000000013 /* EditActualSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditActualSessionView.swift; sourceTree = "<group>"; };
+		B10000000000000000000014 /* TimelineOverlapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineOverlapLayout.swift; sourceTree = "<group>"; };
+		B10000000000000000000015 /* PersistentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentModels.swift; sourceTree = "<group>"; };
+		B10000000000000000000016 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
+		B10000000000000000000017 /* CalendarViewMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarViewMode.swift; sourceTree = "<group>"; };
+		B10000000000000000000018 /* TimelineRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineRootView.swift; sourceTree = "<group>"; };
+		B10000000000000000000019 /* CustomTimelinePlaceholderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTimelinePlaceholderView.swift; sourceTree = "<group>"; };
+		B1000000000000000000001A /* CustomSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomSelectionView.swift; sourceTree = "<group>"; };
+		B1000000000000000000001B /* WeekTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekTimelineView.swift; sourceTree = "<group>"; };
+		B1000000000000000000001C /* MonthCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthCalendarView.swift; sourceTree = "<group>"; };
+		B1000000000000000000001D /* TimelineItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineItemDetailView.swift; sourceTree = "<group>"; };
+		B1000000000000000000001E /* YearCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearCalendarView.swift; sourceTree = "<group>"; };
+		B1000000000000000000001F /* CustomSelectionMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomSelectionMode.swift; sourceTree = "<group>"; };
+		B10000000000000000000020 /* CustomWeekComparisonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomWeekComparisonView.swift; sourceTree = "<group>"; };
+		B10000000000000000000021 /* QuickCalendarPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickCalendarPanelView.swift; sourceTree = "<group>"; };
+		B10000000000000000000022 /* DeadlineCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineCategory.swift; sourceTree = "<group>"; };
+		B10000000000000000000023 /* DeadlineItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineItem.swift; sourceTree = "<group>"; };
+		B10000000000000000000024 /* AddItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddItemView.swift; sourceTree = "<group>"; };
+		B10000000000000000000025 /* DeadlineListSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineListSectionView.swift; sourceTree = "<group>"; };
+		B10000000000000000000026 /* EditDeadlineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditDeadlineView.swift; sourceTree = "<group>"; };
+		B10000000000000000000027 /* CompactDeadlineListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactDeadlineListView.swift; sourceTree = "<group>"; };
+		B10000000000000000000028 /* DeadlineDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineDetailView.swift; sourceTree = "<group>"; };
+		B10000000000000000000029 /* EventRepeatRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventRepeatRule.swift; sourceTree = "<group>"; };
+		B1000000000000000000002A /* ScheduledEventOccurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledEventOccurrence.swift; sourceTree = "<group>"; };
+		B1000000000000000000002B /* DeadlineRepeatRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineRepeatRule.swift; sourceTree = "<group>"; };
+		B1000000000000000000002C /* DeadlineOccurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineOccurrence.swift; sourceTree = "<group>"; };
+		B1000000000000000000002D /* CustomRepeatUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomRepeatUnit.swift; sourceTree = "<group>"; };
+		B1000000000000000000002E /* ScheduledEventCustomRepeatSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledEventCustomRepeatSection.swift; sourceTree = "<group>"; };
+		B1000000000000000000002F /* LifeCategoryManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCategoryManagerView.swift; sourceTree = "<group>"; };
+		B10000000000000000000030 /* LifeCategoryPickerControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCategoryPickerControl.swift; sourceTree = "<group>"; };
+		B10000000000000000000031 /* DeadlineCategoryManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineCategoryManagerView.swift; sourceTree = "<group>"; };
+		B10000000000000000000032 /* DeadlineCategoryPickerControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadlineCategoryPickerControl.swift; sourceTree = "<group>"; };
+		B10000000000000000000033 /* FocusTimerMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerMode.swift; sourceTree = "<group>"; };
+		B10000000000000000000034 /* FocusTimerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerState.swift; sourceTree = "<group>"; };
+		B10000000000000000000035 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerView.swift; sourceTree = "<group>"; };
+		B10000000000000000000036 /* TimerStartButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStartButton.swift; sourceTree = "<group>"; };
+		B10000000000000000000037 /* TimerSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSetupView.swift; sourceTree = "<group>"; };
+		B10000000000000000000038 /* ActiveTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveTimerView.swift; sourceTree = "<group>"; };
+		B10000000000000000000039 /* TimerCompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerCompletionView.swift; sourceTree = "<group>"; };
+		B1000000000000000000003A /* FocusItemSourceKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusItemSourceKind.swift; sourceTree = "<group>"; };
+		B1000000000000000000003B /* FocusItemCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusItemCardView.swift; sourceTree = "<group>"; };
+		B1000000000000000000003C /* FocusItemCreateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusItemCreateView.swift; sourceTree = "<group>"; };
+		B1000000000000000000003D /* FocusLifeCategoryChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLifeCategoryChooserView.swift; sourceTree = "<group>"; };
+		B1000000000000000000003E /* FocusItemConfigureFromCategoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusItemConfigureFromCategoryView.swift; sourceTree = "<group>"; };
+		B1000000000000000000003F /* PersonalTaskKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTaskKind.swift; sourceTree = "<group>"; };
+		B10000000000000000000040 /* TasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksView.swift; sourceTree = "<group>"; };
+		B10000000000000000000041 /* DueBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueBoardView.swift; sourceTree = "<group>"; };
+		B10000000000000000000042 /* DueBoardRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueBoardRowView.swift; sourceTree = "<group>"; };
+		B10000000000000000000043 /* SevenDayDeadlineStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenDayDeadlineStripView.swift; sourceTree = "<group>"; };
+		B10000000000000000000044 /* PersonalTaskSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTaskSectionView.swift; sourceTree = "<group>"; };
+		B10000000000000000000045 /* PersonalTaskAddView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTaskAddView.swift; sourceTree = "<group>"; };
+		B10000000000000000000046 /* PersonalTaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTaskDetailView.swift; sourceTree = "<group>"; };
+		B10000000000000000000047 /* PersonalTaskEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTaskEditView.swift; sourceTree = "<group>"; };
+		B10000000000000000000048 /* PersonalTaskProgressEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTaskProgressEntryView.swift; sourceTree = "<group>"; };
+		B10000000000000000000049 /* LinkTaskProjectChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkTaskProjectChooserView.swift; sourceTree = "<group>"; };
+		B1000000000000000000004A /* LocalNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalNotificationService.swift; sourceTree = "<group>"; };
+		FCB000000000000000000002 /* FocusAppBlockingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusAppBlockingCoordinator.swift; sourceTree = "<group>"; };
+		B1000000000000000000004B /* ScreenTimeLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeLabView.swift; sourceTree = "<group>"; };
+		BB2000000000000000000001 /* ScreenTimeReportExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeReportExtension.swift; sourceTree = "<group>"; };
+		BB2000000000000000000002 /* ScreenTimeLabTotalReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeLabTotalReport.swift; sourceTree = "<group>"; };
+		BB2000000000000000000003 /* ScreenTimeLabTotalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeLabTotalView.swift; sourceTree = "<group>"; };
+		BB2000000000000000000004 /* ScreenTimeReportExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScreenTimeReportExtension.entitlements; sourceTree = "<group>"; };
+		BB2000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB2000000000000000000006 /* ScreenTimeReportExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenTimeReportExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F38785F43009299400A87625 /* DayTimeline.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DayTimeline.entitlements; sourceTree = "<group>"; };
+		F38785F530092E5B00A87625 /* DayTimeline-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "DayTimeline-Info.plist"; sourceTree = "<group>"; };
+		LBB000000000000000000001 /* TimerActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerActivityAttributes.swift; sourceTree = "<group>"; };
+		LBB000000000000000000002 /* TimerLiveActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivityIntents.swift; sourceTree = "<group>"; };
+		LBB000000000000000000003 /* TimerLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivityManager.swift; sourceTree = "<group>"; };
+		LBB000000000000000000004 /* TimerLiveActivityBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivityBundle.swift; sourceTree = "<group>"; };
+		LBB000000000000000000005 /* TimerLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivityWidget.swift; sourceTree = "<group>"; };
+		LBB000000000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		LBB000000000000000000007 /* TimerLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimerLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		LCB000000000000000000001 /* AppCaptureActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureActivityAttributes.swift; sourceTree = "<group>"; };
+		LCB000000000000000000002 /* AppCaptureLiveActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureLiveActivityIntents.swift; sourceTree = "<group>"; };
+		LCB000000000000000000003 /* AppCaptureLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureLiveActivityManager.swift; sourceTree = "<group>"; };
+		LCB000000000000000000004 /* AppCaptureLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureLiveActivityWidget.swift; sourceTree = "<group>"; };
+		STF000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeContinuousUsePolicy.swift; sourceTree = "<group>"; };
+		STF000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeContinuousUseCoordinator.swift; sourceTree = "<group>"; };
+		STF000000000000000000003 /* ScreenTimeMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeMonitorExtension.swift; sourceTree = "<group>"; };
+		STF000000000000000000004 /* ScreenTimeMonitorExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScreenTimeMonitorExtension.entitlements; sourceTree = "<group>"; };
+		STF000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		STF000000000000000000006 /* ScreenTimeMonitorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenTimeMonitorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C10000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF2000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		LFF000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		STF000000000000000000010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				LCG000000000000000000001 /* Resources */,
+				F38785F530092E5B00A87625 /* DayTimeline-Info.plist */,
+				F38785F43009299400A87625 /* DayTimeline.entitlements */,
+				B10000000000000000000001 /* DayTimelineApp.swift */,
+				DTC000000000000000000002 /* DayTimelineCommand.swift */,
+				DTE000000000000000000002 /* DayTimelineCommandExecutor.swift */,
+				DTI000000000000000000002 /* DayTimelineCommandInbox.swift */,
+				DD2000000000000000000001 /* ScreenTimeReportExtension */,
+				STD000000000000000000001 /* ScreenTimeMonitorExtension */,
+				LDD000000000000000000001 /* TimerLiveActivityExtension */,
+				D10000000000000000000002 /* Shared */,
+				D10000000000000000000006 /* Views */,
+				D10000000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D10000000000000000000002 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				ATY000000000000000000002 /* AppTypography.swift */,
+				D10000000000000000000003 /* Models */,
+				D10000000000000000000004 /* Stores */,
+				D10000000000000000000008 /* Persistence */,
+				D10000000000000000000005 /* Utils */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000003 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				MTX000000000000000000011 /* MatrixDomain.swift */,
+				APB000000000000000000001 /* AppAppearance.swift */,
+				CMB000000000000000000001 /* CustomAppearance.swift */,
+				B10000000000000000000002 /* LifeCategory.swift */,
+				TLP000000000000000000002 /* TimelineBlockPresentationPolicy.swift */,
+				SFP000000000000000000002 /* SharedFocusSessionPolicy.swift */,
+				FCP000000000000000000002 /* FocusTimerCompletionPolicy.swift */,
+				STF000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift */,
+				WTM000000000000000000002 /* WeekTimelineSnapshot.swift */,
+				B10000000000000000000003 /* ScheduledEvent.swift */,
+				B10000000000000000000004 /* ActualSession.swift */,
+				B10000000000000000000017 /* CalendarViewMode.swift */,
+				B1000000000000000000001F /* CustomSelectionMode.swift */,
+				B10000000000000000000022 /* DeadlineCategory.swift */,
+				B10000000000000000000023 /* DeadlineItem.swift */,
+				B10000000000000000000029 /* EventRepeatRule.swift */,
+				B1000000000000000000002B /* DeadlineRepeatRule.swift */,
+				B1000000000000000000002D /* CustomRepeatUnit.swift */,
+				B10000000000000000000033 /* FocusTimerMode.swift */,
+				B10000000000000000000034 /* FocusTimerState.swift */,
+				B1000000000000000000003A /* FocusItemSourceKind.swift */,
+				B1000000000000000000003F /* PersonalTaskKind.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000004 /* Stores */ = {
+			isa = PBXGroup;
+			children = (
+				MTX000000000000000000017 /* MatrixStore.swift */,
+				B10000000000000000000005 /* CalendarStore.swift */,
+				SFC000000000000000000002 /* SharedFocusCoordinator.swift */,
+				MLI000000000000000000002 /* MacLaunchAtLogin.swift */,
+				ACB000000000000000000002 /* AppCaptureReconciler.swift */,
+			);
+			path = Stores;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000005 /* Utils */ = {
+			isa = PBXGroup;
+			children = (
+				MTX00000000000000000001D /* MatrixGridPinnedHeaderOffset.swift */,
+				MTX000000000000000000012 /* MatrixPeriodPolicy.swift */,
+				MTX000000000000000000013 /* MatrixPlacementPolicy.swift */,
+				MTX000000000000000000014 /* MatrixRolloverPolicy.swift */,
+				MTX000000000000000000015 /* MatrixPresentationPolicy.swift */,
+				ACB000000000000000000003 /* AppCaptureIntents.swift */,
+				LCB000000000000000000001 /* AppCaptureActivityAttributes.swift */,
+				LCB000000000000000000002 /* AppCaptureLiveActivityIntents.swift */,
+				LCB000000000000000000003 /* AppCaptureLiveActivityManager.swift */,
+				B10000000000000000000006 /* DateFormatting.swift */,
+				B10000000000000000000007 /* TimelineLayout.swift */,
+				CWP000000000000000000002 /* CircularWeekCarouselPolicy.swift */,
+				CWW000000000000000000002 /* CircularWeekWorkingSet.swift */,
+				B10000000000000000000014 /* TimelineOverlapLayout.swift */,
+				B1000000000000000000002A /* ScheduledEventOccurrence.swift */,
+				B1000000000000000000002C /* DeadlineOccurrence.swift */,
+				B1000000000000000000004A /* LocalNotificationService.swift */,
+				FCB000000000000000000002 /* FocusAppBlockingCoordinator.swift */,
+				STF000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift */,
+				LBB000000000000000000001 /* TimerActivityAttributes.swift */,
+				LBB000000000000000000002 /* TimerLiveActivityIntents.swift */,
+				LBB000000000000000000003 /* TimerLiveActivityManager.swift */,
+			);
+			path = Utils;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000006 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				ACB000000000000000000004 /* AppCaptureLabView.swift */,
+				ACB000000000000000000005 /* AppCaptureInboxView.swift */,
+				B10000000000000000000008 /* RootView.swift */,
+				B10000000000000000000018 /* TimelineRootView.swift */,
+				B1000000000000000000001B /* WeekTimelineView.swift */,
+				CHS000000000000000000002 /* CalendarHeaderSurface.swift */,
+				CNI000000000000000000002 /* ContinuousNowIndicator.swift */,
+				CWH000000000000000000002 /* CircularWeekTimelineHost.swift */,
+				CHI000000000000000000002 /* CircularWeekTimelineHost+iOS.swift */,
+				CHM000000000000000000002 /* CircularWeekTimelineHost+macOS.swift */,
+				WTB000000000000000000002 /* WeekTimelinePageBands.swift */,
+				B1000000000000000000001C /* MonthCalendarView.swift */,
+				B1000000000000000000001D /* TimelineItemDetailView.swift */,
+				B1000000000000000000001E /* YearCalendarView.swift */,
+				B10000000000000000000019 /* CustomTimelinePlaceholderView.swift */,
+				B1000000000000000000001A /* CustomSelectionView.swift */,
+				B10000000000000000000020 /* CustomWeekComparisonView.swift */,
+				B10000000000000000000021 /* QuickCalendarPanelView.swift */,
+				B10000000000000000000035 /* TimerView.swift */,
+				B10000000000000000000036 /* TimerStartButton.swift */,
+				B10000000000000000000037 /* TimerSetupView.swift */,
+				B10000000000000000000038 /* ActiveTimerView.swift */,
+				B10000000000000000000039 /* TimerCompletionView.swift */,
+				B1000000000000000000003B /* FocusItemCardView.swift */,
+				B1000000000000000000003C /* FocusItemCreateView.swift */,
+				B1000000000000000000003D /* FocusLifeCategoryChooserView.swift */,
+				B1000000000000000000003E /* FocusItemConfigureFromCategoryView.swift */,
+				B10000000000000000000040 /* TasksView.swift */,
+				MTX000000000000000000018 /* MatrixView.swift */,
+				MTX000000000000000000019 /* MatrixSetupView.swift */,
+				MTX00000000000000000001A /* MatrixGridView.swift */,
+				MTX00000000000000000001B /* MatrixItemDetailView.swift */,
+				MTX00000000000000000001C /* MatrixNeedsPlacementView.swift */,
+				B10000000000000000000041 /* DueBoardView.swift */,
+				B10000000000000000000042 /* DueBoardRowView.swift */,
+				B10000000000000000000043 /* SevenDayDeadlineStripView.swift */,
+				B10000000000000000000044 /* PersonalTaskSectionView.swift */,
+				B10000000000000000000045 /* PersonalTaskAddView.swift */,
+				B10000000000000000000046 /* PersonalTaskDetailView.swift */,
+				B10000000000000000000047 /* PersonalTaskEditView.swift */,
+				B10000000000000000000048 /* PersonalTaskProgressEntryView.swift */,
+				B10000000000000000000049 /* LinkTaskProjectChooserView.swift */,
+				B10000000000000000000009 /* DayTimelineView.swift */,
+				B10000000000000000000016 /* StatsView.swift */,
+				B1000000000000000000000A /* TimelineBlockView.swift */,
+				SSB000000000000000000001 /* SessionBlockSurface.swift */,
+				B10000000000000000000024 /* AddItemView.swift */,
+				B10000000000000000000027 /* CompactDeadlineListView.swift */,
+				B10000000000000000000025 /* DeadlineListSectionView.swift */,
+				B10000000000000000000028 /* DeadlineDetailView.swift */,
+				B1000000000000000000002E /* ScheduledEventCustomRepeatSection.swift */,
+				B10000000000000000000012 /* EditScheduledEventView.swift */,
+				B10000000000000000000013 /* EditActualSessionView.swift */,
+				B10000000000000000000026 /* EditDeadlineView.swift */,
+				B1000000000000000000000F /* NoteEditorView.swift */,
+				B10000000000000000000010 /* TimelineAddRequest.swift */,
+				B10000000000000000000011 /* SelectedTimelineItem.swift */,
+				B1000000000000000000002F /* LifeCategoryManagerView.swift */,
+				B10000000000000000000030 /* LifeCategoryPickerControl.swift */,
+				B10000000000000000000031 /* DeadlineCategoryManagerView.swift */,
+				B10000000000000000000032 /* DeadlineCategoryPickerControl.swift */,
+				B1000000000000000000000B /* SettingsView.swift */,
+				CVB000000000000000000001 /* CustomAppearanceView.swift */,
+				B1000000000000000000004B /* ScreenTimeLabView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000C /* DayTimeline.app */,
+				BB2000000000000000000006 /* ScreenTimeReportExtension.appex */,
+				STF000000000000000000006 /* ScreenTimeMonitorExtension.appex */,
+				LBB000000000000000000007 /* TimerLiveActivityExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000008 /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				MTX000000000000000000016 /* MatrixPersistentModels.swift */,
+				B10000000000000000000015 /* PersistentModels.swift */,
+				ACB000000000000000000001 /* AppCaptureModels.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		LCG000000000000000000001 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				LCG000000000000000000002 /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		LCG000000000000000000002 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				NCF000000000000000000011 /* Neucha.ttf */,
+				NCF000000000000000000012 /* OFL-Neucha.txt */,
+				LCF000000000000000000011 /* LongCang-Regular.ttf */,
+				LCF000000000000000000012 /* OFL-LongCang.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		DD2000000000000000000001 /* ScreenTimeReportExtension */ = {
+			isa = PBXGroup;
+			children = (
+				BB2000000000000000000001 /* ScreenTimeReportExtension.swift */,
+				BB2000000000000000000002 /* ScreenTimeLabTotalReport.swift */,
+				BB2000000000000000000003 /* ScreenTimeLabTotalView.swift */,
+				BB2000000000000000000004 /* ScreenTimeReportExtension.entitlements */,
+				BB2000000000000000000005 /* Info.plist */,
+			);
+			path = ScreenTimeReportExtension;
+			sourceTree = "<group>";
+		};
+		STD000000000000000000001 /* ScreenTimeMonitorExtension */ = {
+			isa = PBXGroup;
+			children = (
+				STF000000000000000000003 /* ScreenTimeMonitorExtension.swift */,
+				STF000000000000000000004 /* ScreenTimeMonitorExtension.entitlements */,
+				STF000000000000000000005 /* Info.plist */,
+			);
+			path = ScreenTimeMonitorExtension;
+			sourceTree = "<group>";
+		};
+		LDD000000000000000000001 /* TimerLiveActivityExtension */ = {
+			isa = PBXGroup;
+			children = (
+				LBB000000000000000000004 /* TimerLiveActivityBundle.swift */,
+				LBB000000000000000000005 /* TimerLiveActivityWidget.swift */,
+				LCB000000000000000000004 /* AppCaptureLiveActivityWidget.swift */,
+				LBB000000000000000000006 /* Info.plist */,
+			);
+			path = TimerLiveActivityExtension;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000000000000000000001 /* DayTimeline */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = I10000000000000000000002 /* Build configuration list for PBXNativeTarget "DayTimeline" */;
+			buildPhases = (
+				F10000000000000000000001 /* Sources */,
+				C10000000000000000000001 /* Frameworks */,
+				F10000000000000000000002 /* Resources */,
+				FF2000000000000000000004 /* Embed ExtensionKit Extensions */,
+				LFF000000000000000000004 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CC2000000000000000000002 /* PBXTargetDependency */,
+				STC000000000000000000002 /* PBXTargetDependency */,
+				LCC000000000000000000002 /* PBXTargetDependency */,
+			);
+			name = DayTimeline;
+			productName = DayTimeline;
+			productReference = B1000000000000000000000C /* DayTimeline.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EE2000000000000000000001 /* ScreenTimeReportExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = II2000000000000000000001 /* Build configuration list for PBXNativeTarget "ScreenTimeReportExtension" */;
+			buildPhases = (
+				FF2000000000000000000001 /* Sources */,
+				FF2000000000000000000002 /* Frameworks */,
+				FF2000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ScreenTimeReportExtension;
+			productName = ScreenTimeReportExtension;
+			productReference = BB2000000000000000000006 /* ScreenTimeReportExtension.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		LEE000000000000000000001 /* TimerLiveActivityExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = LII000000000000000000001 /* Build configuration list for PBXNativeTarget "TimerLiveActivityExtension" */;
+			buildPhases = (
+				LFF000000000000000000001 /* Sources */,
+				LFF000000000000000000002 /* Frameworks */,
+				LFF000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TimerLiveActivityExtension;
+			productName = TimerLiveActivityExtension;
+			productReference = LBB000000000000000000007 /* TimerLiveActivityExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		STE000000000000000000001 /* ScreenTimeMonitorExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = STI000000000000000000001 /* Build configuration list for PBXNativeTarget "ScreenTimeMonitorExtension" */;
+			buildPhases = (
+				STS000000000000000000001 /* Sources */,
+				STF000000000000000000010 /* Frameworks */,
+				STR000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ScreenTimeMonitorExtension;
+			productName = ScreenTimeMonitorExtension;
+			productReference = STF000000000000000000006 /* ScreenTimeMonitorExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		G10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					E10000000000000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+						SystemCapabilities = {
+							com.apple.FamilyControls = {
+								enabled = 1;
+							};
+						};
+					};
+					EE2000000000000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+						SystemCapabilities = {
+							com.apple.FamilyControls = {
+								enabled = 1;
+							};
+						};
+					};
+					STE000000000000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+						SystemCapabilities = {
+							com.apple.FamilyControls = {
+								enabled = 1;
+							};
+						};
+					};
+					LEE000000000000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = I10000000000000000000001 /* Build configuration list for PBXProject "DayTimeline" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D10000000000000000000001;
+			productRefGroup = D10000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000000000000000000001 /* DayTimeline */,
+				EE2000000000000000000001 /* ScreenTimeReportExtension */,
+				STE000000000000000000001 /* ScreenTimeMonitorExtension */,
+				LEE000000000000000000001 /* TimerLiveActivityExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F10000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				NCF000000000000000000001 /* Neucha.ttf in Resources */,
+				NCF000000000000000000004 /* OFL-Neucha.txt in Resources */,
+				LCF000000000000000000001 /* LongCang-Regular.ttf in Resources */,
+				LCF000000000000000000004 /* OFL-LongCang.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF2000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				NCF000000000000000000002 /* Neucha.ttf in Resources */,
+				LCF000000000000000000002 /* LongCang-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		LFF000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				NCF000000000000000000003 /* Neucha.ttf in Resources */,
+				LCF000000000000000000003 /* LongCang-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		STR000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F10000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				MTX000000000000000000001 /* MatrixDomain.swift in Sources */,
+				MTX000000000000000000002 /* MatrixPeriodPolicy.swift in Sources */,
+				MTX000000000000000000003 /* MatrixPlacementPolicy.swift in Sources */,
+				MTX000000000000000000004 /* MatrixRolloverPolicy.swift in Sources */,
+				MTX000000000000000000005 /* MatrixPresentationPolicy.swift in Sources */,
+				MTX000000000000000000006 /* MatrixPersistentModels.swift in Sources */,
+				MTX000000000000000000007 /* MatrixStore.swift in Sources */,
+				MTX000000000000000000008 /* MatrixView.swift in Sources */,
+				MTX000000000000000000009 /* MatrixSetupView.swift in Sources */,
+				MTX00000000000000000000A /* MatrixGridView.swift in Sources */,
+				MTX00000000000000000000B /* MatrixItemDetailView.swift in Sources */,
+				MTX00000000000000000000C /* MatrixNeedsPlacementView.swift in Sources */,
+				MTX00000000000000000000D /* MatrixGridPinnedHeaderOffset.swift in Sources */,
+				ACA000000000000000000001 /* AppCaptureModels.swift in Sources */,
+				ACA000000000000000000002 /* AppCaptureReconciler.swift in Sources */,
+				ACA000000000000000000003 /* AppCaptureIntents.swift in Sources */,
+				ACA000000000000000000004 /* AppCaptureLabView.swift in Sources */,
+				ACA000000000000000000005 /* AppCaptureInboxView.swift in Sources */,
+				A10000000000000000000001 /* DayTimelineApp.swift in Sources */,
+				APA000000000000000000001 /* AppAppearance.swift in Sources */,
+				ATY000000000000000000001 /* AppTypography.swift in Sources */,
+				CMA000000000000000000001 /* CustomAppearance.swift in Sources */,
+				A10000000000000000000002 /* LifeCategory.swift in Sources */,
+				TLP000000000000000000001 /* TimelineBlockPresentationPolicy.swift in Sources */,
+				SFP000000000000000000001 /* SharedFocusSessionPolicy.swift in Sources */,
+				FCP000000000000000000001 /* FocusTimerCompletionPolicy.swift in Sources */,
+				STM000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift in Sources */,
+				A10000000000000000000003 /* ScheduledEvent.swift in Sources */,
+				A10000000000000000000004 /* ActualSession.swift in Sources */,
+				A10000000000000000000005 /* CalendarStore.swift in Sources */,
+				SFC000000000000000000001 /* SharedFocusCoordinator.swift in Sources */,
+				MLI000000000000000000001 /* MacLaunchAtLogin.swift in Sources */,
+				DTC000000000000000000001 /* DayTimelineCommand.swift in Sources */,
+				DTE000000000000000000001 /* DayTimelineCommandExecutor.swift in Sources */,
+				DTI000000000000000000001 /* DayTimelineCommandInbox.swift in Sources */,
+				A10000000000000000000006 /* DateFormatting.swift in Sources */,
+				A10000000000000000000007 /* TimelineLayout.swift in Sources */,
+				WTM000000000000000000001 /* WeekTimelineSnapshot.swift in Sources */,
+				A10000000000000000000008 /* RootView.swift in Sources */,
+				A10000000000000000000009 /* DayTimelineView.swift in Sources */,
+				A1000000000000000000000A /* TimelineBlockView.swift in Sources */,
+				SSA000000000000000000001 /* SessionBlockSurface.swift in Sources */,
+				A1000000000000000000000E /* NoteEditorView.swift in Sources */,
+				A1000000000000000000000F /* TimelineAddRequest.swift in Sources */,
+				A10000000000000000000010 /* SelectedTimelineItem.swift in Sources */,
+				A10000000000000000000011 /* EditScheduledEventView.swift in Sources */,
+				A10000000000000000000012 /* EditActualSessionView.swift in Sources */,
+				A10000000000000000000013 /* TimelineOverlapLayout.swift in Sources */,
+				A10000000000000000000014 /* PersistentModels.swift in Sources */,
+				A10000000000000000000015 /* StatsView.swift in Sources */,
+				A10000000000000000000016 /* CalendarViewMode.swift in Sources */,
+				A10000000000000000000017 /* TimelineRootView.swift in Sources */,
+				A10000000000000000000018 /* CustomTimelinePlaceholderView.swift in Sources */,
+				A10000000000000000000019 /* CustomSelectionView.swift in Sources */,
+				A1000000000000000000001A /* WeekTimelineView.swift in Sources */,
+				A1000000000000000000001B /* MonthCalendarView.swift in Sources */,
+				A1000000000000000000001C /* TimelineItemDetailView.swift in Sources */,
+				A1000000000000000000001D /* YearCalendarView.swift in Sources */,
+				A1000000000000000000001E /* CustomSelectionMode.swift in Sources */,
+				A1000000000000000000001F /* CustomWeekComparisonView.swift in Sources */,
+				A10000000000000000000020 /* QuickCalendarPanelView.swift in Sources */,
+				A10000000000000000000021 /* DeadlineCategory.swift in Sources */,
+				A10000000000000000000022 /* DeadlineItem.swift in Sources */,
+				A10000000000000000000023 /* AddItemView.swift in Sources */,
+				A10000000000000000000024 /* DeadlineListSectionView.swift in Sources */,
+				A10000000000000000000025 /* EditDeadlineView.swift in Sources */,
+				A10000000000000000000026 /* CompactDeadlineListView.swift in Sources */,
+				A10000000000000000000027 /* DeadlineDetailView.swift in Sources */,
+				A10000000000000000000028 /* EventRepeatRule.swift in Sources */,
+				A10000000000000000000029 /* ScheduledEventOccurrence.swift in Sources */,
+				A1000000000000000000002A /* DeadlineRepeatRule.swift in Sources */,
+				A1000000000000000000002B /* DeadlineOccurrence.swift in Sources */,
+				A1000000000000000000002C /* CustomRepeatUnit.swift in Sources */,
+				A1000000000000000000002D /* ScheduledEventCustomRepeatSection.swift in Sources */,
+				A1000000000000000000002E /* LifeCategoryManagerView.swift in Sources */,
+				A1000000000000000000002F /* LifeCategoryPickerControl.swift in Sources */,
+				A10000000000000000000030 /* DeadlineCategoryManagerView.swift in Sources */,
+				A10000000000000000000031 /* DeadlineCategoryPickerControl.swift in Sources */,
+				A10000000000000000000032 /* FocusTimerMode.swift in Sources */,
+				A10000000000000000000033 /* FocusTimerState.swift in Sources */,
+				A10000000000000000000034 /* TimerView.swift in Sources */,
+				A10000000000000000000035 /* TimerStartButton.swift in Sources */,
+				A10000000000000000000036 /* TimerSetupView.swift in Sources */,
+				A10000000000000000000037 /* ActiveTimerView.swift in Sources */,
+				A10000000000000000000038 /* TimerCompletionView.swift in Sources */,
+				A10000000000000000000039 /* FocusItemSourceKind.swift in Sources */,
+				A1000000000000000000003A /* FocusItemCardView.swift in Sources */,
+				A1000000000000000000003B /* FocusItemCreateView.swift in Sources */,
+				A1000000000000000000003C /* FocusLifeCategoryChooserView.swift in Sources */,
+				A1000000000000000000003D /* FocusItemConfigureFromCategoryView.swift in Sources */,
+				A1000000000000000000003E /* PersonalTaskKind.swift in Sources */,
+				A1000000000000000000003F /* TasksView.swift in Sources */,
+				A10000000000000000000040 /* DueBoardView.swift in Sources */,
+				A10000000000000000000041 /* DueBoardRowView.swift in Sources */,
+				A10000000000000000000042 /* SevenDayDeadlineStripView.swift in Sources */,
+				A10000000000000000000043 /* PersonalTaskSectionView.swift in Sources */,
+				A10000000000000000000044 /* PersonalTaskAddView.swift in Sources */,
+				A10000000000000000000045 /* PersonalTaskDetailView.swift in Sources */,
+				A10000000000000000000046 /* PersonalTaskEditView.swift in Sources */,
+				A10000000000000000000047 /* PersonalTaskProgressEntryView.swift in Sources */,
+				A10000000000000000000049 /* LinkTaskProjectChooserView.swift in Sources */,
+				A1000000000000000000004A /* LocalNotificationService.swift in Sources */,
+				FCB000000000000000000001 /* FocusAppBlockingCoordinator.swift in Sources */,
+				STM000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift in Sources */,
+				A1000000000000000000004B /* ScreenTimeLabView.swift in Sources */,
+				A1000000000000000000000B /* SettingsView.swift in Sources */,
+				CVA000000000000000000001 /* CustomAppearanceView.swift in Sources */,
+				CHS000000000000000000001 /* CalendarHeaderSurface.swift in Sources */,
+				CNI000000000000000000001 /* ContinuousNowIndicator.swift in Sources */,
+				CWP000000000000000000001 /* CircularWeekCarouselPolicy.swift in Sources */,
+				CWW000000000000000000001 /* CircularWeekWorkingSet.swift in Sources */,
+				CWH000000000000000000001 /* CircularWeekTimelineHost.swift in Sources */,
+				CHI000000000000000000001 /* CircularWeekTimelineHost+iOS.swift in Sources */,
+				CHM000000000000000000001 /* CircularWeekTimelineHost+macOS.swift in Sources */,
+				WTB000000000000000000001 /* WeekTimelinePageBands.swift in Sources */,
+				LAA000000000000000000001 /* TimerActivityAttributes.swift in Sources */,
+				LAA000000000000000000002 /* TimerLiveActivityIntents.swift in Sources */,
+				LAA000000000000000000003 /* TimerLiveActivityManager.swift in Sources */,
+				LCA000000000000000000001 /* AppCaptureActivityAttributes.swift in Sources */,
+				LCA000000000000000000003 /* AppCaptureLiveActivityIntents.swift in Sources */,
+				LCA000000000000000000005 /* AppCaptureLiveActivityManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF2000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ATY000000000000000000003 /* AppTypography.swift in Sources */,
+				AA2000000000000000000001 /* ScreenTimeReportExtension.swift in Sources */,
+				AA2000000000000000000002 /* ScreenTimeLabTotalReport.swift in Sources */,
+				AA2000000000000000000003 /* ScreenTimeLabTotalView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		LFF000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ATY000000000000000000004 /* AppTypography.swift in Sources */,
+				LAA000000000000000000004 /* TimerLiveActivityBundle.swift in Sources */,
+				LAA000000000000000000005 /* TimerLiveActivityWidget.swift in Sources */,
+				LAA000000000000000000006 /* TimerActivityAttributes.swift in Sources */,
+				LAA000000000000000000007 /* TimerLiveActivityIntents.swift in Sources */,
+				LCA000000000000000000002 /* AppCaptureActivityAttributes.swift in Sources */,
+				LCA000000000000000000004 /* AppCaptureLiveActivityIntents.swift in Sources */,
+				LCA000000000000000000006 /* AppCaptureLiveActivityWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		STS000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				STM000000000000000000003 /* ScreenTimeMonitorExtension.swift in Sources */,
+				STM000000000000000000004 /* ScreenTimeContinuousUsePolicy.swift in Sources */,
+				STM000000000000000000005 /* ScreenTimeContinuousUseCoordinator.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CC2000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = EE2000000000000000000001 /* ScreenTimeReportExtension */;
+			targetProxy = CC2000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		LCC000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = LEE000000000000000000001 /* TimerLiveActivityExtension */;
+			targetProxy = LCC000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		STC000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = STE000000000000000000001 /* ScreenTimeMonitorExtension */;
+			targetProxy = STC000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		H10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		H10000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		H10000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DayTimeline.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = DayTimeline.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "DayTimeline-Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		H10000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DayTimeline.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = DayTimeline.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "DayTimeline-Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		HH2000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ScreenTimeReportExtension/ScreenTimeReportExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				INFOPLIST_FILE = ScreenTimeReportExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline.ScreenTimeReport;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		HH2000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ScreenTimeReportExtension/ScreenTimeReportExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				INFOPLIST_FILE = ScreenTimeReportExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline.ScreenTimeReport;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		LHH000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				INFOPLIST_FILE = TimerLiveActivityExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline.TimerLiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LIVE_ACTIVITY_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		LHH000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				INFOPLIST_FILE = TimerLiveActivityExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline.TimerLiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LIVE_ACTIVITY_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		STH000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ScreenTimeMonitorExtension/ScreenTimeMonitorExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				INFOPLIST_FILE = ScreenTimeMonitorExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline.ScreenTimeMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		STH000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ScreenTimeMonitorExtension/ScreenTimeMonitorExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K85XR4H88D;
+				INFOPLIST_FILE = ScreenTimeMonitorExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.JenniferJi.DayTimeline.ScreenTimeMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		I10000000000000000000001 /* Build configuration list for PBXProject "DayTimeline" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H10000000000000000000001 /* Debug */,
+				H10000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		I10000000000000000000002 /* Build configuration list for PBXNativeTarget "DayTimeline" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				H10000000000000000000003 /* Debug */,
+				H10000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		II2000000000000000000001 /* Build configuration list for PBXNativeTarget "ScreenTimeReportExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				HH2000000000000000000001 /* Debug */,
+				HH2000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		LII000000000000000000001 /* Build configuration list for PBXNativeTarget "TimerLiveActivityExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				LHH000000000000000000001 /* Debug */,
+				LHH000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		STI000000000000000000001 /* Build configuration list for PBXNativeTarget "ScreenTimeMonitorExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				STH000000000000000000001 /* Debug */,
+				STH000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = G10000000000000000000001 /* Project object */;
+}

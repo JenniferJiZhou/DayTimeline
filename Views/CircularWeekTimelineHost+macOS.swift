@@ -1,0 +1,508 @@
+#if os(macOS)
+import AppKit
+import SwiftUI
+
+private final class FlippedCircularWeekView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+private final class CircularWeekVerticalScrollView: NSScrollView {
+    var onHorizontalEvent: ((NSEvent) -> Void)?
+    private var isRoutingPhasedHorizontalGesture = false
+
+    override func scrollWheel(with event: NSEvent) {
+        if isRoutingPhasedHorizontalGesture {
+            onHorizontalEvent?(event)
+            if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+                isRoutingPhasedHorizontalGesture = false
+            }
+            return
+        }
+
+        let horizontal = abs(event.scrollingDeltaX)
+        let vertical = abs(event.scrollingDeltaY)
+        if horizontal >= vertical * CircularWeekCarouselPolicy.horizontalDominance,
+           horizontal > 0 {
+            if event.phase.contains(.began) {
+                isRoutingPhasedHorizontalGesture = true
+            }
+            onHorizontalEvent?(event)
+        } else {
+            super.scrollWheel(with: event)
+        }
+    }
+}
+
+struct PlatformCircularWeekTimelineHost: NSViewRepresentable {
+    var pages: [CircularWeekPageBands]
+    var initialPosition: CGFloat
+    var verticalRequest: CircularWeekVerticalRequest?
+    var contentVersion: Int
+    var callbacks: CircularWeekTimelineCallbacks
+
+    func makeNSView(context: Context) -> CircularWeekTimelineContainerView {
+        let view = CircularWeekTimelineContainerView()
+        view.callbacks = callbacks
+        view.setPages(pages, contentVersion: contentVersion)
+        view.setExternalPosition(initialPosition)
+        view.apply(verticalRequest)
+        return view
+    }
+
+    func updateNSView(
+        _ view: CircularWeekTimelineContainerView,
+        context: Context
+    ) {
+        view.callbacks = callbacks
+        view.setPages(pages, contentVersion: contentVersion)
+        view.setExternalPosition(initialPosition)
+        view.apply(verticalRequest)
+    }
+}
+
+final class CircularWeekTimelineContainerView: NSView {
+    var callbacks = CircularWeekTimelineCallbacks.none
+
+    private let headerClipView = FlippedCircularWeekView()
+    private let bodyScrollView = CircularWeekVerticalScrollView()
+    private let bodyDocumentView = FlippedCircularWeekView()
+    private let footerClipView = FlippedCircularWeekView()
+    private var headerHosts: [NSHostingView<AnyView>] = []
+    private var bodyHosts: [NSHostingView<AnyView>] = []
+    private var footerHosts: [NSHostingView<AnyView>] = []
+    private var hostKeys: [CircularWeekPageRenderKey?] = Array(
+        repeating: nil,
+        count: 3
+    )
+    private var pages: [CircularWeekPageBands] = []
+    private var logicalPosition: CGFloat = 0
+    private var gestureStartPosition: CGFloat = 0
+    private var lastReportedAnchor: Int?
+    private var lastIntentDirection: HorizontalWeekDirection?
+    private var appliedContentVersion: Int?
+    private var appliedVerticalRequestID: UUID?
+    private var isTrackingHorizontally = false
+    private var verticalObserver: NSObjectProtocol?
+    private var finishWorkItem: DispatchWorkItem?
+    private struct VelocitySample {
+        var timestamp: TimeInterval
+        var x: CGFloat
+        var y: CGFloat
+    }
+    private var velocitySamples: [VelocitySample] = []
+    private var lastEventTimestamp: TimeInterval?
+    private var pendingHorizontalDeltaX: CGFloat = 0
+    private var pendingHorizontalDeltaY: CGFloat = 0
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        [headerClipView, footerClipView].forEach {
+            $0.wantsLayer = true
+            $0.layer?.masksToBounds = true
+        }
+
+        bodyScrollView.documentView = bodyDocumentView
+        bodyScrollView.drawsBackground = false
+        bodyScrollView.hasHorizontalScroller = false
+        bodyScrollView.hasVerticalScroller = false
+        bodyScrollView.horizontalScrollElasticity = .none
+        bodyScrollView.verticalScrollElasticity = .automatic
+        bodyScrollView.contentView.postsBoundsChangedNotifications = true
+        bodyScrollView.onHorizontalEvent = { [weak self] event in
+            self?.handleHorizontalScroll(event)
+        }
+
+        addSubview(bodyScrollView)
+        addSubview(headerClipView)
+        addSubview(footerClipView)
+
+        for _ in 0..<3 {
+            let header = makeHost()
+            let body = makeHost()
+            let footer = makeHost()
+            headerClipView.addSubview(header)
+            bodyDocumentView.addSubview(body)
+            footerClipView.addSubview(footer)
+            headerHosts.append(header)
+            bodyHosts.append(body)
+            footerHosts.append(footer)
+        }
+
+        verticalObserver = NotificationCenter.default.addObserver(
+            forName: NSView.boundsDidChangeNotification,
+            object: bodyScrollView.contentView,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.callbacks.onVerticalOffsetChanged(
+                self.bodyScrollView.contentView.bounds.origin.y
+            )
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isFlipped: Bool { true }
+
+    override func layout() {
+        super.layout()
+        let headerHeight = pages.map(\.headerHeight).max() ?? 0
+        let headerSurfaceHeight = pages.compactMap(\.headerSurfaceHeight).max()
+            ?? headerHeight
+        let footerHeight = pages.map(\.footerHeight).max() ?? 0
+        let overlayLayout = CircularWeekOverlayLayoutPolicy.layout(
+            containerHeight: bounds.height,
+            headerHeight: headerHeight,
+            headerSurfaceHeight: headerSurfaceHeight,
+            footerHeight: footerHeight
+        )
+        headerClipView.frame = CGRect(
+            x: 0,
+            y: 0,
+            width: bounds.width,
+            height: overlayLayout.headerHeight
+        )
+        bodyScrollView.frame = CGRect(
+            x: 0,
+            y: overlayLayout.bodyOriginY,
+            width: bounds.width,
+            height: overlayLayout.bodyHeight
+        )
+        footerClipView.frame = CGRect(
+            x: 0,
+            y: overlayLayout.footerOriginY,
+            width: bounds.width,
+            height: overlayLayout.footerHeight
+        )
+        let bodyHeight = pages.map(\.bodyHeight).max() ?? 0
+        bodyDocumentView.frame = CGRect(
+            x: 0,
+            y: 0,
+            width: bounds.width,
+            height: bodyHeight
+        )
+        applyHorizontalFrames(animated: false)
+    }
+
+    func setPages(_ newPages: [CircularWeekPageBands], contentVersion: Int) {
+        let sorted = newPages.sorted { $0.logicalIndex < $1.logicalIndex }
+        let oldKeys = pages.map(renderKey)
+        let newKeys = sorted.map(renderKey)
+        guard appliedContentVersion != contentVersion
+                || oldKeys != newKeys else { return }
+        appliedContentVersion = contentVersion
+        let oldPages = pages
+        let oldHeaderHosts = headerHosts
+        let oldBodyHosts = bodyHosts
+        let oldFooterHosts = footerHosts
+        let oldHostKeys = hostKeys
+        pages = Array(sorted.prefix(3))
+
+        var unusedSlots = Array(0..<3)
+        var reorderedHeaderHosts: [NSHostingView<AnyView>] = []
+        var reorderedBodyHosts: [NSHostingView<AnyView>] = []
+        var reorderedFooterHosts: [NSHostingView<AnyView>] = []
+        var reorderedKeys: [CircularWeekPageRenderKey?] = []
+
+        for page in pages {
+            let matchingSlot = oldPages.firstIndex {
+                $0.logicalIndex == page.logicalIndex
+            }
+            let sourceSlot = matchingSlot.flatMap {
+                unusedSlots.contains($0) ? $0 : nil
+            } ?? unusedSlots[0]
+            unusedSlots.removeAll { $0 == sourceSlot }
+            reorderedHeaderHosts.append(oldHeaderHosts[sourceSlot])
+            reorderedBodyHosts.append(oldBodyHosts[sourceSlot])
+            reorderedFooterHosts.append(oldFooterHosts[sourceSlot])
+            reorderedKeys.append(oldHostKeys[sourceSlot])
+        }
+        for sourceSlot in unusedSlots {
+            reorderedHeaderHosts.append(oldHeaderHosts[sourceSlot])
+            reorderedBodyHosts.append(oldBodyHosts[sourceSlot])
+            reorderedFooterHosts.append(oldFooterHosts[sourceSlot])
+            reorderedKeys.append(oldHostKeys[sourceSlot])
+        }
+        headerHosts = reorderedHeaderHosts
+        bodyHosts = reorderedBodyHosts
+        footerHosts = reorderedFooterHosts
+        hostKeys = reorderedKeys
+
+        for slot in 0..<3 {
+            guard pages.indices.contains(slot) else {
+                headerHosts[slot].rootView = AnyView(EmptyView())
+                bodyHosts[slot].rootView = AnyView(EmptyView())
+                footerHosts[slot].rootView = AnyView(EmptyView())
+                hostKeys[slot] = nil
+                continue
+            }
+            let key = renderKey(for: pages[slot])
+            guard hostKeys[slot] != key else { continue }
+            headerHosts[slot].rootView = pages[slot].header
+            bodyHosts[slot].rootView = pages[slot].body
+            footerHosts[slot].rootView = pages[slot].footer
+            hostKeys[slot] = key
+        }
+        needsLayout = true
+    }
+
+    private func renderKey(for page: CircularWeekPageBands) -> CircularWeekPageRenderKey {
+        CircularWeekPageRenderKey(
+            logicalIndex: page.logicalIndex,
+            contentToken: page.contentToken,
+            headerHeight: page.headerHeight,
+            headerSurfaceHeight: page.headerSurfaceHeight,
+            footerHeight: page.footerHeight
+        )
+    }
+
+    func setExternalPosition(_ position: CGFloat) {
+        guard !isTrackingHorizontally,
+              abs(logicalPosition - position) > 0.0001 else { return }
+        logicalPosition = position
+        lastReportedAnchor = Int(floor(position))
+        needsLayout = true
+    }
+
+    func apply(_ request: CircularWeekVerticalRequest?) {
+        guard let request,
+              request.id != appliedVerticalRequestID else { return }
+        appliedVerticalRequestID = request.id
+        let maximum = max(
+            bodyDocumentView.bounds.height - bodyScrollView.contentSize.height,
+            0
+        )
+        let target = NSPoint(x: 0, y: min(max(request.offset, 0), maximum))
+        if request.animated {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.20
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                bodyScrollView.contentView.animator().setBoundsOrigin(target)
+            } completionHandler: { [weak self] in
+                guard let self else { return }
+                self.bodyScrollView.reflectScrolledClipView(
+                    self.bodyScrollView.contentView
+                )
+            }
+        } else {
+            bodyScrollView.contentView.scroll(to: target)
+            bodyScrollView.reflectScrolledClipView(bodyScrollView.contentView)
+        }
+    }
+
+    private func handleHorizontalScroll(_ event: NSEvent) {
+        guard bounds.width > 0, event.momentumPhase == [] else { return }
+        let now = event.timestamp
+        if event.phase.contains(.began) {
+            pendingHorizontalDeltaX = 0
+            pendingHorizontalDeltaY = 0
+            isTrackingHorizontally = false
+            lastEventTimestamp = nil
+        }
+        let duration = max(
+            now - (lastEventTimestamp ?? now - 1.0 / 60.0),
+            1.0 / 240.0
+        )
+        lastEventTimestamp = now
+
+        pendingHorizontalDeltaX += event.scrollingDeltaX
+        pendingHorizontalDeltaY += event.scrollingDeltaY
+        if !isTrackingHorizontally {
+            let axis = CircularWeekCarouselPolicy.axis(
+                totalX: pendingHorizontalDeltaX,
+                totalY: pendingHorizontalDeltaY
+            )
+            guard axis != .vertical else {
+                resetHorizontalTracking()
+                return
+            }
+            guard axis == .horizontal else {
+                if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+                    resetHorizontalTracking()
+                } else if event.phase == [] {
+                    scheduleMouseWheelFinish()
+                }
+                return
+            }
+            isTrackingHorizontally = true
+            gestureStartPosition = logicalPosition
+            velocitySamples.removeAll(keepingCapacity: true)
+            lastIntentDirection = nil
+        }
+
+        let normalizedX = CircularWeekCarouselPolicy.logicalVelocity(
+            physicalVelocityX: pendingHorizontalDeltaX,
+            viewportWidth: bounds.width
+        )
+        pendingHorizontalDeltaX = 0
+        pendingHorizontalDeltaY = 0
+        logicalPosition += normalizedX
+        velocitySamples.append(VelocitySample(
+            timestamp: now,
+            x: CircularWeekCarouselPolicy.logicalVelocity(
+                physicalVelocityX: event.scrollingDeltaX,
+                viewportWidth: bounds.width
+            ) / duration,
+            y: event.scrollingDeltaY / bounds.width / duration
+        ))
+        velocitySamples.removeAll { now - $0.timestamp > 0.08 }
+        reportIntent(forLogicalVelocity: normalizedX)
+        reportBoundaryIfNeeded()
+        applyHorizontalFrames(animated: false)
+
+        if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+            finishHorizontalInteraction()
+        } else if event.phase == [] {
+            scheduleMouseWheelFinish()
+        }
+    }
+
+    private func scheduleMouseWheelFinish() {
+        finishWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            self?.finishHorizontalInteraction()
+        }
+        finishWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: item)
+    }
+
+    private func finishHorizontalInteraction() {
+        finishWorkItem?.cancel()
+        finishWorkItem = nil
+        guard isTrackingHorizontally else {
+            resetHorizontalTracking()
+            return
+        }
+        let recent = recentVelocity()
+        let decision = CircularWeekCarouselPolicy.release(
+            position: logicalPosition,
+            startPosition: gestureStartPosition,
+            velocityX: recent.x,
+            velocityY: recent.y
+        )
+
+        switch decision {
+        case let .settle(position):
+            settleHorizontalPosition(position)
+
+        case let .snapWeek(target):
+            settleHorizontalPosition(CGFloat(target))
+        }
+    }
+
+    private func settleHorizontalPosition(_ targetPosition: CGFloat) {
+        logicalPosition = targetPosition
+        applyHorizontalFrames(animated: true) { [weak self] in
+            guard let self else { return }
+            self.resetHorizontalTracking()
+            self.lastReportedAnchor = Int(floor(targetPosition))
+            self.callbacks.onPositionChanged(targetPosition)
+            self.callbacks.onSettled(targetPosition)
+        }
+    }
+
+    private func resetHorizontalTracking() {
+        finishWorkItem?.cancel()
+        finishWorkItem = nil
+        isTrackingHorizontally = false
+        pendingHorizontalDeltaX = 0
+        pendingHorizontalDeltaY = 0
+        lastEventTimestamp = nil
+        velocitySamples.removeAll(keepingCapacity: true)
+        lastIntentDirection = nil
+    }
+
+    private func recentVelocity() -> (x: CGFloat, y: CGFloat) {
+        guard !velocitySamples.isEmpty else { return (0, 0) }
+        let count = CGFloat(velocitySamples.count)
+        return (
+            velocitySamples.reduce(0) { $0 + $1.x } / count,
+            velocitySamples.reduce(0) { $0 + $1.y } / count
+        )
+    }
+
+    private func reportIntent(forLogicalVelocity value: CGFloat) {
+        guard abs(value) > 0.0001 else { return }
+        let direction: HorizontalWeekDirection = value > 0 ? .later : .earlier
+        guard direction != lastIntentDirection else { return }
+        lastIntentDirection = direction
+        callbacks.onHorizontalIntent(direction)
+    }
+
+    private func reportBoundaryIfNeeded() {
+        let anchor = Int(floor(logicalPosition))
+        guard anchor != lastReportedAnchor else { return }
+        lastReportedAnchor = anchor
+        callbacks.onPositionChanged(logicalPosition)
+    }
+
+    private func applyHorizontalFrames(
+        animated: Bool,
+        completion: (() -> Void)? = nil
+    ) {
+        guard bounds.width > 0 else {
+            completion?()
+            return
+        }
+        let updates = {
+            for slot in 0..<3 {
+                guard self.pages.indices.contains(slot) else { continue }
+                let x = (CGFloat(self.pages[slot].logicalIndex)
+                    - self.logicalPosition) * self.bounds.width
+                self.headerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
+                self.headerHosts[slot].setFrameSize(NSSize(
+                    width: self.bounds.width,
+                    height: self.headerClipView.bounds.height
+                ))
+                self.bodyHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
+                self.bodyHosts[slot].setFrameSize(NSSize(
+                    width: self.bounds.width,
+                    height: self.pages[slot].bodyHeight
+                ))
+                self.footerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
+                self.footerHosts[slot].setFrameSize(NSSize(
+                    width: self.bounds.width,
+                    height: self.footerClipView.bounds.height
+                ))
+            }
+        }
+
+        guard animated else {
+            updates()
+            completion?()
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.20
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            for slot in 0..<3 where pages.indices.contains(slot) {
+                let x = (CGFloat(pages[slot].logicalIndex) - logicalPosition)
+                    * bounds.width
+                headerHosts[slot].animator().setFrameOrigin(NSPoint(x: x, y: 0))
+                bodyHosts[slot].animator().setFrameOrigin(NSPoint(x: x, y: 0))
+                footerHosts[slot].animator().setFrameOrigin(NSPoint(x: x, y: 0))
+            }
+        } completionHandler: {
+            completion?()
+        }
+    }
+
+    private func makeHost() -> NSHostingView<AnyView> {
+        let host = NSHostingView(rootView: AnyView(EmptyView()))
+        host.wantsLayer = true
+        host.layer?.backgroundColor = NSColor.clear.cgColor
+        return host
+    }
+
+    deinit {
+        finishWorkItem?.cancel()
+        if let verticalObserver {
+            NotificationCenter.default.removeObserver(verticalObserver)
+        }
+    }
+}
+#endif

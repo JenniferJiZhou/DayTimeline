@@ -1,0 +1,17 @@
+{
+  "name": "daytimeline",
+  "version": "0.1.0",
+  "description": "Control DayTimeline from Codex on this Mac.",
+  "author": { "name": "Jennifer Ji" },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "DayTimeline",
+    "shortDescription": "Plan, log, organize, and focus from Codex.",
+    "longDescription": "Query and update DayTimeline calendar records, tasks, deadlines, and the shared focus timer through the local Mac app.",
+    "developerName": "Jennifer Ji",
+    "category": "Productivity",
+    "capabilities": ["Local DayTimeline data", "Shared focus timer"],
+    "defaultPrompt": "Help me review or update my DayTimeline schedule."
+  },
+  "mcpServers": "./.mcp.json"
+}
