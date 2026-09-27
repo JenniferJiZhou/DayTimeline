@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import os
 #if os(macOS)
 import AppKit
 #endif
@@ -42,6 +43,7 @@ final class DayTimelineAppDelegate: NSObject, UIApplicationDelegate, UNUserNotif
 struct DayTimelineApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let modelContainer: ModelContainer
+    private let persistenceFailure: String?
     @StateObject private var calendarStore: CalendarStore
     @StateObject private var matrixStore: MatrixStore
     @AppStorage("dayTimeline.appearance")
@@ -51,33 +53,50 @@ struct DayTimelineApp: App {
     #endif
 
     init() {
+        let container: ModelContainer
         do {
-            let container = try DayTimelinePersistence.makeContainer()
+            container = try DayTimelinePersistence.makeContainer()
+            persistenceFailure = nil
+        } catch {
+            // The on-disk stores could not be opened. Start on an empty in-memory
+            // store so the app still launches and can tell the user, instead of
+            // crashing on every launch. Nothing written this session is kept.
+            DayTimelinePersistence.logger.fault("Unable to open stores: \(String(describing: error), privacy: .public)")
+            container = DayTimelinePersistence.makeInMemoryFallbackContainer()
+            persistenceFailure = String(describing: error)
+        }
 
-            modelContainer = container
-            #if os(iOS)
-            TimerLiveActivityCommandCenter.modelContainer = container
-            AppCaptureIntentCommandCenter.modelContainer = container
-            AppCaptureDeviceLockMonitor.shared.install(modelContainer: container)
-            #endif
-            _calendarStore = StateObject(
-                wrappedValue: CalendarStore(modelContext: container.mainContext)
-            )
-            _matrixStore = StateObject(
-                wrappedValue: MatrixStore(modelContext: container.mainContext)
-            )
-            #if os(macOS)
+        modelContainer = container
+        #if os(iOS)
+        TimerLiveActivityCommandCenter.modelContainer = container
+        AppCaptureIntentCommandCenter.modelContainer = container
+        AppCaptureDeviceLockMonitor.shared.install(modelContainer: container)
+        #endif
+        _calendarStore = StateObject(
+            wrappedValue: CalendarStore(modelContext: container.mainContext)
+        )
+        _matrixStore = StateObject(
+            wrappedValue: MatrixStore(modelContext: container.mainContext)
+        )
+        #if os(macOS)
+        if persistenceFailure == nil {
             MacLaunchAtLogin.registerIfPossible()
             MacCommandInboxMonitor.start(modelContainer: container)
-            #endif
-        } catch {
-            fatalError("Unable to create SwiftData model container: \(error)")
         }
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(store: calendarStore, matrixStore: matrixStore)
+                .overlay(alignment: .top) {
+                    if let persistenceFailure {
+                        PersistenceFailureBanner(
+                            storeDirectory: DayTimelinePersistence.storeDirectoryPath,
+                            detail: persistenceFailure
+                        )
+                    }
+                }
                 .environment(\.font, AppTypography.text(.body))
                 .preferredColorScheme(selectedAppearance.preferredColorScheme)
                 .onChange(of: scenePhase) { _, phase in
@@ -106,6 +125,32 @@ struct DayTimelineApp: App {
     }
 }
 
+private struct PersistenceFailureBanner: View {
+    var storeDirectory: String
+    var detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Your data could not be opened", systemImage: "exclamationmark.triangle.fill")
+                .font(AppTypography.text(.headline, weight: .semibold))
+            Text("DayTimeline started with an empty temporary store. Nothing you add now will be saved. Your data files are still on disk in:")
+                .font(AppTypography.text(.caption))
+            Text(storeDirectory)
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+            Text(detail)
+                .font(.caption2.monospaced())
+                .foregroundStyle(.secondary)
+                .lineLimit(3)
+                .textSelection(.enabled)
+        }
+        .padding(12)
+        .frame(maxWidth: 560, alignment: .leading)
+        .background(.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(12)
+    }
+}
+
 @MainActor
 private enum DayTimelinePersistence {
     private static let migrationCompletedKey = "dayTimeline.persistence.storeSplit.v1.completed"
@@ -127,6 +172,41 @@ private enum DayTimelinePersistence {
     private static let cloudKitContainerIdentifier =
         "iCloud.com.JenniferJi.DayTimeline.Sync"
 
+    static let logger = Logger(subsystem: "com.JenniferJi.DayTimeline", category: "Persistence")
+
+    static var storeDirectoryPath: String {
+        ModelConfiguration(schema: legacySchema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)
+            .url
+            .deletingLastPathComponent()
+            .path
+    }
+
+    static func makeInMemoryFallbackContainer() -> ModelContainer {
+        do {
+            return try ModelContainer(
+                for: combinedSchema,
+                configurations: [ModelConfiguration(schema: combinedSchema, isStoredInMemoryOnly: true)]
+            )
+        } catch {
+            // An in-memory store with the app's own schema cannot fail short of a
+            // programming error, so there is nothing left to fall back to.
+            fatalError("Unable to create in-memory fallback container: \(error)")
+        }
+    }
+
+    /// Runs a one-time preparation step without letting its failure block launch.
+    /// The step's completion flag is only set inside `body` on success, so a
+    /// failed step is retried on the next launch.
+    @discardableResult
+    private static func attempt<T>(_ step: String, _ body: () throws -> T) -> T? {
+        do {
+            return try body()
+        } catch {
+            logger.error("\(step, privacy: .public) failed, skipping for this launch: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     static func makeContainer() throws -> ModelContainer {
         #if DEBUG
         if ProcessInfo.processInfo.environment["DAYTIMELINE_RUN_STORE_SPLIT_SELF_TEST"] == "1" {
@@ -144,41 +224,55 @@ private enum DayTimelinePersistence {
         let localStoreURL = localStoreURL(for: legacyStoreURL)
         let migrationWasCompleted = UserDefaults.standard.bool(forKey: migrationCompletedKey)
 
-        try backupStoresBeforeCloudPreparationIfNeeded(
-            legacyStoreURL: legacyStoreURL,
-            synchronizedStoreURL: synchronizedStoreURL,
-            localStoreURL: localStoreURL
-        )
-
-        var timerSnapshots: [ActiveTimerMigrationSnapshot] = []
-        if !migrationWasCompleted {
-            try backupLegacyStoreIfPresent(at: legacyStoreURL)
-            timerSnapshots = try loadOrCreateTimerSnapshots(
-                legacyStoreURL: legacyStoreURL
+        attempt("Pre-cloud backup") {
+            try backupStoresBeforeCloudPreparationIfNeeded(
+                legacyStoreURL: legacyStoreURL,
+                synchronizedStoreURL: synchronizedStoreURL,
+                localStoreURL: localStoreURL
             )
         }
 
+        // The store-split migration only completes when the legacy backup, the
+        // timer snapshot, and the restore all succeed. Otherwise it is retried.
+        var timerSnapshots: [ActiveTimerMigrationSnapshot]?
+        if !migrationWasCompleted {
+            timerSnapshots = attempt("Store-split migration snapshot") {
+                try backupLegacyStoreIfPresent(at: legacyStoreURL)
+                return try loadOrCreateTimerSnapshots(legacyStoreURL: legacyStoreURL)
+            }
+        }
+
         #if os(macOS)
-        try backupActiveStoreBeforeDetachedRecoveryIfNeeded(
-            activeSynchronizedStoreURL: synchronizedStoreURL
-        )
+        let detachedRecoveryBackedUp = attempt("Detached-store recovery backup") {
+            try backupActiveStoreBeforeDetachedRecoveryIfNeeded(
+                activeSynchronizedStoreURL: synchronizedStoreURL
+            )
+        } != nil
         #endif
 
+        // Opening the stores is the one step that must succeed.
         let container = try makeSplitContainer(
             synchronizedStoreURL: synchronizedStoreURL,
             localStoreURL: localStoreURL
         )
 
-        if !migrationWasCompleted {
-            try restoreTimerSnapshots(timerSnapshots, into: container.mainContext)
-            UserDefaults.standard.set(true, forKey: migrationCompletedKey)
+        if let timerSnapshots {
+            attempt("Store-split migration restore") {
+                try restoreTimerSnapshots(timerSnapshots, into: container.mainContext)
+                UserDefaults.standard.set(true, forKey: migrationCompletedKey)
+            }
         }
 
         #if os(macOS)
-        try recoverDetachedMacStoreIfNeeded(
-            into: container,
-            activeSynchronizedStoreURL: synchronizedStoreURL
-        )
+        // Never merge the detached store without a fresh backup of the active one.
+        if detachedRecoveryBackedUp {
+            attempt("Detached-store recovery") {
+                try recoverDetachedMacStoreIfNeeded(
+                    into: container,
+                    activeSynchronizedStoreURL: synchronizedStoreURL
+                )
+            }
+        }
         #endif
 
         return container
