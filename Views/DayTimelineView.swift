@@ -147,6 +147,9 @@ struct DayTimelineView: View {
                 scrollToDefaultPositionOnFirstAppear(proxy: scrollProxy)
             }
             .onReceive(runningTimerPreviewTick) { date in
+                // Only a running timer's block grows over time. Skipping the
+                // update otherwise avoids re-rendering the whole day every second.
+                guard runningTimerPreviewTimer?.focusState == .running else { return }
                 runningTimerPreviewNow = date
             }
             .onChange(of: displayedDate) { _, _ in

@@ -37,14 +37,76 @@ private struct DeadlineReminderSchedule {
 @MainActor
 final class CalendarStore: ObservableObject {
     @Published private(set) var categories: [LifeCategory] = []
-    @Published private(set) var scheduledEvents: [ScheduledEvent] = []
-    @Published private(set) var actualSessions: [ActualSession] = []
+    @Published private(set) var scheduledEvents: [ScheduledEvent] = [] {
+        didSet { invalidateQueryCaches() }
+    }
+    @Published private(set) var actualSessions: [ActualSession] = [] {
+        didSet { invalidateQueryCaches() }
+    }
     @Published private(set) var deadlineCategories: [DeadlineCategory] = []
     @Published private(set) var deadlines: [DeadlineItem] = []
     @Published private(set) var tinyTasks: [PersistedTinyTaskItem] = []
     @Published private(set) var deadlineRevision: UInt64 = 0
 
     private let modelContext: ModelContext
+
+    // Views ask for the same days and weeks many times per render. Results only
+    // depend on `scheduledEvents`, `actualSessions`, the range, and the calendar
+    // (recurrence expansion does not read the current time), so they are cached
+    // per range and dropped whenever either array changes. If recurrence ever
+    // starts depending on `Date.now`, these caches must be invalidated on time too.
+    private struct QueryRangeKey: Hashable {
+        var start: Date
+        var end: Date
+        var calendarIdentifier: Calendar.Identifier
+        var timeZoneIdentifier: String
+        var firstWeekday: Int
+
+        init(_ interval: DateInterval, calendar: Calendar) {
+            start = interval.start
+            end = interval.end
+            calendarIdentifier = calendar.identifier
+            timeZoneIdentifier = calendar.timeZone.identifier
+            firstWeekday = calendar.firstWeekday
+        }
+    }
+
+    private static let queryCacheLimit = 120
+    private var occurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
+    private var normalTimelineOccurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
+    private var actualSessionDayCache: [QueryRangeKey: [ActualSession]] = [:]
+    private var actualSessionRangeCache: [DateInterval: [ActualSession]] = [:]
+    private var cachedLoggedOccurrenceIndex: LoggedOccurrenceIndex?
+
+    private func invalidateQueryCaches() {
+        occurrenceCache.removeAll()
+        normalTimelineOccurrenceCache.removeAll()
+        actualSessionDayCache.removeAll()
+        actualSessionRangeCache.removeAll()
+        cachedLoggedOccurrenceIndex = nil
+    }
+
+    private func cached<Key: Hashable, Value>(
+        _ cache: inout [Key: Value],
+        _ key: Key,
+        _ compute: () -> Value
+    ) -> Value {
+        if let value = cache[key] { return value }
+        if cache.count >= Self.queryCacheLimit { cache.removeAll() }
+        let value = compute()
+        cache[key] = value
+        return value
+    }
+
+    private var loggedOccurrenceIndex: LoggedOccurrenceIndex {
+        if let cachedLoggedOccurrenceIndex { return cachedLoggedOccurrenceIndex }
+        let index = LoggedOccurrenceIndex(
+            links: actualSessions.map { ($0.linkedScheduledEventId, $0.plannedOccurrenceStartTime) }
+        )
+        cachedLoggedOccurrenceIndex = index
+        return index
+    }
+
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
         purgeExpiredAppCaptureReviews()
@@ -120,6 +182,15 @@ final class CalendarStore: ObservableObject {
         in interval: DateInterval,
         calendar: Calendar = .current
     ) -> [ScheduledEventOccurrence] {
+        cached(&occurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
+            expandScheduledEventOccurrences(in: interval, calendar: calendar)
+        }
+    }
+
+    private func expandScheduledEventOccurrences(
+        in interval: DateInterval,
+        calendar: Calendar
+    ) -> [ScheduledEventOccurrence] {
         scheduledEvents
             .flatMap { event in
                 ScheduledEventRecurrence.occurrences(
@@ -141,38 +212,40 @@ final class CalendarStore: ObservableObject {
         in interval: DateInterval,
         calendar: Calendar = .current
     ) -> [ScheduledEventOccurrence] {
-        scheduledEventOccurrences(in: interval, calendar: calendar)
-            .filter { occurrence in
-                !isScheduledOccurrenceLogged(
-                    eventId: occurrence.event.id,
-                    occurrenceStartTime: occurrence.occurrenceStartTime
-                )
-            }
+        cached(&normalTimelineOccurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
+            let index = loggedOccurrenceIndex
+            return scheduledEventOccurrences(in: interval, calendar: calendar)
+                .filter { occurrence in
+                    !index.contains(
+                        eventID: occurrence.event.id,
+                        occurrenceStart: occurrence.occurrenceStartTime
+                    )
+                }
+        }
     }
 
     func isScheduledOccurrenceLogged(
         eventId: UUID,
         occurrenceStartTime: Date
     ) -> Bool {
-        return actualSessions.contains { session in
-            PlannedEventOccurrenceMatchPolicy.matches(
-                loggedEventID: session.linkedScheduledEventId,
-                loggedOccurrenceStart: session.plannedOccurrenceStartTime,
-                eventID: eventId,
-                occurrenceStart: occurrenceStartTime
-            )
-        }
+        loggedOccurrenceIndex.contains(eventID: eventId, occurrenceStart: occurrenceStartTime)
     }
 
     func actualSessions(on date: Date, calendar: Calendar = .current) -> [ActualSession] {
-        events(
-            actualSessions,
-            intersecting: date,
-            calendar: calendar,
-            startTime: \.startTime,
-            endTime: \.endTime
-        )
-        .sorted { $0.startTime < $1.startTime }
+        guard let dayInterval = calendar.dateInterval(of: .day, for: date) else {
+            return []
+        }
+
+        return cached(&actualSessionDayCache, QueryRangeKey(dayInterval, calendar: calendar)) {
+            events(
+                actualSessions,
+                intersecting: date,
+                calendar: calendar,
+                startTime: \.startTime,
+                endTime: \.endTime
+            )
+            .sorted { $0.startTime < $1.startTime }
+        }
     }
 
     func tinyTasks(for date: Date, calendar: Calendar = .current) -> [PersistedTinyTaskItem] {
@@ -223,6 +296,12 @@ final class CalendarStore: ObservableObject {
     }
 
     func actualSessions(in interval: DateInterval) -> [ActualSession] {
+        cached(&actualSessionRangeCache, interval) {
+            actualSessionsUncached(in: interval)
+        }
+    }
+
+    private func actualSessionsUncached(in interval: DateInterval) -> [ActualSession] {
         actualSessions
             .filter { session in
                 session.startTime < interval.end && session.endTime > interval.start

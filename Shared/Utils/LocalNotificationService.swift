@@ -8,25 +8,6 @@ struct PlannedEventReviewNotification {
     var occurrenceEndTime: Date
 }
 
-enum PlannedEventOccurrenceMatchPolicy {
-    private static let timestampTolerance: TimeInterval = 1
-
-    static func matches(
-        loggedEventID: UUID?,
-        loggedOccurrenceStart: Date?,
-        eventID: UUID,
-        occurrenceStart: Date
-    ) -> Bool {
-        guard loggedEventID == eventID,
-              let loggedOccurrenceStart
-        else {
-            return false
-        }
-
-        return abs(loggedOccurrenceStart.timeIntervalSince(occurrenceStart)) <= timestampTolerance
-    }
-}
-
 struct PlannedEventReviewResolutionTracker {
     private var processingKeys: Set<String> = []
 

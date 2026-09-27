@@ -70,6 +70,7 @@
 		A10000000000000000000011 /* EditScheduledEventView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* EditScheduledEventView.swift */; };
 		A10000000000000000000012 /* EditActualSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* EditActualSessionView.swift */; };
 		A10000000000000000000013 /* TimelineOverlapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* TimelineOverlapLayout.swift */; };
+		LOI000000000000000000001 /* LoggedOccurrenceIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = LOI000000000000000000002 /* LoggedOccurrenceIndex.swift */; };
 		A10000000000000000000014 /* PersistentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* PersistentModels.swift */; };
 		A10000000000000000000015 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* StatsView.swift */; };
 		A10000000000000000000016 /* CalendarViewMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* CalendarViewMode.swift */; };
@@ -271,6 +272,7 @@
 		B10000000000000000000012 /* EditScheduledEventView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditScheduledEventView.swift; sourceTree = "<group>"; };
 		B10000000000000000000013 /* EditActualSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditActualSessionView.swift; sourceTree = "<group>"; };
 		B10000000000000000000014 /* TimelineOverlapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineOverlapLayout.swift; sourceTree = "<group>"; };
+		LOI000000000000000000002 /* LoggedOccurrenceIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggedOccurrenceIndex.swift; sourceTree = "<group>"; };
 		B10000000000000000000015 /* PersistentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000016 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		B10000000000000000000017 /* CalendarViewMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarViewMode.swift; sourceTree = "<group>"; };
@@ -475,6 +477,7 @@
 				CWP000000000000000000002 /* CircularWeekCarouselPolicy.swift */,
 				CWW000000000000000000002 /* CircularWeekWorkingSet.swift */,
 				B10000000000000000000014 /* TimelineOverlapLayout.swift */,
+				LOI000000000000000000002 /* LoggedOccurrenceIndex.swift */,
 				B1000000000000000000002A /* ScheduledEventOccurrence.swift */,
 				B1000000000000000000002C /* DeadlineOccurrence.swift */,
 				B1000000000000000000004A /* LocalNotificationService.swift */,
@@ -861,6 +864,7 @@
 				A10000000000000000000011 /* EditScheduledEventView.swift in Sources */,
 				A10000000000000000000012 /* EditActualSessionView.swift in Sources */,
 				A10000000000000000000013 /* TimelineOverlapLayout.swift in Sources */,
+				LOI000000000000000000001 /* LoggedOccurrenceIndex.swift in Sources */,
 				A10000000000000000000014 /* PersistentModels.swift in Sources */,
 				A10000000000000000000015 /* StatsView.swift in Sources */,
 				A10000000000000000000016 /* CalendarViewMode.swift in Sources */,
