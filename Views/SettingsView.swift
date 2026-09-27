@@ -102,7 +102,7 @@ struct SettingsView: View {
                     Button(role: .destructive) {
                         isShowingResetConfirmation = true
                     } label: {
-                        Label("Reset Local Data", systemImage: "trash")
+                        Label("Erase All Data", systemImage: "trash")
                             .font(rowFont)
                     }
                     .padding(.vertical, 6)
@@ -113,11 +113,11 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
         }
         .confirmationDialog(
-            "Reset Local Data?",
+            "Erase All Data on Every Device?",
             isPresented: $isShowingResetConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Reset", role: .destructive) {
+            Button("Erase Everything", role: .destructive) {
                 #if os(iOS)
                 FocusAppBlockingCoordinator.clear()
                 LocalNotificationService.cancelFocusTimerCompletionNotifications()
@@ -126,12 +126,12 @@ struct SettingsView: View {
                 ScreenTimeContinuousUsePreferences.reset()
                 LocalNotificationService.cancelContinuousUseReminderNotifications()
                 #endif
-                store.resetLocalDataForDevelopment()
+                store.eraseAllData()
             }
 
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This will delete all local events, sessions, deadlines, timer items, focus items, tasks, progress logs, and custom categories on this device. This cannot be undone.")
+            Text("This deletes all events, sessions, deadlines, timer items, focus items, tasks, progress logs, matrices, and custom categories. The deletion syncs through iCloud, so every device signed in to this account is wiped. This cannot be undone.")
         }
         .sheet(isPresented: $isShowingLifeCategoryManager) {
             LifeCategoryManagerView()

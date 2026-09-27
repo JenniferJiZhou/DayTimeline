@@ -995,7 +995,9 @@ final class CalendarStore: ObservableObject {
         saveAndReload()
     }
 
-    func resetLocalDataForDevelopment() {
+    /// Deletes every record in both stores. Synced records propagate through CloudKit,
+    /// so this wipes all devices on the account, not just this one.
+    func eraseAllData() {
         do {
             try deleteAll(PersistedPendingAppSession.self)
             try deleteAll(PersistedAppCaptureEvent.self)
@@ -1017,7 +1019,7 @@ final class CalendarStore: ObservableObject {
             try deleteAll(PersistedLifeCategory.self)
             try modelContext.save()
         } catch {
-            assertionFailure("Unable to reset local data: \(error)")
+            assertionFailure("Unable to erase all data: \(error)")
             reload()
             return
         }
