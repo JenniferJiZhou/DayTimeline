@@ -326,27 +326,7 @@ private enum DayTimelinePersistence {
     }
 
     private static var combinedSchema: Schema {
-        Schema([
-            PersistedLifeCategory.self,
-            PersistedScheduledEvent.self,
-            PersistedActualSession.self,
-            PersistedDeadlineCategory.self,
-            PersistedDeadlineItem.self,
-            PersistedActiveTimer.self,
-            PersistedFocusItem.self,
-            PersistedPersonalTaskItem.self,
-            PersistedPersonalTaskProgressEntry.self,
-            PersistedTinyTaskItem.self,
-            PersistedAppCaptureTemplate.self,
-            PersistedAppCaptureEvent.self,
-            PersistedPendingAppSession.self,
-            PersistedSharedFocusSession.self,
-            PersistedMatrix.self,
-            PersistedMatrixPeriod.self,
-            PersistedMatrixRow.self,
-            PersistedMatrixItem.self,
-            PersistedMatrixTransition.self,
-        ])
+        Schema(versionedSchema: DayTimelineSchemaV1.self)
     }
 
     private static func makeSplitContainer(
@@ -381,6 +361,7 @@ private enum DayTimelinePersistence {
 
         return try ModelContainer(
             for: combinedSchema,
+            migrationPlan: DayTimelineMigrationPlan.self,
             configurations: [synchronizedConfiguration, localConfiguration]
         )
     }
