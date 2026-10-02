@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import Observation
 import SwiftData
@@ -81,12 +80,10 @@ struct CalendarTimeContext: Equatable {
 }
 
 // @Observable tracks each property separately, so a view re-renders only when
-// a property it read changes. The ObservableObject conformance is a temporary
-// bridge that lets views keep @ObservedObject until they switch to plain
-// properties; with no @Published left it never fires.
+// a property it read changes.
 @MainActor
 @Observable
-final class CalendarStore: ObservableObject {
+final class CalendarStore {
     private(set) var categories: [LifeCategory] = []
     private(set) var scheduledEvents: [ScheduledEvent] = [] {
         didSet { invalidateQueryCaches() }

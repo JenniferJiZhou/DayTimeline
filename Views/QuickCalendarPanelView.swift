@@ -7,7 +7,7 @@ enum QuickCalendarPanelPresentation {
 }
 
 struct QuickCalendarPanelView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @State private var selectedDate: Date
     @State private var displayedMonth: Date
     @State private var selectedDetailItem: SelectedTimelineItem?

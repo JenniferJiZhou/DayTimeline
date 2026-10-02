@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DeadlineDetailView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Environment(\.dismiss) private var dismiss
     @State private var isShowingDeleteConfirmation = false
 

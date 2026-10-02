@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 struct StatsView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
 
     private let calendar: Calendar
 

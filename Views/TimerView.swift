@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct TimerView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Binding var isFocusTimerMinimized: Bool
 
     @Environment(\.modelContext) private var modelContext
@@ -429,7 +429,7 @@ private struct FocusItemSelection: Identifiable {
 }
 
 private struct FocusItemDetailView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Bindable var item: PersistedFocusItem
     var linkedDisplayMetadata: LinkedTaskDisplayMetadata?
     var onStart: () -> Void
@@ -776,7 +776,7 @@ private struct FocusItemHistory {
 }
 
 private struct FocusItemConfigureFromTaskFlowView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     var defaultCategory: LifeCategory?
     var onCancel: () -> Void
     var onSave: () -> Void

@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct ActiveTimerContainerView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Bindable var timer: PersistedActiveTimer
     var onMinimize: (() -> Void)?
 

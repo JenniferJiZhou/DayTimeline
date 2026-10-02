@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TimelineRootView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif

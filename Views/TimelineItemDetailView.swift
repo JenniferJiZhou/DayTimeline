@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct TimelineItemDetailView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Environment(\.dismiss) private var dismiss
     @State private var isShowingDeleteConfirmation = false
     @State private var logActualDraft: LogActualDraft?
@@ -901,7 +901,7 @@ struct LogActualDraft: Identifiable {
 }
 
 struct LogActualDialogView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
 
     var draft: LogActualDraft
     var categories: [LifeCategory]

@@ -223,7 +223,7 @@ enum LinkedTaskDisplayResolver {
 }
 
 struct LinkTaskProjectChooserView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     var title: String = "Link to a task or project"
     var dismissesAfterSelection: Bool = true
     var onSelect: (LinkedTimeBlockItemSelection) -> Void
@@ -521,7 +521,7 @@ struct LinkTaskProjectChooserView: View {
 }
 
 struct LinkTaskProjectPickerControl: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Binding var selection: LinkedTimeBlockItemSelection?
     var usesCompactRemoveButton = false
     var onSelect: (LinkedTimeBlockItemSelection) -> Void

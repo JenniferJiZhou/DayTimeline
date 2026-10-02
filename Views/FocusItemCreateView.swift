@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct FocusItemCreateView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     var editingItem: PersistedFocusItem?
     var defaultCategory: LifeCategory?
     var onCancel: () -> Void

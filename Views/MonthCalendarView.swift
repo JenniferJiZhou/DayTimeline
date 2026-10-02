@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 struct MonthCalendarView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Binding var anchorDate: Date
     @State private var selectedDetailItem: SelectedTimelineItem?
     @State private var pendingEditItem: SelectedTimelineItem?

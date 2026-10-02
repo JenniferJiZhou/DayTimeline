@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     var onClose: (() -> Void)?
 
     #if os(iOS)

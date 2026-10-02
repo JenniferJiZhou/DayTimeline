@@ -10,7 +10,7 @@ enum RootNavigationTab: Hashable {
 }
 
 struct RootView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     let matrixStore: MatrixStore
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -1373,7 +1373,7 @@ private struct TimerIslandIconView: View {
 }
 
 private struct RegularTimerCompactBar: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
 
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \PersistedActiveTimer.updatedAt, order: .reverse)

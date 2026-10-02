@@ -4,7 +4,7 @@ import SwiftUI
 
 struct AppCaptureLabView: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
 
     @Query(sort: \PersistedPendingAppSession.startAt, order: .reverse)
     private var sessions: [PersistedPendingAppSession]
@@ -438,7 +438,7 @@ struct AppCaptureLabView: View {
 
 struct AppCaptureReviewView: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
 
     let session: PersistedPendingAppSession
 

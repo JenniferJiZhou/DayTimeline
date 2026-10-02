@@ -107,7 +107,7 @@ private struct WeekTimelineFixedGutter: View {
 }
 
 struct WeekTimelineView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Binding var anchorDate: Date
     @Binding var viewMode: CalendarViewMode
     @State private var displayMode: WeekDisplayMode = .timeline

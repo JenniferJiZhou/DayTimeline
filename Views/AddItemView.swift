@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AddItemView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @State private var itemType: AddItemType = .event
 
     var request: TimelineAddRequest
@@ -72,7 +72,7 @@ private enum AddEventKind: String, CaseIterable, Identifiable {
 }
 
 private struct AddEventView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @FocusState private var focusedField: AddEventField?
 
     @State private var eventKind: AddEventKind
@@ -683,7 +683,7 @@ struct CompactDateTimeRangePicker: View {
 }
 
 private struct AddDeadlineView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @FocusState private var isTitleFocused: Bool
 
     @State private var title = ""

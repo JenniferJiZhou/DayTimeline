@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct TimerCompletionView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     let timer: PersistedActiveTimer
 
     @Environment(\.dismiss) private var dismiss

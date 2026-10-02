@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct CustomTimelinePlaceholderView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @State private var selectedDetailItem: SelectedTimelineItem?
     @State private var pendingEditItem: SelectedTimelineItem?
     @State private var selectedDeadlineDetail: DeadlineItem?

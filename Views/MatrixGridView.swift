@@ -475,7 +475,7 @@ struct MatrixGridScrollOffsetPreferenceKey: PreferenceKey {
 }
 
 struct MatrixGridView: View {
-    @ObservedObject private var calendarStore: CalendarStore
+    private let calendarStore: CalendarStore
     @ObservedObject private var projectionModel: MatrixGridProjectionModel
 
     private let rows: [MatrixRowSnapshot]
@@ -516,7 +516,7 @@ struct MatrixGridView: View {
         onEditRow: @escaping (UUID) -> Void = { _ in },
         onEditPeriod: @escaping (UUID) -> Void = { _ in }
     ) {
-        _calendarStore = ObservedObject(wrappedValue: calendarStore)
+        self.calendarStore = calendarStore
         _projectionModel = ObservedObject(wrappedValue: projectionModel)
         self.rows = rows
         self.periods = periods

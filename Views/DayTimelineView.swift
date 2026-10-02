@@ -35,7 +35,7 @@ struct TimelineTemporalBackgroundLayer: View {
 
 struct DayTimelineView: View {
     @Environment(\.colorScheme) private var systemColorScheme
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Binding var displayedDate: Date
     @Binding var viewMode: CalendarViewMode
     #if os(iOS)

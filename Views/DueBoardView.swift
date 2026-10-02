@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DueBoardView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @State private var activeSheet: DueBoardSheet?
 
     private let calendar = Calendar.current

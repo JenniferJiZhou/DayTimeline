@@ -44,7 +44,7 @@ struct DayTimelineApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let modelContainer: ModelContainer
     private let persistenceFailure: String?
-    @StateObject private var calendarStore: CalendarStore
+    @State private var calendarStore: CalendarStore
     @State private var matrixStore: MatrixStore
     @AppStorage("dayTimeline.appearance")
     private var appearanceRawValue = AppAppearance.system.rawValue
@@ -72,15 +72,15 @@ struct DayTimelineApp: App {
         AppCaptureIntentCommandCenter.modelContainer = container
         AppCaptureDeviceLockMonitor.shared.install(modelContainer: container)
         #endif
-        _calendarStore = StateObject(
-            wrappedValue: CalendarStore(modelContext: container.mainContext)
-        )
         #if os(macOS)
         if persistenceFailure == nil {
             MacLaunchAtLogin.registerIfPossible()
             MacCommandInboxMonitor.start(modelContainer: container)
         }
         #endif
+        // Built after the macOS command inbox has processed pending commands,
+        // the same order the lazy @StateObject construction used to give.
+        _calendarStore = State(initialValue: CalendarStore(modelContext: container.mainContext))
         _matrixStore = State(initialValue: MatrixStore(modelContext: container.mainContext))
     }
 

@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct AppCaptureInboxView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     let onClose: () -> Void
 
     @Query(sort: \PersistedPendingAppSession.startAt, order: .reverse)

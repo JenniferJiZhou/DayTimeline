@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 struct CustomWeekComparisonView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @State private var selectedDeadlineDetail: DeadlineItem?
     @State private var pendingEditDeadline: DeadlineItem?
     @State private var selectedDeadlineEditor: DeadlineItem?

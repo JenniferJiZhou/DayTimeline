@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct EditDeadlineView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isTitleFocused: Bool
 

@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct FocusLifeCategoryChooserView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     var fallbackCategories: [LifeCategory]
     var onFinish: () -> Void
 

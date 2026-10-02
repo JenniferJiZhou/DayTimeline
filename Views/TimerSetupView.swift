@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TimerSetupView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     var defaultCategory: LifeCategory?
     var activeTimerMode: ActiveTimerMode = .regular
     var onStart: (FocusTimerMode, String, LifeCategory?, LinkedTimeBlockItemSelection?, TimeInterval?) -> Void

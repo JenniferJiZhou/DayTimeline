@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct EditActualSessionView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: EditField?
 

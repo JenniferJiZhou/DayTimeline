@@ -6,7 +6,7 @@ enum TasksSurfaceMode: String {
 }
 
 struct TasksView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     let matrixStore: MatrixStore
     @AppStorage("dayTimeline.tasks.surfaceMode")
     private var surfaceModeRawValue = TasksSurfaceMode.doList.rawValue
@@ -46,7 +46,7 @@ struct TasksView: View {
 }
 
 private struct DoTasksView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
 
     var body: some View {
         let _ = store.timeContext // re-render on day rollover and time-zone changes
@@ -93,7 +93,7 @@ private struct DoTasksView: View {
 }
 
 private struct TinyTaskStripView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     @State private var isShowingNewTiny = false
     @State private var editingTinyTask: TinyTaskEditTarget?
     @State private var duplicatingTinyTask: TinyTaskEditTarget?
@@ -428,7 +428,7 @@ struct TinyTaskEditTarget: Identifiable {
 }
 
 struct TinyTaskDuplicateSheet: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     let draft: TinyTaskEditTarget
     var onDismiss: () -> Void
 

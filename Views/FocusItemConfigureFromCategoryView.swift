@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct FocusItemConfigureFromCategoryView: View {
-    @ObservedObject var store: CalendarStore
+    let store: CalendarStore
     let category: LifeCategory
     var onCancel: () -> Void
     var onSave: () -> Void
