@@ -148,6 +148,33 @@ enum CalendarStoreObservationTests {
         store.refreshFromPersistentStore()
         expect(!unchangedMemo.fired, "a reload with unchanged memos does not notify tinyTasks readers")
 
+        // The week timeline refreshes on contentRevision; every path that changes
+        // store data outside reload() must bump it, and must refresh the time
+        // context. A time-zone switch stands in for midnight here.
+        let originalZone = NSTimeZone.default
+        let otherZone = TimeZone(identifier: store.timeContext.timeZoneIdentifier == "Pacific/Auckland" ? "America/Los_Angeles" : "Pacific/Auckland")!
+        NSTimeZone.default = otherZone
+        let revisionBeforeTimer = store.contentRevision
+        let timer = PersistedActiveTimer(modeRawValue: "stopwatch", title: "Timer", stateRawValue: "completed")
+        container.mainContext.insert(timer)
+        let timerLog = ActualSession(
+            id: UUID(), title: "Timer log", category: category,
+            startTime: nine, endTime: nine.addingTimeInterval(600),
+            note: nil, locationName: nil, linkedScheduledEventId: nil
+        )
+        expect(store.saveTimerCompletion(
+            sessions: [timerLog], linkedItemSelection: nil, projectProgressText: "",
+            completedAt: nine.addingTimeInterval(600), timer: timer
+        ), "a timer completion saves")
+        expect(store.contentRevision == revisionBeforeTimer &+ 1, "a timer completion bumps contentRevision exactly once")
+        expect(store.timeContext.timeZoneIdentifier == otherZone.identifier, "a timer completion refreshes the time context")
+
+        NSTimeZone.default = originalZone
+        let revisionBeforeZone = store.contentRevision
+        store.invalidateDeadlineProjection()
+        expect(store.contentRevision == revisionBeforeZone &+ 1, "a time-zone change bumps contentRevision exactly once")
+        expect(store.timeContext.timeZoneIdentifier == TimeZone.current.identifier, "a time-zone change refreshes the time context")
+
         print("CalendarStore observation tests passed")
     }
 }

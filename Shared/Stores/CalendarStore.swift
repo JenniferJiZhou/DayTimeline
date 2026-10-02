@@ -100,10 +100,11 @@ final class CalendarStore {
     /// derived data, such as the week timeline's working set, observe this
     /// instead of every individual property.
     private(set) var contentRevision: UInt64 = 0
-    /// Today's start and the current time zone. Updated on every reload and
-    /// time-zone change, and equal values do not count as a change. Views whose
-    /// output depends on "today" or on the time zone read it, so they roll over
-    /// at midnight and follow a zone change even when no data changed.
+    /// Today's start and the current time zone. Updated on every reload, timer
+    /// completion and time-zone change, and equal values do not count as a
+    /// change. Views whose output depends on "today" or on the time zone read it,
+    /// so the first such store update after midnight (or a zone change) rolls
+    /// them over even when no data changed.
     private(set) var timeContext = CalendarTimeContext.current()
 
     private let modelContext: ModelContext
@@ -519,6 +520,10 @@ final class CalendarStore {
         }
 
         actualSessions.append(contentsOf: sessionsToInsert)
+        // This is the one store change that skips reload(), so it refreshes the
+        // time context itself; a timer saved just after midnight must still
+        // roll day-dependent views over.
+        updateTimeContext()
         contentRevision &+= 1
         return true
     }
