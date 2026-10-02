@@ -47,6 +47,11 @@ final class CalendarStore: ObservableObject {
     @Published private(set) var deadlines: [DeadlineItem] = []
     @Published private(set) var tinyTasks: [PersistedTinyTaskItem] = []
     @Published private(set) var deadlineRevision: UInt64 = 0
+    /// Bumped once per store change that views may need to react to as a whole
+    /// (every reload, a timer completion, a time-zone change). Views that cache
+    /// derived data, such as the week timeline's working set, observe this
+    /// instead of every individual property.
+    @Published private(set) var contentRevision: UInt64 = 0
 
     private let modelContext: ModelContext
 
@@ -125,6 +130,7 @@ final class CalendarStore: ObservableObject {
 
     func invalidateDeadlineProjection() {
         deadlineRevision &+= 1
+        contentRevision &+= 1
     }
 
     func scheduledEvents(on date: Date, calendar: Calendar = .current) -> [ScheduledEvent] {
@@ -440,6 +446,7 @@ final class CalendarStore: ObservableObject {
         }
 
         actualSessions.append(contentsOf: sessionsToInsert)
+        contentRevision &+= 1
         return true
     }
 
@@ -1230,6 +1237,7 @@ final class CalendarStore: ObservableObject {
         deadlines = reloadedDeadlines
 
         tinyTasks = fetchTinyTasks()
+        contentRevision &+= 1
     }
 
     private func insertActualSession(_ session: ActualSession) {

@@ -364,7 +364,7 @@ struct WeekTimelineView: View {
         .onAppear {
             initializeCircularTimelineIfNeeded()
         }
-        .onReceive(store.objectWillChange) { _ in
+        .onChange(of: store.contentRevision) { _, _ in
             DispatchQueue.main.async {
                 refreshCircularWorkingSet()
             }
