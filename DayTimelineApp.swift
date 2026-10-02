@@ -80,8 +80,16 @@ struct DayTimelineApp: App {
         #endif
         // Built after the macOS command inbox has processed pending commands,
         // the same order the lazy @StateObject construction used to give.
-        _calendarStore = State(initialValue: CalendarStore(modelContext: container.mainContext))
-        _matrixStore = State(initialValue: MatrixStore(modelContext: container.mainContext))
+        let initialCalendarStore = CalendarStore(modelContext: container.mainContext)
+        let initialMatrixStore = MatrixStore(modelContext: container.mainContext)
+        _calendarStore = State(initialValue: initialCalendarStore)
+        _matrixStore = State(initialValue: initialMatrixStore)
+        #if os(macOS)
+        MacCommandInboxMonitor.onCommandsProcessed = {
+            initialCalendarStore.refreshFromPersistentStore()
+            initialMatrixStore.refresh()
+        }
+        #endif
     }
 
     var body: some Scene {

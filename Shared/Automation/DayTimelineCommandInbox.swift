@@ -46,7 +46,10 @@ enum DayTimelineCommandInbox {
     private static var completedRequestIDs: [UUID] = []
     private static let completedRequestIDLimit = 500
 
-    static func processPending(in container: ModelContainer) {
+    /// Returns whether any request ran, so the caller can reload the stores.
+    @discardableResult
+    static func processPending(in container: ModelContainer) -> Bool {
+        var ranCommand = false
         let manager = FileManager.default
         let root = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("DayTimelineCommandBridge", isDirectory: true)
@@ -111,6 +114,7 @@ enum DayTimelineCommandInbox {
                 continue
             }
             let response = execute(request, in: container)
+            ranCommand = true
             completedRequestIDs.append(request.id)
             if completedRequestIDs.count > completedRequestIDLimit {
                 completedRequestIDs.removeFirst(completedRequestIDs.count - completedRequestIDLimit)
@@ -118,6 +122,7 @@ enum DayTimelineCommandInbox {
             writeResponse(response, to: responses, encoder: encoder)
             try? manager.removeItem(at: claimed)
         }
+        return ranCommand
     }
 
     private static func writeResponse(
