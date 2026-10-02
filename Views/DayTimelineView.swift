@@ -108,6 +108,7 @@ struct DayTimelineView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("DayTimelineView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         ScrollViewReader { scrollProxy in
             VStack(alignment: .leading, spacing: 0) {
                 header(scrollProxy: scrollProxy)

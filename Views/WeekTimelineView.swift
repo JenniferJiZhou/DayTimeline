@@ -161,6 +161,7 @@ struct WeekTimelineView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("WeekTimelineView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         VStack(spacing: 0) {
             header
 

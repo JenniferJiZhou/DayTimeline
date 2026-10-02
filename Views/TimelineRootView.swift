@@ -31,6 +31,7 @@ struct TimelineRootView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("TimelineRootView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 if viewMode.showsStandaloneModePicker {

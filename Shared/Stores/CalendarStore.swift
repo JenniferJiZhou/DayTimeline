@@ -34,6 +34,19 @@ private struct DeadlineReminderSchedule {
     var identifier: String
 }
 
+struct CalendarTimeContext: Equatable {
+    var dayStart: Date
+    var timeZoneIdentifier: String
+
+    static func current(now: Date = .now) -> Self {
+        let calendar = Calendar.current
+        return CalendarTimeContext(
+            dayStart: calendar.startOfDay(for: now),
+            timeZoneIdentifier: calendar.timeZone.identifier
+        )
+    }
+}
+
 @MainActor
 final class CalendarStore: ObservableObject {
     @Published private(set) var categories: [LifeCategory] = []
@@ -52,6 +65,11 @@ final class CalendarStore: ObservableObject {
     /// derived data, such as the week timeline's working set, observe this
     /// instead of every individual property.
     @Published private(set) var contentRevision: UInt64 = 0
+    /// Today's start and the current time zone. Updated on every reload and
+    /// time-zone change, and equal values do not count as a change. Views whose
+    /// output depends on "today" or on the time zone read it, so they roll over
+    /// at midnight and follow a zone change even when no data changed.
+    @Published private(set) var timeContext = CalendarTimeContext.current()
 
     private let modelContext: ModelContext
 
@@ -130,7 +148,15 @@ final class CalendarStore: ObservableObject {
 
     func invalidateDeadlineProjection() {
         deadlineRevision &+= 1
+        updateTimeContext()
         contentRevision &+= 1
+    }
+
+    private func updateTimeContext() {
+        let current = CalendarTimeContext.current()
+        if current != timeContext {
+            timeContext = current
+        }
     }
 
     func scheduledEvents(on date: Date, calendar: Calendar = .current) -> [ScheduledEvent] {
@@ -1237,6 +1263,7 @@ final class CalendarStore: ObservableObject {
         deadlines = reloadedDeadlines
 
         tinyTasks = fetchTinyTasks()
+        updateTimeContext()
         contentRevision &+= 1
     }
 

@@ -8,6 +8,7 @@ struct DueBoardView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("DueBoardView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Due")

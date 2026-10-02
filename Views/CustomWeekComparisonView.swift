@@ -24,6 +24,7 @@ struct CustomWeekComparisonView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("CustomWeekComparisonView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         GeometryReader { geometry in
             let dayCellWidth = adaptiveDayCellWidth(for: geometry.size.width)
             let weekRowHeight = adaptiveWeekRowHeight(for: geometry.size.height)

@@ -40,6 +40,7 @@ struct MonthCalendarView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("MonthCalendarView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         horizontalMonthNavigation(
             VStack(spacing: 0) {
                 header

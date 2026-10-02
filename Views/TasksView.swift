@@ -18,6 +18,7 @@ struct TasksView: View {
 
     var body: some View {
         let _ = BodyEvaluationCounter.tick("TasksView")
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         VStack(spacing: 0) {
             Picker("Tasks surface", selection: Binding(
                 get: { surfaceMode },
@@ -48,6 +49,7 @@ private struct DoTasksView: View {
     @ObservedObject var store: CalendarStore
 
     var body: some View {
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -112,6 +114,7 @@ private struct TinyTaskStripView: View {
     }
 
     var body: some View {
+        let _ = store.timeContext // re-render on day rollover and time-zone changes
         HStack(spacing: 9) {
             Button {
                 isShowingNewTiny = true
