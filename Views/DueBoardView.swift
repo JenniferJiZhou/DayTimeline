@@ -7,6 +7,7 @@ struct DueBoardView: View {
     private let calendar = Calendar.current
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("DueBoardView")
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Due")

@@ -44,6 +44,7 @@ struct RootView: View {
     #endif
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("RootView")
         TabView(selection: $selectedTab) {
             NavigationStack {
                 TimelineRootView(

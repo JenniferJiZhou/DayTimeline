@@ -30,6 +30,7 @@ struct TimelineRootView: View {
     }
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("TimelineRootView")
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 if viewMode.showsStandaloneModePicker {

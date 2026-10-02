@@ -17,6 +17,7 @@ struct TasksView: View {
     }
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("TasksView")
         VStack(spacing: 0) {
             Picker("Tasks surface", selection: Binding(
                 get: { surfaceMode },

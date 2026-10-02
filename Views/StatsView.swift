@@ -12,6 +12,7 @@ struct StatsView: View {
     }
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("StatsView")
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Actual sessions only. Scheduled events are not included yet.")

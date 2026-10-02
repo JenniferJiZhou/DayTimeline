@@ -21,6 +21,7 @@ struct MatrixView: View {
     @StateObject private var gridProjectionModel = MatrixGridProjectionModel()
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("MatrixView")
         Group {
             if let debugGridSmokeView {
                 debugGridSmokeView

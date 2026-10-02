@@ -107,6 +107,7 @@ struct DayTimelineView: View {
     }
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("DayTimelineView")
         ScrollViewReader { scrollProxy in
             VStack(alignment: .leading, spacing: 0) {
                 header(scrollProxy: scrollProxy)

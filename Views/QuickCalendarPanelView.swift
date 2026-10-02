@@ -46,6 +46,7 @@ struct QuickCalendarPanelView: View {
 
     @ViewBuilder
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("QuickCalendarPanelView")
         switch presentation {
         case .inline:
             panelContent

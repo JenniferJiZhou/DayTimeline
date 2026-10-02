@@ -160,6 +160,7 @@ struct WeekTimelineView: View {
     }
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("WeekTimelineView")
         VStack(spacing: 0) {
             header
 
@@ -585,6 +586,7 @@ struct WeekTimelineView: View {
     }
 
     private func refreshCircularWorkingSet() {
+        BodyEvaluationCounter.tick("refreshCircularWorkingSet")
         let indices = circularWorkingSet.values.keys.sorted()
         guard !indices.isEmpty else { return }
         let starts = indices.compactMap(logicalWeekStart(for:))
@@ -1283,6 +1285,7 @@ private struct WeekTimelinePage: View {
 
     @ViewBuilder
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("WeekTimelinePage")
         switch presentation {
         case .headerBand:
             headerBand

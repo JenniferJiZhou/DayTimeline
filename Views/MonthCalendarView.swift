@@ -39,6 +39,7 @@ struct MonthCalendarView: View {
     }
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("MonthCalendarView")
         horizontalMonthNavigation(
             VStack(spacing: 0) {
                 header

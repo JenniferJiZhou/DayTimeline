@@ -23,6 +23,7 @@ struct CustomWeekComparisonView: View {
     private let maxVisibleMemos = 3
 
     var body: some View {
+        let _ = BodyEvaluationCounter.tick("CustomWeekComparisonView")
         GeometryReader { geometry in
             let dayCellWidth = adaptiveDayCellWidth(for: geometry.size.width)
             let weekRowHeight = adaptiveWeekRowHeight(for: geometry.size.height)
