@@ -133,13 +133,15 @@ struct SettingsView: View {
         } message: {
             Text("This deletes all events, sessions, deadlines, timer items, focus items, tasks, progress logs, matrices, and custom categories. The deletion syncs through iCloud, so every device signed in to this account is wiped. This cannot be undone.")
         }
-        .sheet(isPresented: $isShowingLifeCategoryManager) {
+        // These sheets save category edits straight to the model context, and
+        // CalendarStore keeps value copies of categories, so reload it on close.
+        .sheet(isPresented: $isShowingLifeCategoryManager, onDismiss: { store.refreshFromPersistentStore() }) {
             LifeCategoryManagerView()
         }
-        .sheet(isPresented: $isShowingDeadlineCategoryManager) {
+        .sheet(isPresented: $isShowingDeadlineCategoryManager, onDismiss: { store.refreshFromPersistentStore() }) {
             DeadlineCategoryManagerView()
         }
-        .sheet(isPresented: $isShowingCustomAppearance) {
+        .sheet(isPresented: $isShowingCustomAppearance, onDismiss: { store.refreshFromPersistentStore() }) {
             NavigationStack {
                 CustomAppearanceView()
             }
