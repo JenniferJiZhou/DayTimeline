@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import Observation
 import SwiftData
 
 enum AppCaptureConfirmationError: LocalizedError {
@@ -34,6 +35,38 @@ private struct DeadlineReminderSchedule {
     var identifier: String
 }
 
+private struct TinyTaskSignature: Equatable {
+    var id: UUID
+    var title: String
+    var targetDate: Date?
+    var rangeStartDate: Date?
+    var targetTime: Date?
+    var rangeStartTime: Date?
+    var remindAt: Date?
+    var reminderNotificationIdentifier: String?
+    var isHighImportance: Bool
+    var createdAt: Date
+    var completedAt: Date?
+    var sortOrder: Int
+    var isArchived: Bool
+
+    init(_ task: PersistedTinyTaskItem) {
+        id = task.id
+        title = task.title
+        targetDate = task.targetDate
+        rangeStartDate = task.rangeStartDate
+        targetTime = task.targetTime
+        rangeStartTime = task.rangeStartTime
+        remindAt = task.remindAt
+        reminderNotificationIdentifier = task.reminderNotificationIdentifier
+        isHighImportance = task.isHighImportance
+        createdAt = task.createdAt
+        completedAt = task.completedAt
+        sortOrder = task.sortOrder
+        isArchived = task.isArchived
+    }
+}
+
 struct CalendarTimeContext: Equatable {
     var dayStart: Date
     var timeZoneIdentifier: String
@@ -47,29 +80,34 @@ struct CalendarTimeContext: Equatable {
     }
 }
 
+// @Observable tracks each property separately, so a view re-renders only when
+// a property it read changes. The ObservableObject conformance is a temporary
+// bridge that lets views keep @ObservedObject until they switch to plain
+// properties; with no @Published left it never fires.
 @MainActor
+@Observable
 final class CalendarStore: ObservableObject {
-    @Published private(set) var categories: [LifeCategory] = []
-    @Published private(set) var scheduledEvents: [ScheduledEvent] = [] {
+    private(set) var categories: [LifeCategory] = []
+    private(set) var scheduledEvents: [ScheduledEvent] = [] {
         didSet { invalidateQueryCaches() }
     }
-    @Published private(set) var actualSessions: [ActualSession] = [] {
+    private(set) var actualSessions: [ActualSession] = [] {
         didSet { invalidateQueryCaches() }
     }
-    @Published private(set) var deadlineCategories: [DeadlineCategory] = []
-    @Published private(set) var deadlines: [DeadlineItem] = []
-    @Published private(set) var tinyTasks: [PersistedTinyTaskItem] = []
-    @Published private(set) var deadlineRevision: UInt64 = 0
+    private(set) var deadlineCategories: [DeadlineCategory] = []
+    private(set) var deadlines: [DeadlineItem] = []
+    private(set) var tinyTasks: [PersistedTinyTaskItem] = []
+    private(set) var deadlineRevision: UInt64 = 0
     /// Bumped once per store change that views may need to react to as a whole
     /// (every reload, a timer completion, a time-zone change). Views that cache
     /// derived data, such as the week timeline's working set, observe this
     /// instead of every individual property.
-    @Published private(set) var contentRevision: UInt64 = 0
+    private(set) var contentRevision: UInt64 = 0
     /// Today's start and the current time zone. Updated on every reload and
     /// time-zone change, and equal values do not count as a change. Views whose
     /// output depends on "today" or on the time zone read it, so they roll over
     /// at midnight and follow a zone change even when no data changed.
-    @Published private(set) var timeContext = CalendarTimeContext.current()
+    private(set) var timeContext = CalendarTimeContext.current()
 
     private let modelContext: ModelContext
 
@@ -95,11 +133,17 @@ final class CalendarStore: ObservableObject {
     }
 
     private static let queryCacheLimit = 120
-    private var occurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
-    private var normalTimelineOccurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
-    private var actualSessionDayCache: [QueryRangeKey: [ActualSession]] = [:]
-    private var actualSessionRangeCache: [DateInterval: [ActualSession]] = [:]
-    private var cachedLoggedOccurrenceIndex: LoggedOccurrenceIndex?
+    // The caches are written while views read queries in body, so they must not
+    // be tracked: a tracked write would notify every reader on each cache hit.
+    // Because a cache hit skips reading the source arrays, every cached query
+    // first calls access(keyPath:) on the arrays it depends on, so the reading
+    // view still re-renders when they change.
+    @ObservationIgnored private var occurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
+    @ObservationIgnored private var normalTimelineOccurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
+    @ObservationIgnored private var actualSessionDayCache: [QueryRangeKey: [ActualSession]] = [:]
+    @ObservationIgnored private var actualSessionRangeCache: [DateInterval: [ActualSession]] = [:]
+    @ObservationIgnored private var cachedLoggedOccurrenceIndex: LoggedOccurrenceIndex?
+    @ObservationIgnored private var tinyTaskSignatures: [TinyTaskSignature] = []
 
     private func invalidateQueryCaches() {
         occurrenceCache.removeAll()
@@ -122,6 +166,7 @@ final class CalendarStore: ObservableObject {
     }
 
     private var loggedOccurrenceIndex: LoggedOccurrenceIndex {
+        access(keyPath: \.actualSessions)
         if let cachedLoggedOccurrenceIndex { return cachedLoggedOccurrenceIndex }
         let index = LoggedOccurrenceIndex(
             links: actualSessions.map { ($0.linkedScheduledEventId, $0.plannedOccurrenceStartTime) }
@@ -214,7 +259,8 @@ final class CalendarStore: ObservableObject {
         in interval: DateInterval,
         calendar: Calendar = .current
     ) -> [ScheduledEventOccurrence] {
-        cached(&occurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
+        access(keyPath: \.scheduledEvents)
+        return cached(&occurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
             expandScheduledEventOccurrences(in: interval, calendar: calendar)
         }
     }
@@ -244,7 +290,9 @@ final class CalendarStore: ObservableObject {
         in interval: DateInterval,
         calendar: Calendar = .current
     ) -> [ScheduledEventOccurrence] {
-        cached(&normalTimelineOccurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
+        access(keyPath: \.scheduledEvents)
+        access(keyPath: \.actualSessions)
+        return cached(&normalTimelineOccurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
             let index = loggedOccurrenceIndex
             return scheduledEventOccurrences(in: interval, calendar: calendar)
                 .filter { occurrence in
@@ -264,6 +312,7 @@ final class CalendarStore: ObservableObject {
     }
 
     func actualSessions(on date: Date, calendar: Calendar = .current) -> [ActualSession] {
+        access(keyPath: \.actualSessions)
         guard let dayInterval = calendar.dateInterval(of: .day, for: date) else {
             return []
         }
@@ -328,7 +377,8 @@ final class CalendarStore: ObservableObject {
     }
 
     func actualSessions(in interval: DateInterval) -> [ActualSession] {
-        cached(&actualSessionRangeCache, interval) {
+        access(keyPath: \.actualSessions)
+        return cached(&actualSessionRangeCache, interval) {
             actualSessionsUncached(in: interval)
         }
     }
@@ -1262,7 +1312,20 @@ final class CalendarStore: ObservableObject {
         }
         deadlines = reloadedDeadlines
 
-        tinyTasks = fetchTinyTasks()
+        // Re-fetching returns the same @Model instances, which compare equal, and
+        // edits saved through another context (the command inbox, a CloudKit
+        // import) do not notify their field observers. Compare the persisted
+        // fields and force one notification when anything changed.
+        let reloadedTinyTasks = fetchTinyTasks()
+        let reloadedSignatures = reloadedTinyTasks.map(TinyTaskSignature.init)
+        if reloadedSignatures != tinyTaskSignatures {
+            tinyTaskSignatures = reloadedSignatures
+            withMutation(keyPath: \.tinyTasks) {
+                tinyTasks = reloadedTinyTasks
+            }
+        } else {
+            tinyTasks = reloadedTinyTasks
+        }
         updateTimeContext()
         contentRevision &+= 1
     }
