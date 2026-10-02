@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MatrixNeedsPlacementView: View {
-    @ObservedObject var matrixStore: MatrixStore
+    let matrixStore: MatrixStore
     @Environment(\.dismiss) private var dismiss
 
     let items: [MatrixItemSnapshot]
@@ -75,7 +75,7 @@ struct MatrixNeedsPlacementView: View {
 }
 
 private struct MatrixItemPlacementRepairRow: View {
-    @ObservedObject var matrixStore: MatrixStore
+    let matrixStore: MatrixStore
 
     let item: MatrixItemSnapshot
     let rows: [MatrixRowSnapshot]

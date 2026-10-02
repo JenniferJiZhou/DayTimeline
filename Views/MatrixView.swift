@@ -3,7 +3,7 @@ import SwiftUI
 
 struct MatrixView: View {
     @ObservedObject var calendarStore: CalendarStore
-    @ObservedObject var matrixStore: MatrixStore
+    let matrixStore: MatrixStore
     var onFirstRunCancel: () -> Void = {}
     @Query(sort: \PersistedLifeCategory.sortOrder)
     private var persistedCategories: [PersistedLifeCategory]

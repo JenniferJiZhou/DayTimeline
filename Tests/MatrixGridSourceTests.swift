@@ -206,8 +206,8 @@ precondition(
     "The isolated self-test must publish its marker at the stable Application Support path"
 )
 for requiredRefreshStoreLiteral in [
-    "@Published private(set) var isRefreshing",
-    "@Published private(set) var lastRefreshError",
+    "private(set) var isRefreshing",
+    "private(set) var lastRefreshError",
     "deduplicateTransitions(activeTransitions)",
     "for duplicate in deduplicated.duplicates",
 ] {

@@ -60,9 +60,9 @@ for requiredViewLiteral in [
 }
 
 for requiredStoreLiteral in [
-    "@Published private(set) var hasLoaded",
-    "@Published private(set) var isRefreshing",
-    "@Published private(set) var lastRefreshError",
+    "private(set) var hasLoaded",
+    "private(set) var isRefreshing",
+    "private(set) var lastRefreshError",
     "lastRefreshError = error.localizedDescription",
 ] {
     precondition(

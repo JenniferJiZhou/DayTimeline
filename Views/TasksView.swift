@@ -7,7 +7,7 @@ enum TasksSurfaceMode: String {
 
 struct TasksView: View {
     @ObservedObject var store: CalendarStore
-    @ObservedObject var matrixStore: MatrixStore
+    let matrixStore: MatrixStore
     @AppStorage("dayTimeline.tasks.surfaceMode")
     private var surfaceModeRawValue = TasksSurfaceMode.doList.rawValue
 

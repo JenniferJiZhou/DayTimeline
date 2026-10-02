@@ -11,7 +11,7 @@ enum RootNavigationTab: Hashable {
 
 struct RootView: View {
     @ObservedObject var store: CalendarStore
-    @ObservedObject var matrixStore: MatrixStore
+    let matrixStore: MatrixStore
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)

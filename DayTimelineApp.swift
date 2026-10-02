@@ -45,7 +45,7 @@ struct DayTimelineApp: App {
     private let modelContainer: ModelContainer
     private let persistenceFailure: String?
     @StateObject private var calendarStore: CalendarStore
-    @StateObject private var matrixStore: MatrixStore
+    @State private var matrixStore: MatrixStore
     @AppStorage("dayTimeline.appearance")
     private var appearanceRawValue = AppAppearance.system.rawValue
     #if os(iOS)
@@ -75,15 +75,13 @@ struct DayTimelineApp: App {
         _calendarStore = StateObject(
             wrappedValue: CalendarStore(modelContext: container.mainContext)
         )
-        _matrixStore = StateObject(
-            wrappedValue: MatrixStore(modelContext: container.mainContext)
-        )
         #if os(macOS)
         if persistenceFailure == nil {
             MacLaunchAtLogin.registerIfPossible()
             MacCommandInboxMonitor.start(modelContainer: container)
         }
         #endif
+        _matrixStore = State(initialValue: MatrixStore(modelContext: container.mainContext))
     }
 
     var body: some Scene {

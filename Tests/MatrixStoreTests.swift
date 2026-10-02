@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import SwiftData
 
@@ -26,6 +25,10 @@ final class MatrixStoreTestDDL {
 
 private enum MatrixStoreInjectedSaveFailure: Error {
     case expected
+}
+
+private final class MatrixStoreChangeCounter: @unchecked Sendable {
+    var value = 0
 }
 
 @MainActor
@@ -1179,8 +1182,13 @@ enum MatrixStoreTests {
         let cachedPeriods = harness.store.periods
         let cachedRows = harness.store.rows
         let cachedItems = harness.store.items
-        var publishedMatrices: [MatrixConfigurationDraft?] = []
-        let observation = harness.store.$matrix.sink { publishedMatrices.append($0) }
+        let cachedConfigurationRevision = harness.store.configurationRevision
+        let matrixChanges = MatrixStoreChangeCounter()
+        withObservationTracking {
+            _ = harness.store.matrix
+        } onChange: {
+            matrixChanges.value += 1
+        }
 
         harness.context.insert(PersistedMatrixTransition(
             matrixId: harness.store.matrix!.matrixID,
@@ -1201,9 +1209,11 @@ enum MatrixStoreTests {
         precondition(harness.store.periods == cachedPeriods)
         precondition(harness.store.rows == cachedRows)
         precondition(harness.store.items == cachedItems)
-        precondition(publishedMatrices.allSatisfy { $0 != nil })
+        // A failed refresh must never publish a transient nil (or any other)
+        // matrix: Observation reports the first changed assignment.
+        precondition(matrixChanges.value == 0)
+        precondition(harness.store.configurationRevision == cachedConfigurationRevision)
         precondition(harness.store.lastRefreshError != nil)
-        withExtendedLifetime(observation) {}
     }
 
     private static func importedStructureConflictsAreSurfacedAndRepairable() throws {

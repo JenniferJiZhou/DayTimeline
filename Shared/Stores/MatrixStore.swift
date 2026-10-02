@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 import SwiftData
 
 enum MatrixStoreError: LocalizedError, Equatable {
@@ -32,23 +32,24 @@ enum MatrixStoreError: LocalizedError, Equatable {
 }
 
 @MainActor
-final class MatrixStore: ObservableObject {
-    @Published private(set) var matrix: MatrixConfigurationDraft?
-    @Published private(set) var periods: [MatrixPeriodSnapshot] = []
-    @Published private(set) var rows: [MatrixRowSnapshot] = []
-    @Published private(set) var items: [MatrixItemSnapshot] = []
-    @Published private(set) var itemsByCell: [UUID: [UUID: [MatrixItemSnapshot]]] = [:]
-    @Published private(set) var hasLoaded = false
-    @Published private(set) var isRefreshing = false
-    @Published private(set) var lastRefreshError: String?
-    @Published private(set) var conflictState: MatrixConflictState?
-    @Published private(set) var configurationRevision: UInt64 = 0
-    @Published private(set) var itemRevision: UInt64 = 0
-    @Published private(set) var changedItemIDs: Set<UUID> = []
+@Observable
+final class MatrixStore {
+    private(set) var matrix: MatrixConfigurationDraft?
+    private(set) var periods: [MatrixPeriodSnapshot] = []
+    private(set) var rows: [MatrixRowSnapshot] = []
+    private(set) var items: [MatrixItemSnapshot] = []
+    private(set) var itemsByCell: [UUID: [UUID: [MatrixItemSnapshot]]] = [:]
+    private(set) var hasLoaded = false
+    private(set) var isRefreshing = false
+    private(set) var lastRefreshError: String?
+    private(set) var conflictState: MatrixConflictState?
+    private(set) var configurationRevision: UInt64 = 0
+    private(set) var itemRevision: UInt64 = 0
+    private(set) var changedItemIDs: Set<UUID> = []
 
     private let modelContext: ModelContext
     private let saveAction: (ModelContext) throws -> Void
-    private var activeMatrixID: UUID?
+    @ObservationIgnored private var activeMatrixID: UUID?
 
     init(
         modelContext: ModelContext,

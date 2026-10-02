@@ -16,7 +16,7 @@ struct MatrixItemDetailTarget: Identifiable {
 }
 
 struct MatrixItemDetailView: View {
-    @ObservedObject var matrixStore: MatrixStore
+    let matrixStore: MatrixStore
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isTitleFocused: Bool
 
