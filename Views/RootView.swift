@@ -44,7 +44,6 @@ struct RootView: View {
     #endif
 
     var body: some View {
-        let _ = BodyEvaluationCounter.tick("RootView")
         let _ = store.timeContext // re-render on day rollover and time-zone changes
         TabView(selection: $selectedTab) {
             NavigationStack {

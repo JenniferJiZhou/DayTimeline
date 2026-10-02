@@ -540,7 +540,6 @@ struct MatrixGridView: View {
     }
 
     var body: some View {
-        let _ = BodyEvaluationCounter.tick("MatrixGridView")
         GeometryReader { viewport in
             ScrollViewReader { proxy in
                 ZStack(alignment: .bottomTrailing) {

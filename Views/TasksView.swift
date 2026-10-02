@@ -17,7 +17,6 @@ struct TasksView: View {
     }
 
     var body: some View {
-        let _ = BodyEvaluationCounter.tick("TasksView")
         let _ = store.timeContext // re-render on day rollover and time-zone changes
         VStack(spacing: 0) {
             Picker("Tasks surface", selection: Binding(

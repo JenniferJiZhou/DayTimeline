@@ -46,7 +46,6 @@ struct QuickCalendarPanelView: View {
 
     @ViewBuilder
     var body: some View {
-        let _ = BodyEvaluationCounter.tick("QuickCalendarPanelView")
         let _ = store.timeContext // re-render on day rollover and time-zone changes
         switch presentation {
         case .inline:

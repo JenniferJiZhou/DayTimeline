@@ -23,7 +23,6 @@ struct CustomWeekComparisonView: View {
     private let maxVisibleMemos = 3
 
     var body: some View {
-        let _ = BodyEvaluationCounter.tick("CustomWeekComparisonView")
         let _ = store.timeContext // re-render on day rollover and time-zone changes
         GeometryReader { geometry in
             let dayCellWidth = adaptiveDayCellWidth(for: geometry.size.width)
