@@ -166,6 +166,13 @@ struct WeekTimelineView: View {
 
             content
         }
+        // Outside the displayMode switch so edits made in list mode still
+        // refresh the timeline's cached working set.
+        .onChange(of: store.contentRevision) { _, _ in
+            DispatchQueue.main.async {
+                refreshCircularWorkingSet()
+            }
+        }
         .sheet(
             item: $selectedDetailItem,
             onDismiss: openPendingEditor
@@ -363,11 +370,6 @@ struct WeekTimelineView: View {
         }
         .onAppear {
             initializeCircularTimelineIfNeeded()
-        }
-        .onChange(of: store.contentRevision) { _, _ in
-            DispatchQueue.main.async {
-                refreshCircularWorkingSet()
-            }
         }
         .onChange(of: focusedWeekStart) { _, newWeekStart in
             guard circularBaseWeekStart != nil else { return }
