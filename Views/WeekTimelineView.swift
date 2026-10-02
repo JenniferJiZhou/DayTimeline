@@ -106,6 +106,27 @@ private struct WeekTimelineFixedGutter: View {
     }
 }
 
+/// Every PersistedPersonalTaskItem field LinkedTaskDisplayResolver reads.
+private struct PersonalTaskLinkSignature: Equatable {
+    var id: String
+    var kind: String
+    var title: String
+    var categoryName: String?
+    var colorHex: String?
+    var symbolName: String?
+    var isArchived: Bool
+
+    init(_ item: PersistedPersonalTaskItem) {
+        id = item.idValue
+        kind = item.kindRawValue
+        title = item.title
+        categoryName = item.categoryName
+        colorHex = item.colorHex
+        symbolName = item.symbolName
+        isArchived = item.isArchived
+    }
+}
+
 struct WeekTimelineView: View {
     let store: CalendarStore
     @Binding var anchorDate: Date
@@ -132,6 +153,13 @@ struct WeekTimelineView: View {
     @State private var duplicatingTinyTask: TinyTaskEditTarget?
     @Query(sort: \PersistedPersonalTaskItem.sortOrder)
     private var personalTaskItems: [PersistedPersonalTaskItem]
+
+    /// The personal-task fields the linked-task badge reads. Week pages bake that
+    /// badge into the working set, and personal-task edits are saved straight to
+    /// the model context without touching the store, so this rebuilds the pages.
+    private var personalTaskLinkSignature: [PersonalTaskLinkSignature] {
+        personalTaskItems.map(PersonalTaskLinkSignature.init)
+    }
 
     private let calendar: Calendar
     private let onCreateEntry: (TimelineAddRequest) -> Void
@@ -169,6 +197,11 @@ struct WeekTimelineView: View {
         // Outside the displayMode switch so edits made in list mode still
         // refresh the timeline's cached working set.
         .onChange(of: store.contentRevision) { _, _ in
+            DispatchQueue.main.async {
+                refreshCircularWorkingSet()
+            }
+        }
+        .onChange(of: personalTaskLinkSignature) { _, _ in
             DispatchQueue.main.async {
                 refreshCircularWorkingSet()
             }
