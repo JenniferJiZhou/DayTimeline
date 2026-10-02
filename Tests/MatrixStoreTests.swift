@@ -129,6 +129,8 @@ enum MatrixStoreTests {
         try skippedItemIgnoresLaterReopenedTransition()
         print("36 changed item publication")
         try storePublishesOnlyChangedItemIDs()
+        print("37 no-op refresh is silent")
+        try noOpRefreshLeavesMatrixViewReadsUntouched()
         print("MatrixStoreTests: 13 required + 8 fix + 1 generation-mode + 3 generated-identity + 3 refresh + 2 conflict-recovery + completion-restore + terminal-remap + exact-impact scenarios passed")
     }
 
@@ -1172,6 +1174,26 @@ enum MatrixStoreTests {
         precondition(secondRefreshItems.allSatisfy { $0.currentPeriodId == id(214) })
         precondition(secondRefreshTransitions.count == firstRefreshTransitions.count)
         precondition(secondRefreshTransitions.filter { $0.reason == .automaticCatchUp }.count == 2)
+    }
+
+    private static func noOpRefreshLeavesMatrixViewReadsUntouched() throws {
+        let harness = try customConfiguredHarness()
+        _ = try createOneItem(in: harness, title: "Settled")
+        harness.store.refresh(now: day(3))
+        let store = harness.store
+        func matrixViewReads() {
+            _ = store.matrix; _ = store.hasLoaded; _ = store.lastRefreshError
+            _ = store.conflictState; _ = store.rows; _ = store.periods; _ = store.items
+            _ = store.configurationRevision; _ = store.itemRevision; _ = store.changedItemIDs
+        }
+        let quiet = MatrixStoreChangeCounter()
+        withObservationTracking(matrixViewReads) { quiet.value += 1 }
+        store.refresh(now: day(3))
+        precondition(quiet.value == 0, "a refresh that changes nothing must not invalidate MatrixView")
+        let loud = MatrixStoreChangeCounter()
+        withObservationTracking(matrixViewReads) { loud.value += 1 }
+        try store.createItem(title: "Second", note: "", rowID: store.rows[0].id, periodID: store.periods[0].id, now: day(3))
+        precondition(loud.value == 1, "a real item change must still invalidate MatrixView")
     }
 
     private static func failedRefreshPreservesPublishedSnapshotAndReportsError() throws {

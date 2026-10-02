@@ -206,8 +206,8 @@ struct MatrixView: View {
             }
 
             HStack(spacing: 6) {
-                Image(systemName: matrixStore.isRefreshing ? "arrow.triangle.2.circlepath" : "checkmark.icloud")
-                Text(matrixStore.isRefreshing ? "Syncing Matrix…" : "Matrix syncs automatically")
+                Image(systemName: "checkmark.icloud")
+                Text("Matrix syncs automatically")
             }
             .font(AppTypography.text(.caption))
             .foregroundStyle(.secondary)

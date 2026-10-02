@@ -39,7 +39,6 @@ final class MatrixStore {
     private(set) var rows: [MatrixRowSnapshot] = []
     private(set) var items: [MatrixItemSnapshot] = []
     private(set) var hasLoaded = false
-    private(set) var isRefreshing = false
     private(set) var lastRefreshError: String?
     private(set) var conflictState: MatrixConflictState?
     private(set) var configurationRevision: UInt64 = 0
@@ -63,11 +62,7 @@ final class MatrixStore {
     }
 
     func refresh(now: Date = .now) {
-        isRefreshing = true
-        defer {
-            isRefreshing = false
-            hasLoaded = true
-        }
+        defer { hasLoaded = true }
 
         do {
             let allMatrices = try fetchAll(PersistedMatrix.self)

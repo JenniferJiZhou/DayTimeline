@@ -27,6 +27,9 @@ for requiredLiteral in [
 for forbiddenViewLiteral in [
     "hasPerformedInitialRefresh",
     "@State private var isRefreshing",
+    // refresh() runs synchronously, so a "refreshing" flag can never be observed.
+    "isRefreshing",
+    "Syncing Matrix",
     ".onAppear",
 ] {
     precondition(
@@ -49,7 +52,6 @@ precondition(
 
 for requiredViewLiteral in [
     "matrixStore.hasLoaded",
-    "matrixStore.isRefreshing",
     "matrixStore.lastRefreshError",
     "if matrixStore.matrix != nil {",
 ] {
@@ -61,13 +63,21 @@ for requiredViewLiteral in [
 
 for requiredStoreLiteral in [
     "private(set) var hasLoaded",
-    "private(set) var isRefreshing",
     "private(set) var lastRefreshError",
     "lastRefreshError = error.localizedDescription",
 ] {
     precondition(
         matrixStoreSource.contains(requiredStoreLiteral),
         "MatrixStore.swift must publish \(requiredStoreLiteral)"
+    )
+}
+
+// refresh() is synchronous, so a published "refreshing" flag flips true and back
+// before any view can read it; it only forced a redraw on every no-op refresh.
+for forbiddenStoreLiteral in ["isRefreshing", "itemsByCell"] {
+    precondition(
+        !matrixStoreSource.contains(forbiddenStoreLiteral),
+        "MatrixStore.swift must not publish dead state \(forbiddenStoreLiteral)"
     )
 }
 
