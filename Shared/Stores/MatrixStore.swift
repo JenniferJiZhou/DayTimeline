@@ -38,7 +38,6 @@ final class MatrixStore {
     private(set) var periods: [MatrixPeriodSnapshot] = []
     private(set) var rows: [MatrixRowSnapshot] = []
     private(set) var items: [MatrixItemSnapshot] = []
-    private(set) var itemsByCell: [UUID: [UUID: [MatrixItemSnapshot]]] = [:]
     private(set) var hasLoaded = false
     private(set) var isRefreshing = false
     private(set) var lastRefreshError: String?
@@ -1393,15 +1392,6 @@ final class MatrixStore {
         periods = periodValues
         rows = rowValues
         items = itemValues
-
-        var index: [UUID: [UUID: [MatrixItemSnapshot]]] = [:]
-        for item in itemValues {
-            guard let rowID = item.rowID, let periodID = item.currentPeriodID else {
-                continue
-            }
-            index[rowID, default: [:]][periodID, default: []].append(item)
-        }
-        itemsByCell = index
     }
 
     private func publishEmpty() {
@@ -1418,7 +1408,6 @@ final class MatrixStore {
         periods = []
         rows = []
         items = []
-        itemsByCell = [:]
         conflictState = nil
     }
 
