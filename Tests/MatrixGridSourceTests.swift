@@ -172,8 +172,8 @@ precondition(
     "RootView must refresh Matrix on appearance, command completion, active scene, successful Cloud import, and time-zone change"
 )
 for requiredRefreshLiteral in [
-    ".onAppear {\n            store.refreshFromPersistentStore()\n            matrixStore.refresh()",
-    "if phase == .active {\n                store.refreshFromPersistentStore()\n                matrixStore.refresh()",
+    ".onAppear {\n            store.refreshFromPersistentStoreIfStale()\n            matrixStore.refresh()",
+    "if phase == .active {\n                store.refreshFromPersistentStoreIfStale()\n                matrixStore.refresh()",
     "event.type == .import",
     "event.endDate != nil",
     "event.succeeded",

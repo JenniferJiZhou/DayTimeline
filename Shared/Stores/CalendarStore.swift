@@ -136,6 +136,7 @@ final class CalendarStore {
     @ObservationIgnored private var sessionQueryOrder: [SessionQueryKey] = []
     @ObservationIgnored private var sessionCategoryLookup: [UUID: LifeCategory] = [:]
     @ObservationIgnored private var sessionEvictionCount = 0
+    @ObservationIgnored private var lastReloadedAt: Date = .distantPast
     @ObservationIgnored private var sessionFallbackCategory: LifeCategory?
 
     private func cachedSessions(for key: SessionQueryKey) -> [ActualSession] {
@@ -355,6 +356,14 @@ final class CalendarStore {
         assignIPhoneCategoryToAppCaptureDataIfNeeded()
         seedDefaultDeadlineCategoriesIfNeeded()
         reload()
+    }
+
+    /// Skips the reload when the store reloaded moments ago. At launch the store
+    /// loads in init, then the first screen appears and the scene becomes
+    /// active; without this the same data is read three times in a row.
+    func refreshFromPersistentStoreIfStale(olderThan seconds: TimeInterval = 2) {
+        guard Date.now.timeIntervalSince(lastReloadedAt) >= seconds else { return }
+        refreshFromPersistentStore()
     }
 
     func refreshFromPersistentStore() {
@@ -1491,6 +1500,7 @@ final class CalendarStore {
         revalidateSessionQueries()
         updateTimeContext()
         contentRevision &+= 1
+        lastReloadedAt = .now
     }
 
     private func insertActualSession(_ session: ActualSession) {

@@ -211,10 +211,12 @@ struct RootView: View {
             }
         }
         .onAppear {
-            store.refreshFromPersistentStore()
+            store.refreshFromPersistentStoreIfStale()
             matrixStore.refresh()
             scheduleMatrixBoundaryRefresh()
-            DayTimelineCommandInbox.processPending(in: modelContext.container)
+            if DayTimelineCommandInbox.processPending(in: modelContext.container) {
+                store.refreshFromPersistentStore()
+            }
             SharedFocusCoordinator.reconcile(sharedFocusSessions, localTimers: persistedTimers, in: modelContext)
             reconcileFocusAppBlocking()
             resetFocusTimerMinimizedStateIfNeeded()
@@ -251,7 +253,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                store.refreshFromPersistentStore()
+                store.refreshFromPersistentStoreIfStale()
                 matrixStore.refresh()
                 scheduleMatrixBoundaryRefresh()
                 reconcileFocusAppBlocking()

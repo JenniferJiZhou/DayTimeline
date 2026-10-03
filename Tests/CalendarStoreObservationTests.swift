@@ -176,6 +176,17 @@ enum CalendarStoreObservationTests {
         expect(store.contentRevision == revisionBeforeZone &+ 1, "a time-zone change bumps contentRevision exactly once")
         expect(store.timeContext.timeZoneIdentifier == TimeZone.current.identifier, "a time-zone change refreshes the time context")
 
+        // At launch the store loads in init, then the first screen and the active
+        // scene ask again; asks within two seconds of a reload are skipped.
+        store.refreshFromPersistentStore()
+        let afterReload = store.contentRevision
+        store.refreshFromPersistentStoreIfStale()
+        store.refreshFromPersistentStoreIfStale()
+        expect(store.contentRevision == afterReload, "refreshes right after a reload are skipped")
+        Thread.sleep(forTimeInterval: 2.1)
+        store.refreshFromPersistentStoreIfStale()
+        expect(store.contentRevision == afterReload &+ 1, "a refresh two seconds later reloads")
+
         print("CalendarStore observation tests passed")
     }
 }
