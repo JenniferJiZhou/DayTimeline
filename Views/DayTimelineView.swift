@@ -1769,7 +1769,7 @@ struct DayTimelineView: View {
             return []
         }
 
-        return store.actualSessions.compactMap { session in
+        return store.actualSessionsWithPlannedOccurrence(overlapping: dayInterval).compactMap { session in
             guard let plannedStartTime = session.plannedOccurrenceStartTime,
                   let plannedEndTime = session.plannedOccurrenceEndTime,
                   plannedStartTime < dayInterval.end,

@@ -513,7 +513,15 @@ struct RootView: View {
         }
         .joined(separator: ";")
 
-        let loggedState = store.actualSessions.compactMap { session -> String? in
+        // Only plan occurrences that can still get a check-in notification matter:
+        // from the start of yesterday to a year ahead, aligned to the day so the
+        // read is reused for the whole day.
+        let dayStart = store.timeContext.dayStart
+        let reviewWindow = DateInterval(
+            start: dayStart.addingTimeInterval(-24 * 60 * 60),
+            end: Calendar.current.date(byAdding: .year, value: 1, to: dayStart) ?? dayStart
+        )
+        let loggedState = store.actualSessionsLoggingPlans(startingIn: reviewWindow).compactMap { session -> String? in
             guard let eventID = session.linkedScheduledEventId,
                   let occurrenceStart = session.plannedOccurrenceStartTime
             else {

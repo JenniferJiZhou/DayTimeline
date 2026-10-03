@@ -881,6 +881,25 @@ final class CalendarStore {
         scheduledEvents.first { $0.id == id }
     }
 
+    /// Sessions that logged a plan occurrence whose planned time overlaps
+    /// `interval`, sorted by actual start then end.
+    func actualSessionsWithPlannedOccurrence(overlapping interval: DateInterval) -> [ActualSession] {
+        access(keyPath: \.sessionsRevision)
+        return cachedSessions(for: .plannedOverlap(start: interval.start, end: interval.end))
+    }
+
+    /// Sessions that logged a plan occurrence starting in `interval`.
+    func actualSessionsLoggingPlans(startingIn interval: DateInterval) -> [ActualSession] {
+        access(keyPath: \.sessionsRevision)
+        return cachedSessions(for: .loggedLinks(start: interval.start, end: interval.end))
+    }
+
+    /// Every session linked to one task, sorted by start then end.
+    func actualSessions(linkedTaskKind kind: String, linkedTaskId id: String) -> [ActualSession] {
+        access(keyPath: \.sessionsRevision)
+        return cachedSessions(for: .linkedTask(kind: kind, id: id))
+    }
+
     func actualSession(id: UUID) -> ActualSession? {
         access(keyPath: \.sessionsRevision)
         return cachedSessions(for: .byID(id)).first

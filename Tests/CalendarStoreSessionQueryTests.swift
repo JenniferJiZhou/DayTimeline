@@ -190,6 +190,35 @@ enum CalendarStoreSessionQueryTests {
                 }
                 checks += 1
             }
+            // Planned-occurrence overlap (Day view compare mode), logged plans in a
+            // window (check-in notifications) and task history (focus items).
+            for offset in stride(from: -40, to: 40, by: 3) {
+                let interval = calendar.dateInterval(of: .day, for: calendar.date(byAdding: .day, value: offset, to: anchor)!)!
+                let expectedIDs = allPersisted()
+                    .filter { ($0.plannedOccurrenceStartTime.map { $0 < interval.end } ?? false)
+                        && ($0.plannedOccurrenceEndTime.map { $0 > interval.start } ?? false) }
+                    .sorted { $0.startTime == $1.startTime ? $0.endTime < $1.endTime : $0.startTime < $1.startTime }
+                    .map(\.id)
+                precondition(store.actualSessionsWithPlannedOccurrence(overlapping: interval).map(\.id) == expectedIDs,
+                             "[\(label)] planned-overlap query differs on \(interval)")
+                let expectedLogged = Set(allPersisted()
+                    .filter { $0.linkedScheduledEventId != nil
+                        && ($0.plannedOccurrenceStartTime.map { $0 >= interval.start && $0 <= interval.end } ?? false) }
+                    .map(\.id))
+                precondition(Set(store.actualSessionsLoggingPlans(startingIn: interval).map(\.id)) == expectedLogged,
+                             "[\(label)] logged-plans query differs on \(interval)")
+                checks += 2
+            }
+            for taskIndex in 0..<4 {
+                let taskID = "task-\(taskIndex)"
+                let expected = allPersisted()
+                    .filter { $0.linkedTaskKindRaw == "project" && $0.linkedTaskId == taskID }
+                    .sorted { $0.startTime == $1.startTime ? $0.endTime < $1.endTime : $0.startTime < $1.startTime }
+                    .map(\.id)
+                precondition(store.actualSessions(linkedTaskKind: "project", linkedTaskId: taskID).map(\.id) == expected,
+                             "[\(label)] task-history query differs for \(taskID)")
+                checks += 1
+            }
             // Lookup by id.
             for persisted in allPersisted().prefix(40) {
                 precondition(store.actualSession(id: persisted.id)?.title == persisted.title,

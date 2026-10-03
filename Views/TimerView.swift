@@ -657,10 +657,10 @@ private struct FocusItemDetailView: View {
             return nil
         }
 
-        let sessions = store.actualSessions.filter { session in
-            session.linkedTaskKindRaw == linkedSelection.kind.rawValue
-                && session.linkedTaskId == linkedSelection.id
-        }
+        let sessions = store.actualSessions(
+            linkedTaskKind: linkedSelection.kind.rawValue,
+            linkedTaskId: linkedSelection.id
+        )
 
         guard !sessions.isEmpty else {
             return nil
