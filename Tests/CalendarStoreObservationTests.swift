@@ -120,7 +120,8 @@ enum CalendarStoreObservationTests {
         let arrays = ChangeFlag()
         withObservationTracking {
             _ = store.scheduledEvents
-            _ = store.actualSessions
+            _ = store.sessionsRevision
+            _ = store.actualSessions(in: week)
             _ = store.categories
             _ = store.deadlines
             _ = store.timeContext

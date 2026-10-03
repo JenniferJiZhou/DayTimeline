@@ -88,9 +88,6 @@ final class CalendarStore {
     private(set) var scheduledEvents: [ScheduledEvent] = [] {
         didSet { invalidateQueryCaches() }
     }
-    private(set) var actualSessions: [ActualSession] = [] {
-        didSet { invalidateQueryCaches() }
-    }
     private(set) var deadlineCategories: [DeadlineCategory] = []
     private(set) var deadlines: [DeadlineItem] = []
     private(set) var tinyTasks: [PersistedTinyTaskItem] = []
@@ -293,7 +290,7 @@ final class CalendarStore {
     }
 
     // Views ask for the same days and weeks many times per render. Results only
-    // depend on `scheduledEvents`, `actualSessions`, the range, and the calendar
+    // depend on `scheduledEvents`, the session reads, the range, and the calendar
     // (recurrence expansion does not read the current time), so they are cached
     // per range and dropped whenever either array changes. If recurrence ever
     // starts depending on `Date.now`, these caches must be invalidated on time too.
@@ -323,7 +320,6 @@ final class CalendarStore {
     @ObservationIgnored private var normalTimelineOccurrenceCache: [QueryRangeKey: [ScheduledEventOccurrence]] = [:]
     @ObservationIgnored private var actualSessionDayCache: [QueryRangeKey: [ActualSession]] = [:]
     @ObservationIgnored private var actualSessionRangeCache: [DateInterval: [ActualSession]] = [:]
-    @ObservationIgnored private var cachedLoggedOccurrenceIndex: LoggedOccurrenceIndex?
     @ObservationIgnored private var tinyTaskSignatures: [TinyTaskSignature] = []
 
     private func invalidateQueryCaches() {
@@ -331,7 +327,6 @@ final class CalendarStore {
         normalTimelineOccurrenceCache.removeAll()
         actualSessionDayCache.removeAll()
         actualSessionRangeCache.removeAll()
-        cachedLoggedOccurrenceIndex = nil
     }
 
     /// Not `inout`: computing a value can read sessions, and evicting a session
@@ -350,16 +345,6 @@ final class CalendarStore {
         if self[keyPath: cache].count >= Self.queryCacheLimit { self[keyPath: cache].removeAll() }
         self[keyPath: cache][key] = value
         return value
-    }
-
-    private var loggedOccurrenceIndex: LoggedOccurrenceIndex {
-        access(keyPath: \.actualSessions)
-        if let cachedLoggedOccurrenceIndex { return cachedLoggedOccurrenceIndex }
-        let index = LoggedOccurrenceIndex(
-            links: actualSessions.map { ($0.linkedScheduledEventId, $0.plannedOccurrenceStartTime) }
-        )
-        cachedLoggedOccurrenceIndex = index
-        return index
     }
 
     init(modelContext: ModelContext) {
@@ -663,7 +648,14 @@ final class CalendarStore {
             return false
         }
 
-        let existingOriginKeys = Set(fetchActualSessions().compactMap(\.originRawValue))
+        let candidateOriginKeys = sessions.compactMap(\.originRawValue)
+        let existingOriginKeys: Set<String> = candidateOriginKeys.isEmpty ? [] : Set(
+            ((try? modelContext.fetch(FetchDescriptor<PersistedActualSession>(
+                predicate: #Predicate { session in
+                    session.originRawValue.flatMap { candidateOriginKeys.contains($0) } ?? false
+                }
+            ))) ?? []).compactMap(\.originRawValue)
+        )
         let sessionsToInsert = sessions.filter { session in
             guard let originKey = session.originRawValue else {
                 return true
@@ -691,7 +683,6 @@ final class CalendarStore {
             return false
         }
 
-        actualSessions.append(contentsOf: sessionsToInsert)
         revalidateSessionQueries()
         // This is the one store change that skips reload(), so it refreshes the
         // time context itself; a timer saved just after midnight must still
@@ -1429,32 +1420,6 @@ final class CalendarStore {
             )
         }
 
-        actualSessions = fetchActualSessions().map { session in
-            ActualSession(
-                id: session.id,
-                title: session.title,
-                category: categoryLookup[session.categoryId] ?? fallbackCategory,
-                startTime: session.startTime,
-                endTime: session.endTime,
-                note: session.note,
-                locationName: session.locationName,
-                linkedScheduledEventId: session.linkedScheduledEventId,
-                plannedOccurrenceStartTime: session.plannedOccurrenceStartTime,
-                plannedOccurrenceEndTime: session.plannedOccurrenceEndTime,
-                plannedTitleSnapshot: session.plannedTitleSnapshot,
-                plannedCategoryNameSnapshot: session.plannedCategoryNameSnapshot,
-                plannedLocationSnapshot: session.plannedLocationSnapshot,
-                plannedNoteSnapshot: session.plannedNoteSnapshot,
-                linkedTaskKindRaw: session.linkedTaskKindRaw,
-                linkedTaskId: session.linkedTaskId,
-                linkedTaskTitleSnapshot: session.linkedTaskTitleSnapshot,
-                linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
-                linkedTaskDateSnapshot: session.linkedTaskDateSnapshot,
-                linkedDeadlineOccurrenceDueDate: session.linkedDeadlineOccurrenceDueDate,
-                originRawValue: session.originRawValue
-            )
-        }
-
         let taskDeadlineCategories = taskDeadlineCategories(from: storedCategories)
         deadlineCategories = taskDeadlineCategories
 
@@ -1996,22 +1961,6 @@ final class CalendarStore {
         }
     }
 
-    private func fetchActualSessions() -> [PersistedActualSession] {
-        do {
-            let sessions = try modelContext.fetch(FetchDescriptor<PersistedActualSession>())
-            return sessions.sorted {
-                if $0.startTime == $1.startTime {
-                    return $0.endTime < $1.endTime
-                }
-
-                return $0.startTime < $1.startTime
-            }
-        } catch {
-            assertionFailure("Unable to fetch actual sessions: \(error)")
-            return []
-        }
-    }
-
     private func fetchDeadlineCategories() -> [PersistedDeadlineCategory] {
         do {
             let categories = try modelContext.fetch(
@@ -2063,7 +2012,9 @@ final class CalendarStore {
     }
 
     private func persistedActualSession(id: UUID) -> PersistedActualSession? {
-        fetchActualSessions().first { $0.id == id }
+        var descriptor = FetchDescriptor<PersistedActualSession>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try? modelContext.fetch(descriptor).first
     }
 
     private func fetchAppCaptureSessions() throws -> [PersistedPendingAppSession] {
