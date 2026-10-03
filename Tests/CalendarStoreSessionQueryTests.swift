@@ -201,18 +201,60 @@ enum CalendarStoreSessionQueryTests {
 
         verify("seeded")
 
+        // The full sweep reads so many windows that caches churn. These spot
+        // checks warm a few windows right before a change and re-ask right after,
+        // so a cache that misses an invalidation is caught.
+        let anchorDay = calendar.dateInterval(of: .day, for: anchor)!
+        let anchorWeek = calendar.dateInterval(of: .weekOfYear, for: anchor)!
+        let anchorMonth = calendar.dateInterval(of: .month, for: anchor)!
+        let previousMonth = calendar.dateInterval(of: .month, for: calendar.date(byAdding: .day, value: -10, to: anchor)!)!
+        func warm() {
+            _ = store.actualSessions(on: anchor, calendar: calendar)
+            _ = store.actualSessions(in: anchorWeek)
+            _ = store.actualSessions(in: anchorMonth)
+            _ = store.actualSessions(in: previousMonth)
+            _ = store.totalActualDuration(in: anchorMonth)
+            _ = store.scheduledEventOccurrencesForNormalTimeline(in: anchorWeek, calendar: calendar)
+            for occurrence in store.scheduledEventOccurrences(in: anchorDay, calendar: calendar) {
+                _ = store.isScheduledOccurrenceLogged(eventId: occurrence.event.id, occurrenceStartTime: occurrence.occurrenceStartTime)
+            }
+        }
+        func spot(_ label: String) {
+            precondition(rows(store.actualSessions(on: anchor, calendar: calendar)) == referenceRows(in: anchorDay), "[\(label)] stale day")
+            precondition(rows(store.actualSessions(in: anchorWeek)) == referenceRows(in: anchorWeek), "[\(label)] stale week")
+            precondition(rows(store.actualSessions(in: anchorMonth)) == referenceRows(in: anchorMonth), "[\(label)] stale month")
+            precondition(rows(store.actualSessions(in: previousMonth)) == referenceRows(in: previousMonth), "[\(label)] stale previous month")
+            let expectedTotal = referenceRows(in: anchorMonth).reduce(0) { $0 + overlap($1, anchorMonth) }
+            precondition(abs(store.totalActualDuration(in: anchorMonth) - expectedTotal) < 0.001, "[\(label)] stale month total")
+            let weekOccurrences = store.scheduledEventOccurrences(in: anchorWeek, calendar: calendar)
+            precondition(store.scheduledEventOccurrencesForNormalTimeline(in: anchorWeek, calendar: calendar).map(\.id)
+                         == weekOccurrences.filter { !referenceLogged(eventID: $0.event.id, start: $0.occurrenceStartTime) }.map(\.id),
+                         "[\(label)] stale normal timeline")
+            for occurrence in store.scheduledEventOccurrences(in: anchorDay, calendar: calendar) {
+                precondition(store.isScheduledOccurrenceLogged(eventId: occurrence.event.id, occurrenceStartTime: occurrence.occurrenceStartTime)
+                             == referenceLogged(eventID: occurrence.event.id, start: occurrence.occurrenceStartTime), "[\(label)] stale logged check")
+            }
+            print("PASS spot check \(label)")
+        }
+
         // Store edits: add, move across a month boundary, delete.
         let added = ActualSession(id: UUID(), title: "added", category: categories[2],
                                   startTime: anchor.addingTimeInterval(3_600), endTime: anchor.addingTimeInterval(7_200),
                                   note: nil, locationName: nil, linkedScheduledEventId: nil)
+        warm()
         _ = store.addActualSession(added)
+        spot("after add")
         verify("after add")
         var moved = added
         moved.startTime = anchor.addingTimeInterval(-10 * 86_400)
         moved.endTime = moved.startTime.addingTimeInterval(1_800)
+        warm()
         store.updateActualSession(moved)
+        spot("after moving a session to the previous month")
         verify("after moving a session to the previous month")
+        warm()
         store.deleteActualSession(id: added.id)
+        spot("after delete")
         verify("after delete")
 
         // Logging a plan occurrence must flip the logged check.
@@ -222,7 +264,9 @@ enum CalendarStoreSessionQueryTests {
                                    note: nil, locationName: nil, linkedScheduledEventId: occurrence.event.id,
                                    plannedOccurrenceStartTime: occurrence.occurrenceStartTime,
                                    plannedOccurrenceEndTime: occurrence.occurrenceEndTime)
+        warm()
         _ = store.addActualSession(logged)
+        spot("after logging a plan occurrence")
         verify("after logging a plan occurrence")
 
         // A timer completion appends without a reload.
@@ -231,8 +275,10 @@ enum CalendarStoreSessionQueryTests {
         let timerLog = ActualSession(id: UUID(), title: "timer", category: categories[1],
                                      startTime: anchor.addingTimeInterval(5 * 3_600), endTime: anchor.addingTimeInterval(6 * 3_600),
                                      note: nil, locationName: nil, linkedScheduledEventId: nil)
+        warm()
         precondition(store.saveTimerCompletion(sessions: [timerLog], linkedItemSelection: nil, projectProgressText: "",
                                                completedAt: timerLog.endTime, timer: timer))
+        spot("after a timer completion")
         verify("after a timer completion")
 
         // Edits saved through another context (command inbox, CloudKit import)
@@ -246,7 +292,9 @@ enum CalendarStoreSessionQueryTests {
         let doomed = try other.fetch(FetchDescriptor<PersistedActualSession>()).first { $0.title == "S199-0" }
         if let doomed { other.delete(doomed) }
         try other.save()
+        warm()
         store.refreshFromPersistentStore()
+        spot("after edits from another context and a reload")
         verify("after edits from another context and a reload")
 
         print("CalendarStore session query tests passed (\(checks) checks)")

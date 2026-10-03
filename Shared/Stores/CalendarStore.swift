@@ -106,8 +106,191 @@ final class CalendarStore {
     /// whose output depends on "today" or on the time zone read it, so they roll
     /// over at midnight even when no data changed.
     private(set) var timeContext = CalendarTimeContext.current()
+    /// Bumped whenever the logged sessions a view may have read changed. Session
+    /// queries read the database by date window instead of holding every
+    /// session in memory, so this is what makes their readers re-render.
+    private(set) var sessionsRevision: UInt64 = 0
 
     private let modelContext: ModelContext
+
+    // MARK: Logged sessions, loaded by window
+
+    /// What a session read asks the database for. Range reads are split into
+    /// calendar-month chunks (in UTC, so chunk edges do not move with the time
+    /// zone) and each chunk is fetched once and reused.
+    private enum SessionQueryKey: Hashable {
+        case chunk(start: Date, end: Date)
+        case loggedLinks(start: Date, end: Date)
+        case plannedOverlap(start: Date, end: Date)
+        case linkedTask(kind: String, id: String)
+        case byID(UUID)
+    }
+
+    private static let sessionQueryLimit = 24
+    private static let sessionChunkCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }()
+
+    // Written while views read queries in body, so not tracked (see the query
+    // caches below); readers depend on sessionsRevision instead.
+    @ObservationIgnored private var sessionQueryCache: [SessionQueryKey: [ActualSession]] = [:]
+    @ObservationIgnored private var sessionQueryOrder: [SessionQueryKey] = []
+    @ObservationIgnored private var sessionCategoryLookup: [UUID: LifeCategory] = [:]
+    @ObservationIgnored private var sessionEvictionCount = 0
+    @ObservationIgnored private var sessionFallbackCategory: LifeCategory?
+
+    private func cachedSessions(for key: SessionQueryKey) -> [ActualSession] {
+        if let sessions = sessionQueryCache[key] {
+            if let index = sessionQueryOrder.firstIndex(of: key), index != sessionQueryOrder.count - 1 {
+                sessionQueryOrder.remove(at: index)
+                sessionQueryOrder.append(key)
+            }
+            return sessions
+        }
+        if sessionQueryOrder.count >= Self.sessionQueryLimit {
+            let evicted = sessionQueryOrder.removeFirst()
+            sessionQueryCache[evicted] = nil
+            sessionEvictionCount &+= 1
+            // Derived results may have been built from the evicted read, and an
+            // evicted read is no longer revalidated, so drop them too.
+            invalidateQueryCaches()
+        }
+        let sessions = fetchSessions(for: key)
+        sessionQueryCache[key] = sessions
+        sessionQueryOrder.append(key)
+        return sessions
+    }
+
+    /// Re-reads every cached session query and, if any answer changed (or the
+    /// categories they embed did), publishes a new sessionsRevision. Called after
+    /// every reload and every session write, including changes saved by other
+    /// contexts (the command inbox, a CloudKit import). Cost depends on how many
+    /// windows are on screen, not on how many sessions exist.
+    private func revalidateSessionQueries() {
+        var refreshed: [SessionQueryKey: [ActualSession]] = [:]
+        var changed = false
+        for key in sessionQueryOrder {
+            let sessions = fetchSessions(for: key)
+            refreshed[key] = sessions
+            if sessions != sessionQueryCache[key] {
+                changed = true
+            }
+        }
+        guard changed else { return }
+        sessionQueryCache = refreshed
+        invalidateQueryCaches()
+        sessionsRevision &+= 1
+    }
+
+    private func fetchSessions(for key: SessionQueryKey) -> [ActualSession] {
+        let byTime = [SortDescriptor(\PersistedActualSession.startTime), SortDescriptor(\PersistedActualSession.endTime)]
+        var descriptor: FetchDescriptor<PersistedActualSession>
+        switch key {
+        case let .chunk(start, end):
+            descriptor = FetchDescriptor(
+                predicate: #Predicate { $0.startTime < end && $0.endTime > start },
+                sortBy: byTime
+            )
+        case let .loggedLinks(start, end):
+            descriptor = FetchDescriptor(predicate: #Predicate { session in
+                session.linkedScheduledEventId != nil
+                    && (session.plannedOccurrenceStartTime.flatMap { $0 >= start && $0 <= end } ?? false)
+            })
+        case let .plannedOverlap(start, end):
+            descriptor = FetchDescriptor(
+                predicate: #Predicate { session in
+                    (session.plannedOccurrenceStartTime.flatMap { $0 < end } ?? false)
+                        && (session.plannedOccurrenceEndTime.flatMap { $0 > start } ?? false)
+                },
+                sortBy: byTime
+            )
+        case let .linkedTask(kind, id):
+            let optionalKind: String? = kind
+            let optionalID: String? = id
+            descriptor = FetchDescriptor(
+                predicate: #Predicate { $0.linkedTaskKindRaw == optionalKind && $0.linkedTaskId == optionalID },
+                sortBy: byTime
+            )
+        case let .byID(id):
+            descriptor = FetchDescriptor(predicate: #Predicate { $0.id == id })
+            descriptor.fetchLimit = 1
+        }
+        do {
+            return try modelContext.fetch(descriptor).map(makeActualSession)
+        } catch {
+            assertionFailure("Unable to fetch actual sessions: \(error)")
+            return []
+        }
+    }
+
+    private func makeActualSession(from session: PersistedActualSession) -> ActualSession {
+        ActualSession(
+            id: session.id,
+            title: session.title,
+            category: sessionCategoryLookup[session.categoryId]
+                ?? sessionFallbackCategory
+                ?? Self.defaultCategories().last!,
+            startTime: session.startTime,
+            endTime: session.endTime,
+            note: session.note,
+            locationName: session.locationName,
+            linkedScheduledEventId: session.linkedScheduledEventId,
+            plannedOccurrenceStartTime: session.plannedOccurrenceStartTime,
+            plannedOccurrenceEndTime: session.plannedOccurrenceEndTime,
+            plannedTitleSnapshot: session.plannedTitleSnapshot,
+            plannedCategoryNameSnapshot: session.plannedCategoryNameSnapshot,
+            plannedLocationSnapshot: session.plannedLocationSnapshot,
+            plannedNoteSnapshot: session.plannedNoteSnapshot,
+            linkedTaskKindRaw: session.linkedTaskKindRaw,
+            linkedTaskId: session.linkedTaskId,
+            linkedTaskTitleSnapshot: session.linkedTaskTitleSnapshot,
+            linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
+            linkedTaskDateSnapshot: session.linkedTaskDateSnapshot,
+            linkedDeadlineOccurrenceDueDate: session.linkedDeadlineOccurrenceDueDate,
+            originRawValue: session.originRawValue
+        )
+    }
+
+    private func sessionChunkKeys(covering interval: DateInterval) -> [SessionQueryKey] {
+        let calendar = Self.sessionChunkCalendar
+        guard var start = calendar.dateInterval(of: .month, for: interval.start)?.start else { return [] }
+        var keys: [SessionQueryKey] = []
+        repeat {
+            guard let next = calendar.date(byAdding: .month, value: 1, to: start) else { break }
+            keys.append(.chunk(start: start, end: next))
+            start = next
+        } while start < interval.end
+        return keys
+    }
+
+    /// Sessions overlapping `interval`, sorted by start then end.
+    private func sessionsOverlapping(_ interval: DateInterval) -> [ActualSession] {
+        var seen = Set<UUID>()
+        var result: [ActualSession] = []
+        for key in sessionChunkKeys(covering: interval) {
+            for session in cachedSessions(for: key)
+            where session.startTime < interval.end
+                && session.endTime > interval.start
+                && seen.insert(session.id).inserted {
+                result.append(session)
+            }
+        }
+        return result.sorted {
+            $0.startTime == $1.startTime ? $0.endTime < $1.endTime : $0.startTime < $1.startTime
+        }
+    }
+
+    /// The logged-occurrence index for plan occurrences starting in `interval`,
+    /// widened by the match policy's one-second tolerance.
+    private func loggedOccurrenceIndex(for interval: DateInterval) -> LoggedOccurrenceIndex {
+        let links = cachedSessions(for: .loggedLinks(
+            start: interval.start.addingTimeInterval(-1),
+            end: interval.end.addingTimeInterval(1)
+        ))
+        return LoggedOccurrenceIndex(links: links.map { ($0.linkedScheduledEventId, $0.plannedOccurrenceStartTime) })
+    }
 
     // Views ask for the same days and weeks many times per render. Results only
     // depend on `scheduledEvents`, `actualSessions`, the range, and the calendar
@@ -151,15 +334,21 @@ final class CalendarStore {
         cachedLoggedOccurrenceIndex = nil
     }
 
+    /// Not `inout`: computing a value can read sessions, and evicting a session
+    /// read clears these caches, which would conflict with an inout borrow.
     private func cached<Key: Hashable, Value>(
-        _ cache: inout [Key: Value],
+        _ cache: ReferenceWritableKeyPath<CalendarStore, [Key: Value]>,
         _ key: Key,
         _ compute: () -> Value
     ) -> Value {
-        if let value = cache[key] { return value }
-        if cache.count >= Self.queryCacheLimit { cache.removeAll() }
+        if let value = self[keyPath: cache][key] { return value }
+        let evictionsBefore = sessionEvictionCount
         let value = compute()
-        cache[key] = value
+        // A value built from a session read that was evicted meanwhile would no
+        // longer be revalidated, so it is returned but not kept.
+        guard sessionEvictionCount == evictionsBefore else { return value }
+        if self[keyPath: cache].count >= Self.queryCacheLimit { self[keyPath: cache].removeAll() }
+        self[keyPath: cache][key] = value
         return value
     }
 
@@ -258,7 +447,7 @@ final class CalendarStore {
         calendar: Calendar = .current
     ) -> [ScheduledEventOccurrence] {
         access(keyPath: \.scheduledEvents)
-        return cached(&occurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
+        return cached(\.occurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
             expandScheduledEventOccurrences(in: interval, calendar: calendar)
         }
     }
@@ -289,9 +478,9 @@ final class CalendarStore {
         calendar: Calendar = .current
     ) -> [ScheduledEventOccurrence] {
         access(keyPath: \.scheduledEvents)
-        access(keyPath: \.actualSessions)
-        return cached(&normalTimelineOccurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
-            let index = loggedOccurrenceIndex
+        access(keyPath: \.sessionsRevision)
+        return cached(\.normalTimelineOccurrenceCache, QueryRangeKey(interval, calendar: calendar)) {
+            let index = loggedOccurrenceIndex(for: interval)
             return scheduledEventOccurrences(in: interval, calendar: calendar)
                 .filter { occurrence in
                     !index.contains(
@@ -306,24 +495,21 @@ final class CalendarStore {
         eventId: UUID,
         occurrenceStartTime: Date
     ) -> Bool {
-        loggedOccurrenceIndex.contains(eventID: eventId, occurrenceStart: occurrenceStartTime)
+        access(keyPath: \.sessionsRevision)
+        guard let day = Self.sessionChunkCalendar.dateInterval(of: .day, for: occurrenceStartTime) else {
+            return false
+        }
+        return loggedOccurrenceIndex(for: day).contains(eventID: eventId, occurrenceStart: occurrenceStartTime)
     }
 
     func actualSessions(on date: Date, calendar: Calendar = .current) -> [ActualSession] {
-        access(keyPath: \.actualSessions)
+        access(keyPath: \.sessionsRevision)
         guard let dayInterval = calendar.dateInterval(of: .day, for: date) else {
             return []
         }
 
-        return cached(&actualSessionDayCache, QueryRangeKey(dayInterval, calendar: calendar)) {
-            events(
-                actualSessions,
-                intersecting: date,
-                calendar: calendar,
-                startTime: \.startTime,
-                endTime: \.endTime
-            )
-            .sorted { $0.startTime < $1.startTime }
+        return cached(\.actualSessionDayCache, QueryRangeKey(dayInterval, calendar: calendar)) {
+            sessionsOverlapping(dayInterval)
         }
     }
 
@@ -375,24 +561,10 @@ final class CalendarStore {
     }
 
     func actualSessions(in interval: DateInterval) -> [ActualSession] {
-        access(keyPath: \.actualSessions)
-        return cached(&actualSessionRangeCache, interval) {
-            actualSessionsUncached(in: interval)
+        access(keyPath: \.sessionsRevision)
+        return cached(\.actualSessionRangeCache, interval) {
+            sessionsOverlapping(interval)
         }
-    }
-
-    private func actualSessionsUncached(in interval: DateInterval) -> [ActualSession] {
-        actualSessions
-            .filter { session in
-                session.startTime < interval.end && session.endTime > interval.start
-            }
-            .sorted {
-                if $0.startTime == $1.startTime {
-                    return $0.endTime < $1.endTime
-                }
-
-                return $0.startTime < $1.startTime
-            }
     }
 
     func totalActualDuration(in interval: DateInterval) -> TimeInterval {
@@ -520,6 +692,7 @@ final class CalendarStore {
         }
 
         actualSessions.append(contentsOf: sessionsToInsert)
+        revalidateSessionQueries()
         // This is the one store change that skips reload(), so it refreshes the
         // time context itself; a timer saved just after midnight must still
         // roll day-dependent views over.
@@ -709,7 +882,8 @@ final class CalendarStore {
     }
 
     func actualSession(id: UUID) -> ActualSession? {
-        actualSessions.first { $0.id == id }
+        access(keyPath: \.sessionsRevision)
+        return cachedSessions(for: .byID(id)).first
     }
 
     func deadline(id: UUID) -> DeadlineItem? {
@@ -1203,6 +1377,8 @@ final class CalendarStore {
         let fallbackCategory = categories.first { $0.name == "Other" }
             ?? categories.first
             ?? Self.defaultCategories().last!
+        sessionCategoryLookup = categoryLookup
+        sessionFallbackCategory = fallbackCategory
 
         scheduledEvents = fetchScheduledEvents().map { event in
             ScheduledEvent(
@@ -1328,6 +1504,7 @@ final class CalendarStore {
         } else {
             tinyTasks = reloadedTinyTasks
         }
+        revalidateSessionQueries()
         updateTimeContext()
         contentRevision &+= 1
     }
