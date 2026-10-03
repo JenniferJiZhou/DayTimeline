@@ -403,13 +403,20 @@ struct WeekTimelineView: View {
         }
         .onAppear {
             initializeCircularTimelineIfNeeded()
+            // The week can change while list mode is showing (Now, the quick
+            // calendar); the onChange below is not installed then.
+            showFocusedWeekInCircularTimeline()
         }
-        .onChange(of: focusedWeekStart) { _, newWeekStart in
-            guard circularBaseWeekStart != nil else { return }
-            let requested = circularLogicalIndex(for: newWeekStart)
-            guard requested != circularSettledAnchor else { return }
-            navigateCircularTimeline(to: newWeekStart)
+        .onChange(of: focusedWeekStart) { _, _ in
+            showFocusedWeekInCircularTimeline()
         }
+    }
+
+    private func showFocusedWeekInCircularTimeline() {
+        guard circularBaseWeekStart != nil else { return }
+        let requested = circularLogicalIndex(for: focusedWeekStart)
+        guard requested != circularSettledAnchor else { return }
+        navigateCircularTimeline(to: focusedWeekStart)
     }
 
     private var circularTimelinePages: [CircularWeekPageBands] {

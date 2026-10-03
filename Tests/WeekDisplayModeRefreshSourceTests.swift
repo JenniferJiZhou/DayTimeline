@@ -31,6 +31,9 @@ enum WeekDisplayModeRefreshSourceTests {
                      "the timeline branch must not own the contentRevision observer")
         precondition(week.components(separatedBy: ".onChange(of: store.contentRevision)").count == 2,
                      "exactly one contentRevision observer")
+        let appear = section(from: "            initializeCircularTimelineIfNeeded()", to: "        }")
+        precondition(appear.contains("showFocusedWeekInCircularTimeline()"),
+                     "returning to the timeline must show the week chosen while list mode was showing")
         print("ok")
     }
 }
