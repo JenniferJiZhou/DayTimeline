@@ -263,6 +263,14 @@ struct RootView: View {
             scheduleMatrixBoundaryRefresh()
         }
         .onReceive(
+            // Posted at local midnight (and on large clock changes), possibly off
+            // the main thread. Roll "today" over even when nothing else changes.
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            store.invalidateDeadlineProjection()
+        }
+        .onReceive(
             NotificationCenter.default.publisher(for: .lifeCategoriesEdited)
         ) { _ in
             store.refreshFromPersistentStore()

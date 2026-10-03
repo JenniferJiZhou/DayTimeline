@@ -101,10 +101,10 @@ final class CalendarStore {
     /// instead of every individual property.
     private(set) var contentRevision: UInt64 = 0
     /// Today's start and the current time zone. Updated on every reload, timer
-    /// completion and time-zone change, and equal values do not count as a
-    /// change. Views whose output depends on "today" or on the time zone read it,
-    /// so the first such store update after midnight (or a zone change) rolls
-    /// them over even when no data changed.
+    /// completion, time-zone change and calendar day change (RootView observes
+    /// NSCalendarDayChanged), and equal values do not count as a change. Views
+    /// whose output depends on "today" or on the time zone read it, so they roll
+    /// over at midnight even when no data changed.
     private(set) var timeContext = CalendarTimeContext.current()
 
     private let modelContext: ModelContext
