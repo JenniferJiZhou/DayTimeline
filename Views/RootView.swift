@@ -421,6 +421,9 @@ struct RootView: View {
                     )
                 }
             )
+            // The next plan's sheet can reuse this one's view while the old one
+            // is still dismissing; a new identity resets the form's fields.
+            .id(draft.id)
             .presentationDetents([.height(560), .medium])
             .presentationDragIndicator(.visible)
         case .appCaptureInbox:
