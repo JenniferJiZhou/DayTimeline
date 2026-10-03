@@ -46,6 +46,7 @@ struct DayTimelineApp: App {
     private let persistenceFailure: String?
     @State private var calendarStore: CalendarStore
     @State private var matrixStore: MatrixStore
+    @State private var syncStatusMonitor: SyncStatusMonitor
     @AppStorage("dayTimeline.appearance")
     private var appearanceRawValue = AppAppearance.system.rawValue
     #if os(iOS)
@@ -80,6 +81,11 @@ struct DayTimelineApp: App {
         #endif
         // Built after the macOS command inbox has processed pending commands,
         // the same order the lazy @StateObject construction used to give.
+        // Created before the stores' first saves so it sees the launch's first sync events.
+        _syncStatusMonitor = State(initialValue: SyncStatusMonitor(
+            containerIdentifier: DayTimelinePersistence.syncContainerIdentifier,
+            isCloudSyncEnabled: persistenceFailure == nil && DayTimelinePersistence.isCloudSyncEnabled
+        ))
         let initialCalendarStore = CalendarStore(modelContext: container.mainContext)
         let initialMatrixStore = MatrixStore(modelContext: container.mainContext)
         _calendarStore = State(initialValue: initialCalendarStore)
@@ -104,6 +110,7 @@ struct DayTimelineApp: App {
                     }
                 }
                 .environment(\.font, AppTypography.text(.body))
+                .environment(syncStatusMonitor)
                 .preferredColorScheme(selectedAppearance.preferredColorScheme)
                 .onChange(of: scenePhase) { _, phase in
                     #if os(iOS)
@@ -179,6 +186,19 @@ private enum DayTimelinePersistence {
         "iCloud.com.JenniferJi.DayTimeline.Sync"
 
     static let logger = Logger(subsystem: "com.JenniferJi.DayTimeline", category: "Persistence")
+
+    static var syncContainerIdentifier: String { cloudKitContainerIdentifier }
+
+    /// Whether the synced store mirrors to CloudKit in this launch.
+    static var isCloudSyncEnabled: Bool {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        return environment["DAYTIMELINE_RUN_STORE_SPLIT_SELF_TEST"] != "1"
+            && environment["DAYTIMELINE_DISABLE_CLOUD_SYNC"] != "1"
+        #else
+        return true
+        #endif
+    }
 
     static var storeDirectoryPath: String {
         ModelConfiguration(schema: legacySchema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)
@@ -339,18 +359,9 @@ private enum DayTimelinePersistence {
         synchronizedStoreURL: URL,
         localStoreURL: URL
     ) throws -> ModelContainer {
-        let synchronizedCloudDatabase: ModelConfiguration.CloudKitDatabase
-        #if DEBUG
-        let environment = ProcessInfo.processInfo.environment
-        if environment["DAYTIMELINE_RUN_STORE_SPLIT_SELF_TEST"] == "1"
-            || environment["DAYTIMELINE_DISABLE_CLOUD_SYNC"] == "1" {
-            synchronizedCloudDatabase = .none
-        } else {
-            synchronizedCloudDatabase = .private(cloudKitContainerIdentifier)
-        }
-        #else
-        synchronizedCloudDatabase = .private(cloudKitContainerIdentifier)
-        #endif
+        let synchronizedCloudDatabase: ModelConfiguration.CloudKitDatabase = isCloudSyncEnabled
+            ? .private(cloudKitContainerIdentifier)
+            : .none
 
         let synchronizedConfiguration = ModelConfiguration(
             "DayTimelineSynced",

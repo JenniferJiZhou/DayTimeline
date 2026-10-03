@@ -29,6 +29,8 @@
 		A10000000000000000000004 /* ActualSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* ActualSession.swift */; };
 		A10000000000000000000005 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* CalendarStore.swift */; };
 		SFC000000000000000000001 /* SharedFocusCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = SFC000000000000000000002 /* SharedFocusCoordinator.swift */; };
+		SSM000000000000000000001 /* SyncStatusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = SSM000000000000000000002 /* SyncStatusMonitor.swift */; };
+		SSP000000000000000000001 /* SyncStatusPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = SSP000000000000000000002 /* SyncStatusPresentation.swift */; };
 		MLI000000000000000000001 /* MacLaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = MLI000000000000000000002 /* MacLaunchAtLogin.swift */; };
 		DTC000000000000000000001 /* DayTimelineCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = DTC000000000000000000002 /* DayTimelineCommand.swift */; };
 		DTE000000000000000000001 /* DayTimelineCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DTE000000000000000000002 /* DayTimelineCommandExecutor.swift */; };
@@ -230,6 +232,8 @@
 		B10000000000000000000004 /* ActualSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActualSession.swift; sourceTree = "<group>"; };
 		B10000000000000000000005 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
 		SFC000000000000000000002 /* SharedFocusCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFocusCoordinator.swift; sourceTree = "<group>"; };
+		SSM000000000000000000002 /* SyncStatusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusMonitor.swift; sourceTree = "<group>"; };
+		SSP000000000000000000002 /* SyncStatusPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusPresentation.swift; sourceTree = "<group>"; };
 		MLI000000000000000000002 /* MacLaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Utils/MacLaunchAtLogin.swift; sourceTree = "<group>"; };
 		DTC000000000000000000002 /* DayTimelineCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Automation/DayTimelineCommand.swift; sourceTree = SOURCE_ROOT; };
 		DTE000000000000000000002 /* DayTimelineCommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/Automation/DayTimelineCommandExecutor.swift; sourceTree = SOURCE_ROOT; };
@@ -428,6 +432,7 @@
 				B10000000000000000000002 /* LifeCategory.swift */,
 				TLP000000000000000000002 /* TimelineBlockPresentationPolicy.swift */,
 				SFP000000000000000000002 /* SharedFocusSessionPolicy.swift */,
+				SSP000000000000000000002 /* SyncStatusPresentation.swift */,
 				FCP000000000000000000002 /* FocusTimerCompletionPolicy.swift */,
 				STF000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift */,
 				WTM000000000000000000002 /* WeekTimelineSnapshot.swift */,
@@ -454,6 +459,7 @@
 				MTX000000000000000000017 /* MatrixStore.swift */,
 				B10000000000000000000005 /* CalendarStore.swift */,
 				SFC000000000000000000002 /* SharedFocusCoordinator.swift */,
+				SSM000000000000000000002 /* SyncStatusMonitor.swift */,
 				MLI000000000000000000002 /* MacLaunchAtLogin.swift */,
 				ACB000000000000000000002 /* AppCaptureReconciler.swift */,
 			);
@@ -847,6 +853,8 @@
 				A10000000000000000000004 /* ActualSession.swift in Sources */,
 				A10000000000000000000005 /* CalendarStore.swift in Sources */,
 				SFC000000000000000000001 /* SharedFocusCoordinator.swift in Sources */,
+				SSM000000000000000000001 /* SyncStatusMonitor.swift in Sources */,
+				SSP000000000000000000001 /* SyncStatusPresentation.swift in Sources */,
 				MLI000000000000000000001 /* MacLaunchAtLogin.swift in Sources */,
 				DTC000000000000000000001 /* DayTimelineCommand.swift in Sources */,
 				DTE000000000000000000001 /* DayTimelineCommandExecutor.swift in Sources */,

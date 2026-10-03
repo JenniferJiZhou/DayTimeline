@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var isShowingResetConfirmation = false
     @AppStorage("dayTimeline.appearance")
     private var appearanceRawValue = AppAppearance.system.rawValue
+    @Environment(SyncStatusMonitor.self) private var syncStatus
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,15 +41,8 @@ struct SettingsView: View {
                     .padding(.vertical, 6)
                 }
 
-                Section("Data") {
-                    Label("Local data: SwiftData enabled", systemImage: "externaldrive.fill")
-                        .font(rowFont)
-                        .padding(.vertical, 4)
-
-                    Text("Events, sessions, and categories are stored locally on this device.")
-                        .font(AppTypography.text(.body))
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 4)
+                Section("iCloud Sync") {
+                    syncStatusRow
                 }
 
                 Section("Categories") {
@@ -202,6 +196,49 @@ struct SettingsView: View {
         isCompactWidth
             ? AppTypography.text(.title, weight: .bold)
             : AppTypography.text(.largeTitle, weight: .bold)
+    }
+
+    private var syncStatusRow: some View {
+        let summary = syncStatus.summary
+        return VStack(alignment: .leading, spacing: 4) {
+            Label {
+                Text(summary.title)
+                    .font(rowFont)
+            } icon: {
+                Image(systemName: syncStatusSymbol(summary.tone))
+                    .foregroundStyle(syncStatusColor(summary.tone))
+            }
+
+            Text(summary.detail)
+                .font(AppTypography.text(.body))
+                .foregroundStyle(.secondary)
+
+            if let date = summary.date, let label = summary.dateLabel {
+                Text("\(label) \(date, format: .relative(presentation: .named))")
+                    .font(AppTypography.text(.caption))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func syncStatusSymbol(_ tone: SyncStatusPresentation.Tone) -> String {
+        switch tone {
+        case .ok: "checkmark.icloud"
+        case .waiting: "icloud"
+        case .warning: "exclamationmark.icloud"
+        case .error: "exclamationmark.icloud.fill"
+        }
+    }
+
+    private func syncStatusColor(_ tone: SyncStatusPresentation.Tone) -> Color {
+        switch tone {
+        case .ok: .green
+        case .waiting: .secondary
+        case .warning: .orange
+        case .error: .red
+        }
     }
 
     private var rowFont: Font {
