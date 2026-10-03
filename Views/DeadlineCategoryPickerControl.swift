@@ -166,6 +166,9 @@ private struct DeadlineCategoryPickerSheet: View {
             .onChange(of: isShowingManager) { _, isShowing in
                 if !isShowing {
                     refreshManualCategories()
+                    // The manager saves straight to the model context; tell the
+                    // app so CalendarStore reloads its category copies.
+                    NotificationCenter.default.post(name: .lifeCategoriesEdited, object: nil)
                 }
             }
             .sheet(isPresented: $isShowingManager) {

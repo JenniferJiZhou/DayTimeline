@@ -1,6 +1,13 @@
 import SwiftData
 import SwiftUI
 
+extension Notification.Name {
+    /// Posted when a category manager opened from a picker sheet closes. The
+    /// manager saves straight to the model context, so the app reloads
+    /// CalendarStore, which keeps value copies of categories.
+    static let lifeCategoriesEdited = Notification.Name("DayTimeline.lifeCategoriesEdited")
+}
+
 struct LifeCategoryPickerControl: View {
     @Binding var selectedCategory: LifeCategory?
     var fallbackCategories: [LifeCategory]
@@ -193,6 +200,9 @@ private struct LifeCategoryPickerSheet: View {
             .onChange(of: isShowingManager) { _, isShowing in
                 if !isShowing {
                     refreshManualCategories()
+                    // The manager saves straight to the model context; tell the
+                    // app so CalendarStore reloads its category copies.
+                    NotificationCenter.default.post(name: .lifeCategoriesEdited, object: nil)
                 }
             }
             .sheet(isPresented: $isShowingManager) {

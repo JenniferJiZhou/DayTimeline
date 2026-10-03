@@ -263,6 +263,11 @@ struct RootView: View {
             scheduleMatrixBoundaryRefresh()
         }
         .onReceive(
+            NotificationCenter.default.publisher(for: .lifeCategoriesEdited)
+        ) { _ in
+            store.refreshFromPersistentStore()
+        }
+        .onReceive(
             NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
         ) { _ in
             if scenePhase == .active {

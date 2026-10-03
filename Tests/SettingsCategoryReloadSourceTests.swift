@@ -14,6 +14,17 @@ enum SettingsCategoryReloadSourceTests {
             precondition(settings.range(of: pattern, options: .regularExpression) != nil,
                          "the \(flag) sheet must reload CalendarStore on dismiss")
         }
+        // The same managers can be opened from the category picker sheets, which
+        // have no store; they post a notification that RootView turns into a reload.
+        for picker in ["Views/LifeCategoryPickerControl.swift", "Views/DeadlineCategoryPickerControl.swift"] {
+            let source = try String(contentsOfFile: picker, encoding: .utf8)
+            precondition(source.contains("NotificationCenter.default.post(name: .lifeCategoriesEdited"),
+                         "\(picker) must announce category edits when its manager closes")
+        }
+        let root = try String(contentsOfFile: "Views/RootView.swift", encoding: .utf8)
+        let handler = root.range(of: "publisher(for: .lifeCategoriesEdited)").map { String(root[$0.upperBound...].prefix(160)) } ?? ""
+        precondition(handler.contains("store.refreshFromPersistentStore()"),
+                     "RootView must reload CalendarStore when categories were edited from a picker")
         print("ok")
     }
 }
