@@ -3,6 +3,9 @@ import CoreGraphics
 @main
 enum CircularWeekCarouselPolicyTests {
     static func main() {
+        assert(CircularWeekCarouselPolicy.release(
+            position: 0.02, startPosition: 0, velocityX: 0.10, velocityY: 0
+        ) == .settle(position: 1.0 / 7.0), "Small forward drags must advance instead of returning to the nearest day")
         assert(CircularWeekCarouselPolicy.axis(totalX: 7, totalY: 0) == .undetermined)
         assert(CircularWeekCarouselPolicy.axis(totalX: 12, totalY: 5) == .horizontal)
         assert(CircularWeekCarouselPolicy.axis(totalX: 9, totalY: 8) == .vertical)
@@ -34,14 +37,14 @@ enum CircularWeekCarouselPolicyTests {
             startPosition: 4,
             velocityX: 0.40,
             velocityY: 0.05
-        ) == .settle(position: 30.0 / 7.0))
+        ) == .settle(position: 31.0 / 7.0))
 
         assert(CircularWeekCarouselPolicy.release(
             position: 4.35,
             startPosition: 4,
             velocityX: 0.64,
             velocityY: 0.05
-        ) == .settle(position: 30.0 / 7.0))
+        ) == .settle(position: 31.0 / 7.0))
 
         assert(CircularWeekCarouselPolicy.release(
             position: 4.35,
@@ -83,14 +86,33 @@ enum CircularWeekCarouselPolicyTests {
             startPosition: 4,
             velocityX: 0.80,
             velocityY: 0.80
-        ) == .settle(position: 30.0 / 7.0))
+        ) == .settle(position: 31.0 / 7.0))
 
         assert(CircularWeekCarouselPolicy.release(
             position: -0.20,
             startPosition: 0,
             velocityX: 0.10,
             velocityY: 0
+        ) == .settle(position: -2.0 / 7.0))
+
+        assert(CircularWeekCarouselPolicy.release(
+            position: 0.02, startPosition: 0, velocityX: 0, velocityY: 0, direction: .later
+        ) == .settle(position: 1.0 / 7.0), "Pausing before release must preserve forward intent")
+        assert(CircularWeekCarouselPolicy.release(
+            position: 0.10, startPosition: 0, velocityX: 0, velocityY: 0, direction: .earlier
+        ) == .settle(position: 0), "Reversing near release must use the last direction")
+        assert(CircularWeekCarouselPolicy.release(
+            position: -0.02, startPosition: 0, velocityX: -0.1, velocityY: 0, direction: .earlier
         ) == .settle(position: -1.0 / 7.0))
+        assert(CircularWeekCarouselPolicy.release(
+            position: -0.02, startPosition: -1.0 / 7.0, velocityX: 0.1, velocityY: 0, direction: .later
+        ) == .settle(position: 0), "Forward motion across the previous week must snap toward the current week")
+        assert(CircularWeekCarouselPolicy.release(
+            position: 1.0 / 7.0, startPosition: 0, velocityX: 0.1, velocityY: 0, direction: .later
+        ) == .settle(position: 1.0 / 7.0), "Already aligned positions must not skip another day")
+        assert(CircularWeekCarouselPolicy.release(
+            position: 0, startPosition: 0, velocityX: 0, velocityY: 0
+        ) == .settle(position: 0), "No movement must leave the selected day unchanged")
 
         for index in -100...100 {
             let window = CircularWeekCarouselPolicy.window(

@@ -308,7 +308,8 @@ final class CircularWeekTimelineContainerView: UIView,
             position: logicalPosition,
             startPosition: gestureStartPosition,
             velocityX: velocityX,
-            velocityY: velocityY
+            velocityY: velocityY,
+            direction: lastIntentDirection
         )
         bodyScrollView.isScrollEnabled = true
 

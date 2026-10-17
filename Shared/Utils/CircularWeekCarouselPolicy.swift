@@ -69,12 +69,26 @@ enum CircularWeekCarouselPolicy {
         position: CGFloat,
         startPosition: CGFloat,
         velocityX: CGFloat,
-        velocityY: CGFloat
+        velocityY: CGFloat,
+        direction: HorizontalWeekDirection? = nil
     ) -> CircularWeekSnapDecision {
         guard abs(velocityX) >= snapVelocity,
               abs(velocityX) >= abs(velocityY) * horizontalDominance
         else {
-            return .settle(position: nearestDayPosition(to: position))
+            // The final velocity can be zero after a pause. Prefer the last
+            // deliberate movement retained by the gesture host.
+            let displacement = position - startPosition
+            let resolvedDirection = direction ?? (abs(displacement) > 0.00000001
+                ? (displacement > 0 ? .later : .earlier)
+                : nil)
+            let dayPosition = position * daysPerWeek
+            let nearest = dayPosition.rounded()
+            guard abs(dayPosition - nearest) > 0.00000001,
+                  let resolvedDirection else {
+                return .settle(position: nearest / daysPerWeek)
+            }
+            let target = resolvedDirection == .later ? ceil(dayPosition) : floor(dayPosition)
+            return .settle(position: target / daysPerWeek)
         }
 
         let target = velocityX > 0

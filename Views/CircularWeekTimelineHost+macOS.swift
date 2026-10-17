@@ -382,7 +382,8 @@ final class CircularWeekTimelineContainerView: NSView {
             position: logicalPosition,
             startPosition: gestureStartPosition,
             velocityX: recent.x,
-            velocityY: recent.y
+            velocityY: recent.y,
+            direction: lastIntentDirection
         )
 
         switch decision {
