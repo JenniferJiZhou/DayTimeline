@@ -60,6 +60,7 @@
 		WTB000000000000000000001 /* WeekTimelinePageBands.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTB000000000000000000002 /* WeekTimelinePageBands.swift */; };
 		MTX000000000000000000001 /* MatrixDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000011 /* MatrixDomain.swift */; };
 		MTX000000000000000000002 /* MatrixPeriodPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000012 /* MatrixPeriodPolicy.swift */; };
+		HAB000000000000000000001 /* HabitDatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = HAB000000000000000000011 /* HabitDatePolicy.swift */; };
 		MTX000000000000000000003 /* MatrixPlacementPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000013 /* MatrixPlacementPolicy.swift */; };
 		MTX000000000000000000004 /* MatrixRolloverPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000014 /* MatrixRolloverPolicy.swift */; };
 		MTX000000000000000000005 /* MatrixPresentationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000015 /* MatrixPresentationPolicy.swift */; };
@@ -277,6 +278,7 @@
 		WTB000000000000000000002 /* WeekTimelinePageBands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekTimelinePageBands.swift; sourceTree = "<group>"; };
 		MTX000000000000000000011 /* MatrixDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixDomain.swift; sourceTree = "<group>"; };
 		MTX000000000000000000012 /* MatrixPeriodPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPeriodPolicy.swift; sourceTree = "<group>"; };
+		HAB000000000000000000011 /* HabitDatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDatePolicy.swift; sourceTree = "<group>"; };
 		MTX000000000000000000013 /* MatrixPlacementPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPlacementPolicy.swift; sourceTree = "<group>"; };
 		MTX000000000000000000014 /* MatrixRolloverPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixRolloverPolicy.swift; sourceTree = "<group>"; };
 		MTX000000000000000000015 /* MatrixPresentationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPresentationPolicy.swift; sourceTree = "<group>"; };
@@ -501,6 +503,7 @@
 			children = (
 				MTX00000000000000000001D /* MatrixGridPinnedHeaderOffset.swift */,
 				MTX000000000000000000012 /* MatrixPeriodPolicy.swift */,
+				HAB000000000000000000011 /* HabitDatePolicy.swift */,
 				MTX000000000000000000013 /* MatrixPlacementPolicy.swift */,
 				MTX000000000000000000014 /* MatrixRolloverPolicy.swift */,
 				MTX000000000000000000015 /* MatrixPresentationPolicy.swift */,
@@ -867,6 +870,7 @@
 			files = (
 				MTX000000000000000000001 /* MatrixDomain.swift in Sources */,
 				MTX000000000000000000002 /* MatrixPeriodPolicy.swift in Sources */,
+				HAB000000000000000000001 /* HabitDatePolicy.swift in Sources */,
 				MTX000000000000000000003 /* MatrixPlacementPolicy.swift in Sources */,
 				MTX000000000000000000004 /* MatrixRolloverPolicy.swift in Sources */,
 				MTX000000000000000000005 /* MatrixPresentationPolicy.swift in Sources */,
