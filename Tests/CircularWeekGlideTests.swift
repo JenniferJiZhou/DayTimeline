@@ -18,7 +18,7 @@ enum CircularWeekGlideTests {
         precondition(abs(early - 3.0 / 120.0) < 0.004, "the first frame moves at about the finger's speed")
         var previous = flick.position(at: 0)
         var landedAt: Double?
-        for frame in 1...120 {
+        for frame in 1...180 {
             let t = Double(frame) / 120
             let x = flick.position(at: t)
             precondition(x >= previous - 0.000001, "it never moves backward")
@@ -26,9 +26,9 @@ enum CircularWeekGlideTests {
             previous = x
             if landedAt == nil, flick.isFinished(at: t, viewportWidth: width) { landedAt = t }
         }
-        precondition((0.6...1.0).contains(landedAt ?? 9), "a week glide settles in about 0.6-0.9 s, got \(String(describing: landedAt))")
-        let mostOfTheWay = flick.position(at: 0.35)
-        precondition(mostOfTheWay > 0.4 + 0.6 * 0.85, "most of the motion happens in the first third of a second")
+        precondition((0.8...1.3).contains(landedAt ?? 9), "a week glide settles in about 0.8-1.1 s, got \(String(describing: landedAt))")
+        let mostOfTheWay = flick.position(at: 0.45)
+        precondition(mostOfTheWay > 0.4 + 0.6 * 0.9, "most of the motion happens in the first half second")
 
         // A very fast flick keeps its speed and stiffens its own glide, so
         // it still cannot overshoot.

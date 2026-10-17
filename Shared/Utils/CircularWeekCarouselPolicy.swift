@@ -170,10 +170,10 @@ struct CircularWeekSettleArbiter {
 /// smoothly into the target (a critically damped spring), so the page glides
 /// instead of snapping in a fixed time. Positions are in weeks.
 struct CircularWeekGlide: Equatable {
-    /// How quickly an ordinary glide closes in: most of the way in about a
-    /// third of a second, fully settled in about 0.6-0.9 s.
-    static let baseStiffness: CGFloat = 10
-    static let maximumDuration: CFTimeInterval = 1.2
+    /// How quickly an ordinary glide closes in: most of the way in about
+    /// 0.4 s, fully settled in about 0.7-1.1 s.
+    static let baseStiffness: CGFloat = 8
+    static let maximumDuration: CFTimeInterval = 1.5
 
     let start: CGFloat
     let target: CGFloat
