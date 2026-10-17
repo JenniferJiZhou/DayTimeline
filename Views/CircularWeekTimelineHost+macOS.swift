@@ -134,6 +134,7 @@ final class CircularWeekTimelineContainerView: NSView {
     private var appliedContentVersion: Int?
     private var appliedVerticalRequestID: UUID?
     private var isTrackingHorizontally = false
+    private var settleArbiter = CircularWeekSettleArbiter()
     private var verticalObserver: NSObjectProtocol?
     private var finishWorkItem: DispatchWorkItem?
     private struct VelocitySample {
@@ -416,7 +417,8 @@ final class CircularWeekTimelineContainerView: NSView {
     }
 
     func setExternalPosition(_ position: CGFloat) {
-        guard !isTrackingHorizontally,
+        // A snap in flight owns the position until it reports where it landed.
+        guard !isTrackingHorizontally, !settleArbiter.isSettling,
               abs(logicalPosition - position) > 0.0001 else { return }
         logicalPosition = position
         lastReportedAnchor = Int(floor(position))
@@ -486,6 +488,9 @@ final class CircularWeekTimelineContainerView: NSView {
                 }
                 return
             }
+            // This swipe takes over from a snap still in flight, so that
+            // snap's completion must not reset it or report its target.
+            settleArbiter.interrupt()
             isTrackingHorizontally = true
             gestureStartPosition = logicalPosition
             velocitySamples.removeAll(keepingCapacity: true)
@@ -555,8 +560,9 @@ final class CircularWeekTimelineContainerView: NSView {
 
     private func settleHorizontalPosition(_ targetPosition: CGFloat) {
         logicalPosition = targetPosition
+        let token = settleArbiter.begin()
         applyHorizontalFrames(animated: true) { [weak self] in
-            guard let self else { return }
+            guard let self, self.settleArbiter.finish(token) else { return }
             self.resetHorizontalTracking()
             self.lastReportedAnchor = Int(floor(targetPosition))
             self.callbacks.onPositionChanged(targetPosition)

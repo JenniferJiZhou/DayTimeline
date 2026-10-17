@@ -67,6 +67,7 @@ final class CircularWeekTimelineContainerView: UIView,
     private var appliedContentVersion: Int?
     private var appliedVerticalRequestID: UUID?
     private var isTrackingHorizontally = false
+    private var settleArbiter = CircularWeekSettleArbiter()
     private lazy var horizontalPan = UIPanGestureRecognizer(
         target: self,
         action: #selector(handleHorizontalPan(_:))
@@ -219,7 +220,8 @@ final class CircularWeekTimelineContainerView: UIView,
     }
 
     func setExternalPosition(_ position: CGFloat) {
-        guard !isTrackingHorizontally,
+        // A snap in flight owns the position until it reports where it landed.
+        guard !isTrackingHorizontally, !settleArbiter.isSettling,
               abs(logicalPosition - position) > 0.0001 else { return }
         logicalPosition = position
         lastReportedAnchor = Int(floor(position))
@@ -268,6 +270,9 @@ final class CircularWeekTimelineContainerView: UIView,
         guard bounds.width > 0 else { return }
         switch recognizer.state {
         case .began:
+            // This swipe takes over from a snap still in flight, so that
+            // snap's completion must not reset it or report its target.
+            settleArbiter.interrupt()
             isTrackingHorizontally = true
             gestureStartPosition = logicalPosition
             lastIntentDirection = nil
@@ -340,6 +345,7 @@ final class CircularWeekTimelineContainerView: UIView,
         duration: TimeInterval
     ) {
         logicalPosition = targetPosition
+        let token = settleArbiter.begin()
         UIView.animate(
             withDuration: duration,
             delay: 0,
@@ -347,6 +353,7 @@ final class CircularWeekTimelineContainerView: UIView,
         ) {
             self.applyHorizontalFrames()
         } completion: { _ in
+            guard self.settleArbiter.finish(token) else { return }
             self.isTrackingHorizontally = false
             self.lastReportedAnchor = Int(floor(targetPosition))
             self.callbacks.onPositionChanged(targetPosition)

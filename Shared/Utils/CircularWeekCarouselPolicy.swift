@@ -120,3 +120,34 @@ enum CircularWeekSlotAssignment {
         return assigned.compactMap { $0 } + free
     }
 }
+
+/// Keeps a snap animation's completion from acting after a newer swipe took
+/// over. Without it, a swipe started during the 0.2-second snap was reset by
+/// the old completion (and, on the Mac, had to travel the intent distance
+/// again), which reads as a stutter when flicking through weeks quickly.
+struct CircularWeekSettleArbiter {
+    private var generation = 0
+    private var settlingGeneration: Int?
+
+    var isSettling: Bool { settlingGeneration != nil }
+
+    /// Starts a snap; pass the token to `finish(_:)` from its completion.
+    mutating func begin() -> Int {
+        generation &+= 1
+        settlingGeneration = generation
+        return generation
+    }
+
+    /// Returns whether the completion for `token` should still run.
+    mutating func finish(_ token: Int) -> Bool {
+        guard settlingGeneration == token else { return false }
+        settlingGeneration = nil
+        return true
+    }
+
+    /// A new horizontal swipe took over; the in-flight snap's completion is
+    /// ignored from now on.
+    mutating func interrupt() {
+        settlingGeneration = nil
+    }
+}
