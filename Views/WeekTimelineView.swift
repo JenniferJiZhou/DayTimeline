@@ -137,6 +137,7 @@ struct WeekTimelineView: View {
     @State private var circularBaseWeekStart: Date?
     @State private var circularLogicalPosition: CGFloat = 0
     @State private var circularSettledAnchor = 0
+    @State private var circularWindowCenter = 0
     @State private var circularWorkingSet = CircularWeekWorkingSet<WeekTimelineBufferWeek>()
     @State private var circularPageRevisions: [Int: Int] = [:]
     @State private var circularPendingLoads: Set<Int> = []
@@ -410,7 +411,7 @@ struct WeekTimelineView: View {
                 callbacks: CircularWeekTimelineCallbacks(
                     onHorizontalIntent: handleHorizontalIntent,
                     onPositionChanged: handleCircularPositionChanged,
-                    onSettled: handleCircularPositionChanged,
+                    onSettled: handleCircularSettled,
                     onVerticalOffsetChanged: { offset in
                         #if !os(macOS)
                         virtualViewportState.gutterState.schedule(offset)
@@ -444,9 +445,9 @@ struct WeekTimelineView: View {
     }
 
     private var circularTimelinePages: [CircularWeekPageBands] {
-        let liveIndices = CircularWeekCarouselPolicy.window(
-            for: circularLogicalPosition
-        ).liveIndices
+        let liveIndices = CircularWeekCarouselPolicy.liveIndices(
+            center: circularWindowCenter
+        )
         let pages = liveIndices.map { logicalIndex in
             let week = circularWorkingSet.value(for: logicalIndex)
                 ?? emptyLogicalWeek(logicalIndex)
@@ -584,6 +585,7 @@ struct WeekTimelineView: View {
         circularBaseWeekStart = start
         circularLogicalPosition = 0
         circularSettledAnchor = 0
+        circularWindowCenter = 0
         guard let week = makeWeeks(weekStarts: [start]).first else { return }
         circularWorkingSet.replaceCenter(week, at: 0)
         circularPageRevisions[0, default: 0] &+= 1
@@ -594,39 +596,77 @@ struct WeekTimelineView: View {
             animated: false
         )
         circularContentVersion &+= 1
+        // Ready both neighbours once the first week is on screen.
+        DispatchQueue.main.async { loadCircularWindow() }
     }
 
     private func handleHorizontalIntent(_ direction: HorizontalWeekDirection) {
-        let anchor = Int(floor(circularLogicalPosition))
         guard let requested = circularWorkingSet.request(
             direction: direction,
-            around: anchor
+            around: circularWindowCenter
         ) else { return }
         scheduleLogicalWeekLoad(requested)
     }
 
     private func handleCircularPositionChanged(_ position: CGFloat) {
-        let oldWindowAnchor = Int(floor(circularLogicalPosition))
-        let newWindowAnchor = Int(floor(position))
-        let semanticAnchor = Int(position.rounded())
         circularLogicalPosition = position
-
-        let live = Set(CircularWeekCarouselPolicy.window(for: position).liveIndices)
-        virtualViewportState.setVisibleLogicalIndices(live)
+        let semanticAnchor = Int(position.rounded())
         if semanticAnchor != circularSettledAnchor {
             circularSettledAnchor = semanticAnchor
             if let start = logicalWeekStart(for: semanticAnchor) {
                 anchorDate = start
             }
         }
+        // An ordinary swipe keeps its three pages; only a glide that runs
+        // past them moves the window mid-motion.
+        moveCircularWindow(to: CircularWeekCarouselPolicy.windowCenter(
+            current: circularWindowCenter, position: position, settled: false
+        ))
+    }
 
-        guard newWindowAnchor != oldWindowAnchor else { return }
-        if circularWorkingSet.value(for: newWindowAnchor) == nil {
-            scheduleLogicalWeekLoad(newWindowAnchor)
+    private func handleCircularSettled(_ position: CGFloat) {
+        handleCircularPositionChanged(position)
+        let center = CircularWeekCarouselPolicy.windowCenter(
+            current: circularWindowCenter, position: position, settled: true
+        )
+        guard center != circularWindowCenter else { return }
+        // Let the landing frame show first, then ready the new spare page.
+        DispatchQueue.main.async {
+            guard Int(circularLogicalPosition.rounded()) == center else { return }
+            moveCircularWindow(to: center)
         }
-        let leadingIndex = newWindowAnchor
-            + (newWindowAnchor > oldWindowAnchor ? 1 : -1)
-        scheduleLogicalWeekLoad(leadingIndex)
+    }
+
+    /// Centres the three live pages on `center`, reading every missing week
+    /// in one go before the pages change, so a new page is drawn once with
+    /// its content instead of first blank and then again.
+    private func moveCircularWindow(to center: Int) {
+        guard center != circularWindowCenter else { return }
+        circularWindowCenter = center
+        loadCircularWindow()
+        virtualViewportState.setVisibleLogicalIndices(
+            Set(CircularWeekCarouselPolicy.liveIndices(center: center))
+        )
+    }
+
+    /// Reads the live weeks that are not loaded yet and drops the rest.
+    private func loadCircularWindow() {
+        let center = circularWindowCenter
+        let missing = CircularWeekCarouselPolicy.liveIndices(center: center)
+            .filter { circularWorkingSet.value(for: $0) == nil }
+        let starts = missing.compactMap(logicalWeekStart(for:))
+        guard !missing.isEmpty, starts.count == missing.count else { return }
+        let weeks = makeWeeks(weekStarts: starts)
+        guard weeks.count == missing.count else { return }
+        for (index, week) in zip(missing, weeks) {
+            circularWorkingSet.insert(week, for: index, around: center)
+            circularPageRevisions[index, default: 0] &+= 1
+            updateCircularMetrics(for: week, logicalIndex: index)
+        }
+        circularPageRevisions = circularPageRevisions.filter {
+            circularWorkingSet.values[$0.key] != nil
+        }
+        circularContentVersion &+= 1
     }
 
     private func scheduleLogicalWeekLoad(_ logicalIndex: Int) {
@@ -634,14 +674,15 @@ struct WeekTimelineView: View {
               !circularPendingLoads.contains(logicalIndex) else { return }
         circularPendingLoads.insert(logicalIndex)
         DispatchQueue.main.async {
-            let currentAnchor = Int(floor(circularLogicalPosition))
-            loadLogicalWeek(logicalIndex, around: currentAnchor)
+            loadLogicalWeek(logicalIndex, around: circularWindowCenter)
             circularPendingLoads.remove(logicalIndex)
         }
     }
 
     private func loadLogicalWeek(_ logicalIndex: Int, around anchor: Int) {
-        guard circularWorkingSet.value(for: logicalIndex) == nil,
+        // A week outside the live window would be dropped right away.
+        guard abs(logicalIndex - anchor) <= 1,
+              circularWorkingSet.value(for: logicalIndex) == nil,
               let start = logicalWeekStart(for: logicalIndex),
               let week = makeWeeks(weekStarts: [start]).first else { return }
         circularWorkingSet.insert(week, for: logicalIndex, around: anchor)
@@ -661,7 +702,7 @@ struct WeekTimelineView: View {
         let weeks = makeWeeks(weekStarts: starts)
         guard weeks.count == indices.count else { return }
 
-        let anchor = Int(floor(circularLogicalPosition))
+        let anchor = circularWindowCenter
         let refreshed = Dictionary(uniqueKeysWithValues: zip(indices, weeks))
         var replacement = CircularWeekWorkingSet<WeekTimelineBufferWeek>()
         if let center = refreshed[anchor] {
@@ -703,6 +744,7 @@ struct WeekTimelineView: View {
         ]
         circularLogicalPosition = CGFloat(logicalIndex)
         circularSettledAnchor = logicalIndex
+        circularWindowCenter = logicalIndex
         updateCircularMetrics(for: week, logicalIndex: logicalIndex)
         virtualViewportState.setVisibleLogicalIndices(
             Set([logicalIndex - 1, logicalIndex, logicalIndex + 1])
@@ -714,6 +756,7 @@ struct WeekTimelineView: View {
             )
         }
         circularContentVersion &+= 1
+        DispatchQueue.main.async { loadCircularWindow() }
     }
 
     private func updateCircularMetrics(

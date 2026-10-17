@@ -236,3 +236,23 @@ extension CircularWeekCarouselPolicy {
         }
     }
 }
+
+extension CircularWeekCarouselPolicy {
+    /// The week the three live pages are centred on. At rest it is the week
+    /// the page settled on, so both neighbours are ready before the next
+    /// swipe in either direction. While moving it changes only when the two
+    /// weeks on screen would leave the window, so an ordinary swipe never
+    /// swaps pages mid-gesture. (Following floor(position) instead swapped
+    /// pages as soon as a swipe toward an earlier week began.)
+    static func windowCenter(current: Int, position: CGFloat, settled: Bool) -> Int {
+        if settled { return Int(position.rounded()) }
+        let leading = Int(floor(position))
+        if leading >= current - 1, leading <= current { return current }
+        // Keep the spare page on the side the page is moving toward.
+        return leading < current - 1 ? leading : leading + 1
+    }
+
+    static func liveIndices(center: Int) -> [Int] {
+        [center - 1, center, center + 1]
+    }
+}
