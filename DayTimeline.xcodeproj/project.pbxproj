@@ -74,6 +74,8 @@
 		MTX000000000000000000009 /* MatrixSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000019 /* MatrixSetupView.swift */; };
 		MTX00000000000000000000A /* MatrixGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001A /* MatrixGridView.swift */; };
 		MTX00000000000000000000B /* MatrixItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001B /* MatrixItemDetailView.swift */; };
+		HAB000000000000000000006 /* HabitEntryEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = HAB000000000000000000016 /* HabitEntryEditor.swift */; };
+		HAB000000000000000000005 /* HabitDotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HAB000000000000000000015 /* HabitDotView.swift */; };
 		MTX00000000000000000000C /* MatrixNeedsPlacementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001C /* MatrixNeedsPlacementView.swift */; };
 		MTX00000000000000000000D /* MatrixGridPinnedHeaderOffset.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX00000000000000000001D /* MatrixGridPinnedHeaderOffset.swift */; };
 		A10000000000000000000008 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* RootView.swift */; };
@@ -295,6 +297,8 @@
 		MTX000000000000000000019 /* MatrixSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixSetupView.swift; sourceTree = "<group>"; };
 		MTX00000000000000000001A /* MatrixGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixGridView.swift; sourceTree = "<group>"; };
 		MTX00000000000000000001B /* MatrixItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixItemDetailView.swift; sourceTree = "<group>"; };
+		HAB000000000000000000016 /* HabitEntryEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitEntryEditor.swift; sourceTree = "<group>"; };
+		HAB000000000000000000015 /* HabitDotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDotView.swift; sourceTree = "<group>"; };
 		MTX00000000000000000001C /* MatrixNeedsPlacementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixNeedsPlacementView.swift; sourceTree = "<group>"; };
 		MTX00000000000000000001D /* MatrixGridPinnedHeaderOffset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixGridPinnedHeaderOffset.swift; sourceTree = "<group>"; };
 		B10000000000000000000008 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -579,6 +583,8 @@
 				MTX000000000000000000019 /* MatrixSetupView.swift */,
 				MTX00000000000000000001A /* MatrixGridView.swift */,
 				MTX00000000000000000001B /* MatrixItemDetailView.swift */,
+				HAB000000000000000000016 /* HabitEntryEditor.swift */,
+				HAB000000000000000000015 /* HabitDotView.swift */,
 				MTX00000000000000000001C /* MatrixNeedsPlacementView.swift */,
 				B10000000000000000000041 /* DueBoardView.swift */,
 				B10000000000000000000042 /* DueBoardRowView.swift */,
@@ -893,6 +899,8 @@
 				MTX000000000000000000009 /* MatrixSetupView.swift in Sources */,
 				MTX00000000000000000000A /* MatrixGridView.swift in Sources */,
 				MTX00000000000000000000B /* MatrixItemDetailView.swift in Sources */,
+				HAB000000000000000000006 /* HabitEntryEditor.swift in Sources */,
+				HAB000000000000000000005 /* HabitDotView.swift in Sources */,
 				MTX00000000000000000000C /* MatrixNeedsPlacementView.swift in Sources */,
 				MTX00000000000000000000D /* MatrixGridPinnedHeaderOffset.swift in Sources */,
 				ACA000000000000000000001 /* AppCaptureModels.swift in Sources */,
