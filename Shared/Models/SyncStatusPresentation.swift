@@ -40,6 +40,7 @@ struct SyncStatusState: Equatable, Sendable {
     var lastSuccessfulExport: Date?
     var problem: SyncProblem?
     var problemSince: Date?
+    var isLowPowerModeEnabled = false
 }
 
 enum SyncStatusPresentation {
@@ -108,6 +109,11 @@ enum SyncStatusPresentation {
         }
 
         let latest = [state.lastSuccessfulImport, state.lastSuccessfulExport].compactMap { $0 }.max()
+        if state.isLowPowerModeEnabled {
+            return Summary(tone: .warning, title: "iCloud sync may be delayed",
+                           detail: "Low Power Mode can postpone updates between devices. Turn it off for faster sync.",
+                           date: latest, dateLabel: latest == nil ? nil : "Last synced")
+        }
         guard let latest else {
             return Summary(tone: .waiting, title: "Waiting for first sync",
                            detail: "Changes upload automatically when iCloud is ready.")

@@ -32,6 +32,27 @@ enum SyncStatusPresentationTests {
         let ok = SyncStatusPresentation.summary(for: healthy)
         expect(ok.tone == .ok && ok.date == t0.addingTimeInterval(60), "healthy sync shows the latest success")
 
+        var lowPower = healthy
+        lowPower.isLowPowerModeEnabled = true
+        let delayed = SyncStatusPresentation.summary(for: lowPower)
+        expect(delayed.tone == .warning && delayed.detail.contains("Low Power Mode"),
+               "low power mode warns that new changes may be delayed despite an earlier sync success")
+        expect(delayed.date == t0.addingTimeInterval(60), "the low power warning retains the last successful sync time")
+        lowPower.isLowPowerModeEnabled = false
+        expect(SyncStatusPresentation.summary(for: lowPower).tone == .ok,
+               "leaving low power mode clears the power warning")
+        lowPower.isLowPowerModeEnabled = true
+        lowPower.problem = .storageFull
+        expect(SyncStatusPresentation.summary(for: lowPower).title == "iCloud storage is full",
+               "an actual sync failure takes precedence over possible power delays")
+        lowPower.problem = nil
+        lowPower.account = .noAccount
+        expect(SyncStatusPresentation.summary(for: lowPower).title == "Not signed in to iCloud",
+               "account errors take precedence over power delays")
+        lowPower.isCloudSyncEnabled = false
+        expect(SyncStatusPresentation.summary(for: lowPower).title == "Sync off",
+               "a disabled sync build does not suggest changing power settings")
+
         healthy.problem = .storageFull
         healthy.problemSince = t0.addingTimeInterval(120)
         let full = SyncStatusPresentation.summary(for: healthy)

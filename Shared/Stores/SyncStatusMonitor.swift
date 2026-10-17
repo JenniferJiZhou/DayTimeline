@@ -32,11 +32,21 @@ final class SyncStatusMonitor {
         state = SyncStatusState(
             isCloudSyncEnabled: isCloudSyncEnabled,
             lastSuccessfulImport: defaults.object(forKey: Self.lastImportKey) as? Date,
-            lastSuccessfulExport: defaults.object(forKey: Self.lastExportKey) as? Date
+            lastSuccessfulExport: defaults.object(forKey: Self.lastExportKey) as? Date,
+            isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled
         )
         guard isCloudSyncEnabled else { return }
 
         let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: .NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.state.isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+        })
         observers.append(center.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,
