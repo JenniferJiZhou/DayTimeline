@@ -5,6 +5,8 @@ struct ScheduledEventOccurrence: Identifiable, Hashable {
     var occurrenceStartTime: Date
     var occurrenceEndTime: Date
 
+    var isArchived: Bool { event.isArchived(startingAt: occurrenceStartTime) }
+
     var id: String {
         let timestamp = occurrenceStartTime.timeIntervalSinceReferenceDate
         return "scheduled-\(event.id.uuidString)-\(timestamp)"

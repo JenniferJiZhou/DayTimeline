@@ -454,7 +454,9 @@ struct EditScheduledEventView: View {
             linkedTaskTitleSnapshot: linkedItemSelection?.title,
             linkedTaskCategoryNameSnapshot: linkedItemSelection?.categoryName,
             linkedTaskDateSnapshot: linkedItemSelection?.date,
-            linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate
+            linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate,
+            archivedAt: createsDuplicate ? nil : store.scheduledEvent(id: eventID)?.archivedAt,
+            archivedOccurrenceStartTimes: createsDuplicate ? nil : store.scheduledEvent(id: eventID)?.archivedOccurrenceStartTimes
         )
 
         return event

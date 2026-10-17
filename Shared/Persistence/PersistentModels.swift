@@ -57,6 +57,8 @@ final class PersistedLifeCategory {
 
 @Model
 final class PersistedScheduledEvent {
+    var archivedAt: Date?
+    var archivedOccurrenceStartTimeValues: [Double] = []
     var id: UUID = UUID()
     var title: String = ""
     var categoryId: UUID = UUID()
@@ -100,9 +102,13 @@ final class PersistedScheduledEvent {
         linkedTaskTitleSnapshot: String? = nil,
         linkedTaskCategoryNameSnapshot: String? = nil,
         linkedTaskDateSnapshot: Date? = nil,
-        linkedDeadlineOccurrenceDueDate: Date? = nil
+        linkedDeadlineOccurrenceDueDate: Date? = nil,
+        archivedAt: Date? = nil,
+        archivedOccurrenceStartTimeValues: [Double] = []
     ) {
         self.id = id
+        self.archivedAt = archivedAt
+        self.archivedOccurrenceStartTimeValues = archivedOccurrenceStartTimeValues
         self.title = title
         self.categoryId = categoryId
         self.startTime = startTime

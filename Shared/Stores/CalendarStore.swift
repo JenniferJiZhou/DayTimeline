@@ -477,7 +477,7 @@ final class CalendarStore {
             let index = loggedOccurrenceIndex(for: interval)
             return scheduledEventOccurrences(in: interval, calendar: calendar)
                 .filter { occurrence in
-                    !index.contains(
+                    !occurrence.isArchived && !index.contains(
                         eventID: occurrence.event.id,
                         occurrenceStart: occurrence.occurrenceStartTime
                     )
@@ -600,8 +600,13 @@ final class CalendarStore {
     }
 
     func addScheduledEvent(_ event: ScheduledEvent) {
-        modelContext.insert(
-            PersistedScheduledEvent(
+        insertScheduledEvent(event)
+        saveAndReload()
+    }
+
+    @discardableResult
+    private func insertScheduledEvent(_ event: ScheduledEvent) -> PersistedScheduledEvent {
+        let stored = PersistedScheduledEvent(
                 id: event.id,
                 title: event.title,
                 categoryId: event.category.id,
@@ -622,10 +627,12 @@ final class CalendarStore {
                 linkedTaskTitleSnapshot: event.linkedTaskTitleSnapshot,
                 linkedTaskCategoryNameSnapshot: event.linkedTaskCategoryNameSnapshot,
                 linkedTaskDateSnapshot: event.linkedTaskDateSnapshot,
-                linkedDeadlineOccurrenceDueDate: event.linkedDeadlineOccurrenceDueDate
+                linkedDeadlineOccurrenceDueDate: event.linkedDeadlineOccurrenceDueDate,
+                archivedAt: event.archivedAt,
+                archivedOccurrenceStartTimeValues: (event.archivedOccurrenceStartTimes ?? []).map(\.timeIntervalSinceReferenceDate)
             )
-        )
-        saveAndReload()
+        modelContext.insert(stored)
+        return stored
     }
 
     @discardableResult
@@ -915,6 +922,8 @@ final class CalendarStore {
         }
 
         storedEvent.title = event.title
+        storedEvent.archivedAt = event.archivedAt
+        storedEvent.archivedOccurrenceStartTimeValues = (event.archivedOccurrenceStartTimes ?? []).map(\.timeIntervalSinceReferenceDate)
         storedEvent.categoryId = event.category.id
         storedEvent.startTime = event.startTime
         storedEvent.endTime = event.endTime
@@ -935,6 +944,31 @@ final class CalendarStore {
         storedEvent.linkedTaskDateSnapshot = event.linkedTaskDateSnapshot
         storedEvent.linkedDeadlineOccurrenceDueDate = event.linkedDeadlineOccurrenceDueDate
         saveAndReload()
+    }
+
+    /// Archives one occurrence without excluding it from recurrence expansion or Compare.
+    @discardableResult
+    func setScheduledEventArchived(id: UUID, occurrenceStartTime: Date, archived: Bool) -> Bool {
+        guard let event = scheduledEvent(id: id),
+              let stored = persistedScheduledEvent(id: id) else { return false }
+        let oldDate = stored.archivedAt
+        let oldOccurrences = stored.archivedOccurrenceStartTimeValues
+        if event.repeatRule.isRepeating {
+            let value = occurrenceStartTime.timeIntervalSinceReferenceDate
+            stored.archivedOccurrenceStartTimeValues.removeAll { abs($0 - value) < 1 }
+            if archived { stored.archivedOccurrenceStartTimeValues.append(value) }
+        } else {
+            stored.archivedAt = archived ? (oldDate ?? .now) : nil
+        }
+        do {
+            try modelContext.save()
+            reload()
+            return true
+        } catch {
+            stored.archivedAt = oldDate
+            stored.archivedOccurrenceStartTimeValues = oldOccurrences
+            return false
+        }
     }
 
     func deleteScheduledEventOccurrence(id: UUID, occurrenceStartTime: Date) {
@@ -982,6 +1016,8 @@ final class CalendarStore {
         detachedEvent.repeatRule = .none
         detachedEvent.repeatEndDate = nil
         detachedEvent.excludedOccurrenceStartTimes = []
+        detachedEvent.archivedAt = event.isArchived(startingAt: occurrenceStartTime) ? .now : nil
+        detachedEvent.archivedOccurrenceStartTimes = nil
 
         updateScheduledEvent(updatedOriginalEvent)
         addScheduledEvent(detachedEvent)
@@ -1004,6 +1040,10 @@ final class CalendarStore {
         newSeries.id = UUID()
         newSeries.repeatEndDate = nil
         newSeries.excludedOccurrenceStartTimes = []
+        let shift = editedEvent.startTime.timeIntervalSince(occurrenceStartTime)
+        newSeries.archivedOccurrenceStartTimes = (event.archivedOccurrenceStartTimes ?? [])
+            .filter { $0 >= occurrenceStartTime }
+            .map { $0.addingTimeInterval(shift) }
 
         updateScheduledEvent(updatedOriginalEvent)
         addScheduledEvent(newSeries)
@@ -1425,7 +1465,9 @@ final class CalendarStore {
                 linkedTaskTitleSnapshot: event.linkedTaskTitleSnapshot,
                 linkedTaskCategoryNameSnapshot: event.linkedTaskCategoryNameSnapshot,
                 linkedTaskDateSnapshot: event.linkedTaskDateSnapshot,
-                linkedDeadlineOccurrenceDueDate: event.linkedDeadlineOccurrenceDueDate
+                linkedDeadlineOccurrenceDueDate: event.linkedDeadlineOccurrenceDueDate,
+                archivedAt: event.archivedAt,
+                archivedOccurrenceStartTimes: event.archivedOccurrenceStartTimeValues.map { Date(timeIntervalSinceReferenceDate: $0) }
             )
         }
 

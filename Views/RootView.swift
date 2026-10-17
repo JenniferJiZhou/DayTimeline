@@ -514,6 +514,8 @@ struct RootView: View {
                 event.repeatRule.rawValue,
                 event.repeatEndDate.map { String($0.timeIntervalSinceReferenceDate) } ?? "",
                 excluded,
+                event.archivedAt.map { String($0.timeIntervalSinceReferenceDate) } ?? "",
+                (event.archivedOccurrenceStartTimes ?? []).map { String($0.timeIntervalSinceReferenceDate) }.joined(separator: ","),
             ].joined(separator: "|")
         }
         .joined(separator: ";")

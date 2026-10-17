@@ -125,6 +125,15 @@ struct ScheduledEvent: Identifiable, Codable, Hashable {
     var linkedTaskCategoryNameSnapshot: String? = nil
     var linkedTaskDateSnapshot: Date? = nil
     var linkedDeadlineOccurrenceDueDate: Date? = nil
+    var archivedAt: Date? = nil
+    var archivedOccurrenceStartTimes: [Date]? = nil
+
+    func isArchived(startingAt start: Date) -> Bool {
+        if !repeatRule.isRepeating { return archivedAt != nil }
+        return (archivedOccurrenceStartTimes ?? []).contains {
+            abs($0.timeIntervalSince(start)) < 1
+        }
+    }
 }
 
 extension ScheduledEvent {

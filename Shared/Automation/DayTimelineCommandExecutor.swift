@@ -930,7 +930,9 @@ final class DayTimelineCommandExecutor {
             customRepeatInterval: value.customRepeatInterval,
             customRepeatUnitRawValue: value.customRepeatUnitRawValue ?? CustomRepeatUnit.week.rawValue,
             customRepeatWeekdayValues: value.customRepeatWeekdayValues,
-            customRepeatMonthDayValues: value.customRepeatMonthDayValues
+            customRepeatMonthDayValues: value.customRepeatMonthDayValues,
+            archivedAt: value.archivedAt,
+            archivedOccurrenceStartTimes: value.archivedOccurrenceStartTimeValues.map { Date(timeIntervalSinceReferenceDate: $0) }
         )
     }
 
@@ -942,7 +944,7 @@ final class DayTimelineCommandExecutor {
             start: formatted(occurrence.occurrenceStartTime),
             end: formatted(occurrence.occurrenceEndTime),
             due: nil,
-            state: "occurrence",
+            state: occurrence.isArchived ? "archived" : "occurrence",
             isAllDay: occurrence.event.isAllDay,
             categoryID: occurrence.event.category.id.uuidString,
             categoryName: occurrence.event.category.name,
@@ -962,7 +964,7 @@ final class DayTimelineCommandExecutor {
             start: formatted(value.startTime),
             end: formatted(value.endTime),
             due: nil,
-            state: nil,
+            state: value.archivedAt == nil ? nil : "archived",
             isAllDay: value.isAllDay,
             categoryID: value.categoryId.uuidString,
             categoryName: category.map { lifeDisplayName($0, in: categories) },
