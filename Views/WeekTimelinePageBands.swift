@@ -8,6 +8,7 @@ enum WeekTimelinePageBands {
         logicalIndex: Int,
         headerHeight: CGFloat,
         headerSurfaceHeight: CGFloat? = nil,
+        headerHitHeights: [CGFloat] = [],
         bodyHeight: CGFloat,
         footerHeight: CGFloat,
         contentToken: Int = 0,
@@ -22,6 +23,7 @@ enum WeekTimelinePageBands {
             footer: AnyView(footerBand()),
             headerHeight: headerHeight,
             headerSurfaceHeight: headerSurfaceHeight,
+            headerHitHeights: headerHitHeights,
             bodyHeight: bodyHeight,
             footerHeight: footerHeight,
             contentToken: contentToken

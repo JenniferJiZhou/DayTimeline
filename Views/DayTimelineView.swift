@@ -34,8 +34,10 @@ struct TimelineTemporalBackgroundLayer: View {
 }
 
 struct DayTimelineView: View {
+    @Environment(TimelineSessionInteraction.self) private var sessionInteraction
     @Environment(\.colorScheme) private var systemColorScheme
     let store: CalendarStore
+    var actualSelection: ActualCalendarSelection?
     @Binding var displayedDate: Date
     @Binding var viewMode: CalendarViewMode
     #if os(iOS)
@@ -53,6 +55,7 @@ struct DayTimelineView: View {
     @State private var hasAutoScrolledToInitialPosition = false
     @State private var displayMode: DayTimelineDisplayMode = .timeline
     @State private var dragSelection: TimelineDragSelection?
+    @State private var compareDragColumn: Int?
     @State private var isTinyPanelCollapsed = false
     @State private var isShowingNewTinyTask = false
     @State private var editingTinyTask: TinyTaskEditTarget?
@@ -74,9 +77,14 @@ struct DayTimelineView: View {
     private let onCreateEntry: (TimelineAddRequest) -> Void
     private let onSelectItem: (SelectedTimelineItem) -> Void
     private let onShowQuickCalendar: () -> Void
+    #if os(macOS)
+    private let labelWidth: CGFloat = 0
+    private let trailingPadding: CGFloat = TimelineHourLabelLayout.gutterWidth
+    #else
     private let labelWidth: CGFloat = 56
-    private let contentSpacing: CGFloat = 12
     private let trailingPadding: CGFloat = 16
+    #endif
+    private let contentSpacing: CGFloat = 12
     private let verticalPadding: CGFloat = 16
     private let compareColumnHeaderHeight: CGFloat = 28
     private let compareColumnSpacing: CGFloat = 10
@@ -95,9 +103,11 @@ struct DayTimelineView: View {
         calendar: Calendar = .current,
         onCreateEntry: @escaping (TimelineAddRequest) -> Void = { _ in },
         onSelectItem: @escaping (SelectedTimelineItem) -> Void = { _ in },
-        onShowQuickCalendar: @escaping () -> Void = {}
+        onShowQuickCalendar: @escaping () -> Void = {},
+        actualSelection: ActualCalendarSelection? = nil
     ) {
         self.store = store
+        self.actualSelection = actualSelection
         _displayedDate = displayedDate
         _viewMode = viewMode
         self.calendar = calendar
@@ -109,16 +119,21 @@ struct DayTimelineView: View {
     var body: some View {
         let _ = store.timeContext // re-render on day rollover and time-zone changes
         ScrollViewReader { scrollProxy in
-            VStack(alignment: .leading, spacing: 0) {
-                header(scrollProxy: scrollProxy)
-
-                if hasTopSummaryContent {
-                    topSummaryCard
+            CalendarChromeOverlay(enabled: actualSelection == nil) {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(scrollProxy: scrollProxy)
+                    if hasTopSummaryContent {
+                        topSummaryCard
+                    }
                 }
-
-                timelineScrollArea(scrollProxy: scrollProxy)
+                #if os(macOS)
+                .calendarHeaderSurface()
+                #endif
+            } canvas: { topInset in
+                timelineScrollArea(scrollProxy: scrollProxy, topOverlayInset: topInset)
             }
             .overlay(alignment: .bottomTrailing) {
+                if actualSelection == nil {
                 DayTinyFloatingPanelView(
                     tasks: visibleTinyTasks(for: displayedDate),
                     isCollapsed: $isTinyPanelCollapsed,
@@ -138,6 +153,7 @@ struct DayTimelineView: View {
                 )
                 .padding(.trailing, 18)
                 .padding(.bottom, 18)
+                }
             }
             .navigationTitle(usesCompactHeaderLayout ? "" : "Timeline")
             #if os(iOS)
@@ -156,6 +172,16 @@ struct DayTimelineView: View {
             .onChange(of: displayedDate) { _, _ in
                 isShowingAllIncompleteDeadlines = false
                 isShowingAllHighImportanceMemos = false
+                dragSelection = nil
+                compareDragColumn = nil
+            }
+            .onChange(of: displayMode) { _, _ in
+                dragSelection = nil
+                compareDragColumn = nil
+            }
+            .onDisappear {
+                dragSelection = nil
+                compareDragColumn = nil
             }
             .sheet(
                 item: $selectedDetailItem,
@@ -284,7 +310,8 @@ struct DayTimelineView: View {
     }
 
     private func visibleTinyTasks(for date: Date) -> [PersistedTinyTaskItem] {
-        TinyTaskPresentation.dailyVisibleTasks(
+        guard actualSelection == nil else { return [] }
+        return TinyTaskPresentation.dailyVisibleTasks(
             from: store.tinyTasks,
             for: date,
             pendingHideIDs: pendingHideTinyIDs,
@@ -293,7 +320,8 @@ struct DayTimelineView: View {
     }
 
     private func highImportanceMemos(for date: Date) -> [PersistedTinyTaskItem] {
-        TinyTaskPresentation.highImportanceTasks(
+        guard actualSelection == nil else { return [] }
+        return TinyTaskPresentation.highImportanceTasks(
             from: store.tinyTasks,
             for: date,
             calendar: calendar
@@ -383,7 +411,7 @@ struct DayTimelineView: View {
             }
         }
         .padding(.horizontal, dayHeaderHorizontalPadding)
-        .padding(.vertical, dayHeaderVerticalPadding)
+        .calendarHeaderVerticalPadding(dayHeaderVerticalPadding)
     }
 
     @ViewBuilder
@@ -408,7 +436,7 @@ struct DayTimelineView: View {
 
         case .viewMode:
             Picker("View Mode", selection: $viewMode) {
-                ForEach(CalendarViewMode.allCases) { mode in
+                ForEach(actualSelection == nil ? CalendarViewMode.allCases : [.day, .week]) { mode in
                     Text(mode.rawValue).tag(mode)
                 }
             }
@@ -417,16 +445,18 @@ struct DayTimelineView: View {
             .fixedSize()
 
         case .compare:
+            if actualSelection == nil {
             Button(displayMode == .timeline ? "Compare" : "Back") {
                 toggleCompareMode(proxy: scrollProxy)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .font(dayHeaderButtonFont)
+            }
 
         case .screenTime:
             #if os(iOS)
-            if displayMode == .timeline {
+            if displayMode == .timeline && actualSelection == nil {
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         isShowingScreenTimeRail.toggle()
@@ -498,7 +528,7 @@ struct DayTimelineView: View {
     }
 
     @ViewBuilder
-    private func timelineScrollArea(scrollProxy: ScrollViewProxy) -> some View {
+    private func timelineScrollArea(scrollProxy: ScrollViewProxy, topOverlayInset: CGFloat) -> some View {
         switch displayMode {
         case .timeline:
             horizontalDayNavigation(
@@ -508,6 +538,7 @@ struct DayTimelineView: View {
                     }
                     .frame(height: TimelineLayout.totalHeight + 2 * verticalPadding)
                 }
+                .calendarScrollContentInset(topOverlayInset)
                 .scrollIndicators(.visible),
                 scrollProxy: scrollProxy
             )
@@ -522,6 +553,7 @@ struct DayTimelineView: View {
                         compareTimelineCanvas(width: canvasWidth)
                             .frame(width: canvasWidth, height: compareCanvasHeight)
                     }
+                    .calendarScrollContentInset(topOverlayInset)
                     .scrollIndicators(.visible),
                     scrollProxy: scrollProxy,
                     isEnabled: allowsDateSwipe
@@ -584,6 +616,15 @@ struct DayTimelineView: View {
                 .allowsHitTesting(false)
             timelineBlocks(contentX: contentX, contentWidth: contentWidth)
             nowIndicator(contentX: contentX, contentWidth: contentWidth)
+            #if os(macOS)
+            MacTimelineHourLabels(day: displayedDate, calendar: calendar, hourHeight: TimelineLayout.hourHeight,
+                background: selectedBackgroundChoice, temporalBackground: selectedTemporalBackgroundChoice)
+                .frame(width: contentWidth + trailingPadding, height: TimelineLayout.totalHeight)
+                .offset(x: contentX, y: verticalPadding)
+            #endif
+            TimelineSessionDragPreview(interaction: sessionInteraction, day: displayedDate, width: contentWidth, hourHeight: TimelineLayout.hourHeight, calendar: calendar)
+                .frame(width: contentWidth, height: TimelineLayout.totalHeight, alignment: .topLeading)
+                .offset(x: contentX, y: verticalPadding)
                 .allowsHitTesting(false)
         }
         .frame(
@@ -655,11 +696,18 @@ struct DayTimelineView: View {
             compareColumnHeader("Actual", x: contentX, width: columnWidth)
             compareColumnHeader("Planned", x: plannedX, width: columnWidth)
 
-            compareBlankTimelineTapLayer(columnX: contentX, columnWidth: columnWidth)
-            compareBlankTimelineTapLayer(columnX: plannedX, columnWidth: columnWidth)
+            compareBlankTimelineTapLayer(columnX: contentX, columnWidth: columnWidth, column: 0)
+            compareBlankTimelineTapLayer(columnX: plannedX, columnWidth: columnWidth, column: 1)
 
             compareHourGrid(contentX: contentX, contentWidth: contentWidth)
                 .allowsHitTesting(false)
+
+            if let compareDragColumn {
+                dragSelectionPreview(contentX: compareDragColumn == 0 ? contentX : plannedX,
+                                     contentWidth: columnWidth)
+                    .offset(y: compareColumnHeaderHeight)
+                    .allowsHitTesting(false)
+            }
 
             Rectangle()
                 .fill(Color.clear)
@@ -686,6 +734,15 @@ struct DayTimelineView: View {
             )
 
             compareNowIndicator(contentX: contentX, contentWidth: contentWidth)
+            #if os(macOS)
+            MacTimelineHourLabels(day: displayedDate, calendar: calendar, hourHeight: TimelineLayout.hourHeight,
+                background: selectedBackgroundChoice, temporalBackground: selectedTemporalBackgroundChoice)
+                .frame(width: contentWidth + trailingPadding, height: TimelineLayout.totalHeight)
+                .offset(x: contentX, y: compareTimelineTop)
+            #endif
+            TimelineSessionDragPreview(interaction: sessionInteraction, day: displayedDate, width: columnWidth, hourHeight: TimelineLayout.hourHeight, calendar: calendar, plannedColumnOffset: columnWidth + compareColumnSpacing)
+                .frame(width: contentWidth, height: TimelineLayout.totalHeight, alignment: .topLeading)
+                .offset(x: contentX, y: compareTimelineTop)
                 .allowsHitTesting(false)
         }
         .frame(width: width, height: compareCanvasHeight, alignment: .topLeading)
@@ -696,7 +753,12 @@ struct DayTimelineView: View {
         contentWidth: CGFloat,
         topInset: CGFloat
     ) -> some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
+        #if os(macOS)
+        let backgroundWidth = contentWidth + trailingPadding
+        #else
+        let backgroundWidth = contentWidth
+        #endif
+        return TimelineView(.periodic(from: .now, by: 60)) { context in
             TimelineTemporalBackgroundLayer(
                 choice: selectedTemporalBackgroundChoice,
                 pastFraction: TimelineTemporalBackgroundPolicy.pastFraction(
@@ -706,7 +768,7 @@ struct DayTimelineView: View {
                 ),
                 height: TimelineLayout.totalHeight
             )
-            .frame(width: contentWidth, height: TimelineLayout.totalHeight)
+            .frame(width: backgroundWidth, height: TimelineLayout.totalHeight)
         }
         .offset(x: contentX, y: topInset)
     }
@@ -844,12 +906,21 @@ struct DayTimelineView: View {
 
     private func compareBlankTimelineTapLayer(
         columnX: CGFloat,
-        columnWidth: CGFloat
+        columnWidth: CGFloat,
+        column: Int
     ) -> some View {
+        #if os(macOS)
+        creationSurface(compareColumn: column)
+            .frame(width: columnWidth, height: TimelineLayout.totalHeight)
+            .timelineSessionDrop(interaction: sessionInteraction, day: displayedDate, hourHeight: TimelineLayout.hourHeight, calendar: calendar)
+            .offset(x: columnX, y: compareTimelineTop)
+            .accessibilityLabel("Add time block")
+        #else
         Rectangle()
             .fill(Color.clear)
             .frame(width: columnWidth, height: TimelineLayout.totalHeight)
             .contentShape(Rectangle())
+            .timelineSessionDrop(interaction: sessionInteraction, day: displayedDate, hourHeight: TimelineLayout.hourHeight, calendar: calendar)
             .offset(x: columnX, y: compareTimelineTop)
             .gesture(
                 SpatialTapGesture()
@@ -858,6 +929,7 @@ struct DayTimelineView: View {
                     }
             )
             .accessibilityLabel("Add time block")
+        #endif
     }
 
     private var hasTopSummaryContent: Bool {
@@ -1065,10 +1137,18 @@ struct DayTimelineView: View {
         contentX: CGFloat,
         contentWidth: CGFloat
     ) -> some View {
-        let layer = Rectangle()
+        #if os(macOS)
+        return creationSurface()
+            .frame(width: contentWidth, height: TimelineLayout.totalHeight)
+            .timelineSessionDrop(interaction: sessionInteraction, day: displayedDate, hourHeight: TimelineLayout.hourHeight, calendar: calendar)
+            .offset(x: contentX, y: verticalPadding)
+            .accessibilityLabel("Add time block")
+        #else
+        return Rectangle()
             .fill(Color.clear)
             .frame(width: contentWidth, height: TimelineLayout.totalHeight)
             .contentShape(Rectangle())
+            .timelineSessionDrop(interaction: sessionInteraction, day: displayedDate, hourHeight: TimelineLayout.hourHeight, calendar: calendar)
             .offset(x: contentX, y: verticalPadding)
             .gesture(
                 SpatialTapGesture()
@@ -1078,15 +1158,6 @@ struct DayTimelineView: View {
             )
             .accessibilityLabel("Add time block")
 
-        #if os(macOS)
-        return layer.simultaneousGesture(
-            timelineDragGesture(
-                for: displayedDate,
-                hourHeight: TimelineLayout.hourHeight
-            )
-        )
-        #else
-        return layer
         #endif
     }
 
@@ -1100,11 +1171,13 @@ struct DayTimelineView: View {
             ) ?? displayedDate
             let gridForeground = timelineForegroundColor(at: moment)
 
+            #if !os(macOS)
             Text(DateFormatting.hourLabel(hour))
                 .font(AppTypography.number(.caption))
                 .foregroundStyle(canvasForegroundColor.opacity(0.72))
                 .frame(width: labelWidth, alignment: .trailing)
                 .offset(y: y - 7)
+            #endif
 
             Rectangle()
                 .fill(gridForeground.opacity(hour == 0 || hour == 24 ? 0.3 : 0.16))
@@ -1126,11 +1199,13 @@ struct DayTimelineView: View {
             ) ?? displayedDate
             let gridForeground = timelineForegroundColor(at: moment)
 
+            #if !os(macOS)
             Text(DateFormatting.hourLabel(hour))
                 .font(AppTypography.number(.caption))
                 .foregroundStyle(canvasForegroundColor.opacity(0.72))
                 .frame(width: labelWidth, alignment: .trailing)
                 .offset(y: y - 7)
+            #endif
 
             Rectangle()
                 .fill(gridForeground.opacity(hour == 0 || hour == 24 ? 0.3 : 0.16))
@@ -1228,6 +1303,12 @@ struct DayTimelineView: View {
                     .frame(width: columnWidth, height: blockHeight)
                 }
             }
+            .timelineSessionDrag(layoutItem.displayItem.sessionReference, interaction: sessionInteraction, day: displayedDate, originY: layoutItem.y, visibleStart: max(layoutItem.displayItem.startTime, calendar.startOfDay(for: displayedDate)), hourHeight: TimelineLayout.hourHeight, calendar: calendar, isEnabled: actualSelection == nil, onTap: tapAction)
+            .overlay { ActualSelectionMark(selection: actualSelection, actualID: layoutItem.displayItem.sourceID) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(layoutItem.displayItem.title), \(DateFormatting.clockTime24Hour(layoutItem.displayItem.startTime, calendar: calendar))–\(DateFormatting.clockTime24Hour(layoutItem.displayItem.endTime, calendar: calendar))")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tapAction?() }
             .offset(x: contentX + xOffset, y: verticalPadding + layoutItem.y)
         }
     }
@@ -1306,7 +1387,26 @@ struct DayTimelineView: View {
                 }
             }
             .frame(width: blockWidth, height: hitTargetHeight, alignment: .top)
+            .timelineSessionDrag(comparisonSessionReference(for: layoutItem.displayItem, selection: comparisonItem?.selection), interaction: sessionInteraction, day: displayedDate, originY: layoutItem.y, visibleStart: max(layoutItem.displayItem.startTime, calendar.startOfDay(for: displayedDate)), hourHeight: TimelineLayout.hourHeight, calendar: calendar, onTap: { if let selection = comparisonItem?.selection { selectTimelineItem(selection) } })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(layoutItem.displayItem.title), \(DateFormatting.clockTime24Hour(layoutItem.displayItem.startTime, calendar: calendar))–\(DateFormatting.clockTime24Hour(layoutItem.displayItem.endTime, calendar: calendar))")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                if let selection = comparisonItem?.selection { selectTimelineItem(selection) }
+            }
             .offset(x: columnX + xOffset, y: compareTimelineTop + layoutItem.y)
+        }
+    }
+
+    private func comparisonSessionReference(for item: TimelineDisplayItem, selection: SelectedTimelineItem?) -> TimelineSessionReference? {
+        switch selection {
+        case let .scheduledEvent(id, occurrence):
+            return .init(kind: .plan, sourceID: id, start: occurrence?.startTime ?? item.startTime, end: occurrence?.endTime ?? item.endTime, title: item.title)
+        case let .actualSession(id):
+            guard item.kind == .actualSession else { return nil }
+            return .init(kind: .actual, sourceID: id, start: item.startTime, end: item.endTime, title: item.title)
+        case nil:
+            return item.sessionReference
         }
     }
 
@@ -1378,38 +1478,24 @@ struct DayTimelineView: View {
     }
 
     #if os(macOS)
-    private func timelineDragGesture(for date: Date, hourHeight: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6, coordinateSpace: .local)
-            .onChanged { value in
-                dragSelection = TimelineDragSelection(
-                    day: date,
-                    startY: TimelineInteractionPolicy.timelineYPosition(
-                        value.startLocation.y,
-                        topInset: verticalPadding
-                    ),
-                    currentY: TimelineInteractionPolicy.timelineYPosition(
-                        value.location.y,
-                        topInset: verticalPadding
-                    ),
-                    hourHeight: hourHeight,
-                    calendar: calendar
-                )
-            }
-            .onEnded { value in
+    private func creationSurface(compareColumn: Int? = nil) -> some View {
+        MacTimelineCreationSurface(
+            onTap: handleBlankTimelineTap,
+            onChange: { startY, currentY in
                 let selection = TimelineDragSelection(
-                    day: date,
-                    startY: TimelineInteractionPolicy.timelineYPosition(
-                        value.startLocation.y,
-                        topInset: verticalPadding
-                    ),
-                    currentY: TimelineInteractionPolicy.timelineYPosition(
-                        value.location.y,
-                        topInset: verticalPadding
-                    ),
-                    hourHeight: hourHeight,
+                    day: displayedDate, startY: startY, currentY: currentY,
+                    hourHeight: TimelineLayout.hourHeight, calendar: calendar)
+                if dragSelection != selection { dragSelection = selection }
+                if compareDragColumn != compareColumn { compareDragColumn = compareColumn }
+            },
+            onEnd: { startY, currentY in
+                let selection = TimelineDragSelection(
+                    day: displayedDate, startY: startY, currentY: currentY,
+                    hourHeight: TimelineLayout.hourHeight,
                     calendar: calendar
                 )
                 dragSelection = nil
+                compareDragColumn = nil
 
                 guard let selection else {
                     return
@@ -1419,7 +1505,10 @@ struct DayTimelineView: View {
                     startTime: selection.startTime(calendar: calendar),
                     endTime: selection.endTime(calendar: calendar)
                 )
-            }
+            },
+            onCancel: { dragSelection = nil; compareDragColumn = nil }
+        )
+        .id(displayedDate)
     }
     #endif
 
@@ -1442,7 +1531,7 @@ struct DayTimelineView: View {
         scrollProxy: ScrollViewProxy,
         isEnabled: Bool
     ) {
-        guard isEnabled else {
+        guard isEnabled, !sessionInteraction.isActivelyDragging else {
             return
         }
 
@@ -1611,6 +1700,7 @@ struct DayTimelineView: View {
     }
 
     private func presentAddSheet(startTime: Date, endTime: Date? = nil) {
+        guard actualSelection == nil else { return }
         let clampedStartTime = TimelineLayout.clampedEntryStartTime(
             startTime,
             on: displayedDate,
@@ -1638,6 +1728,10 @@ struct DayTimelineView: View {
     }
 
     private func selectTimelineItem(_ item: SelectedTimelineItem) {
+        if let actualSelection, case let .actualSession(id) = item {
+            actualSelection.toggle(id)
+            return
+        }
         selectedDetailItem = item
     }
 
@@ -1659,6 +1753,7 @@ struct DayTimelineView: View {
             )
         }
 
+        if actualSelection != nil { return actualItems }
         let scheduledItems = store.timedScheduledEventOccurrencesForNormalTimeline(on: displayedDate, calendar: calendar).map { occurrence in
             let event = occurrence.event
             return TimelineDisplayItem(
@@ -1769,7 +1864,7 @@ struct DayTimelineView: View {
             return []
         }
 
-        return store.actualSessionsWithPlannedOccurrence(overlapping: dayInterval).compactMap { session in
+        return PlannedOccurrenceComparisonPolicy.uniqueSnapshots(store.actualSessionsWithPlannedOccurrence(overlapping: dayInterval)).compactMap { session in
             guard let plannedStartTime = session.plannedOccurrenceStartTime,
                   let plannedEndTime = session.plannedOccurrenceEndTime,
                   plannedStartTime < dayInterval.end,
@@ -1783,19 +1878,27 @@ struct DayTimelineView: View {
                 named: session.plannedCategoryNameSnapshot,
                 fallback: session.category
             )
+            let originalPlan = session.linkedScheduledEventId.flatMap { store.scheduledEvent(id: $0) }
+            let title = nonEmptyString(session.plannedTitleSnapshot) ?? "Planned"
+            let selection: SelectedTimelineItem
+            if let originalPlan {
+                selection = .scheduledEvent(originalPlan.id, occurrence: ScheduledOccurrenceContext(startTime: plannedStartTime, endTime: plannedEndTime))
+            } else {
+                selection = .actualSession(session.id)
+            }
 
             return DayComparisonItem(
                 displayItem: TimelineDisplayItem(
-                    id: "compare-planned-snapshot-\(session.id.uuidString)",
-                    sourceID: session.id,
+                    id: "compare-planned-snapshot-\(session.linkedScheduledEventId ?? session.id)-\(Int64(plannedStartTime.timeIntervalSinceReferenceDate.rounded()))",
+                    sourceID: session.linkedScheduledEventId ?? session.id,
                     kind: .scheduledEvent,
-                    title: nonEmptyString(session.plannedTitleSnapshot) ?? "Planned",
+                    title: title,
                     category: category,
                     startTime: plannedStartTime,
                     endTime: plannedEndTime,
                     locationName: nonEmptyString(session.plannedLocationSnapshot)
                 ),
-                selection: .actualSession(session.id),
+                selection: selection,
                 plannedTreatment: .loggedSnapshot
             )
         }
@@ -1960,11 +2063,15 @@ struct DayTimelineView: View {
     }
 
     private var displayedAllDayOccurrences: [ScheduledEventOccurrence] {
-        store.allDayScheduledEventOccurrencesForNormalTimeline(on: displayedDate, calendar: calendar)
+        guard actualSelection == nil else { return [] }
+        if displayMode == .compare {
+            return store.scheduledEventOccurrences(on: displayedDate, calendar: calendar).filter(\.event.isAllDay)
+        }
+        return store.allDayScheduledEventOccurrencesForNormalTimeline(on: displayedDate, calendar: calendar)
     }
 
     private var displayedDeadlines: [DeadlineItem] {
-        store.deadlines(overlapping: displayedDate, calendar: calendar)
+        actualSelection == nil ? store.deadlines(overlapping: displayedDate, calendar: calendar) : []
     }
 
     private var displayedIncompleteDeadlines: [DeadlineItem] {

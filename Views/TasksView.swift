@@ -333,6 +333,7 @@ struct HighImportanceMemoChipView: View {
     let memo: PersistedTinyTaskItem
     var isCompact: Bool = false
     var fillsAvailableWidth: Bool = true
+    var foregroundColor: Color? = nil
     var onToggle: () -> Void
     var onEdit: () -> Void
     var onDelete: (() -> Void)? = nil
@@ -361,7 +362,7 @@ struct HighImportanceMemoChipView: View {
                         : AppTypography.text(.caption, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(foregroundColor ?? .primary)
                     .frame(maxWidth: fillsAvailableWidth ? .infinity : nil, alignment: .leading)
             }
             .buttonStyle(.plain)

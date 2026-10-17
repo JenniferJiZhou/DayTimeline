@@ -1049,6 +1049,171 @@ final class CalendarStore {
         addScheduledEvent(newSeries)
     }
 
+    func actualSessionsLinked(to link: ScheduledPlanLink) -> [ActualSession] {
+        actualSessionsWithPlannedOccurrence(overlapping: DateInterval(start: link.start.addingTimeInterval(-1), end: link.end.addingTimeInterval(1)))
+            .filter { ActualPlanLinkState(session: $0).matches(link) }
+    }
+
+    private func validatedPlanLink(_ link: ScheduledPlanLink) throws -> ScheduledPlanLink {
+        guard let event = scheduledEvent(id: link.eventID) else { throw TimelineSessionInteractionError.missingRecord }
+        guard !event.isAllDay, link.end > link.start else { throw TimelineSessionInteractionError.invalidTime }
+        let occurrences = ScheduledEventRecurrence.occurrences(for: event, in: DateInterval(start: link.start.addingTimeInterval(-1), end: link.start.addingTimeInterval(1)))
+        guard let occurrence = occurrences.first(where: {
+            abs($0.occurrenceStartTime.timeIntervalSince(link.start)) < 1 && abs($0.occurrenceEndTime.timeIntervalSince(link.end)) < 1
+        }) else { throw TimelineSessionInteractionError.changedRecord }
+        return ScheduledPlanLink(event: event, start: occurrence.occurrenceStartTime, end: occurrence.occurrenceEndTime)
+    }
+
+    /// Links existing rows in one save; never inserts or retimes an Actual.
+    func associateActualSessions(_ ids: [UUID], with link: ScheduledPlanLink, allowReassignment: Bool = false, replaceSelection: Bool = false) throws -> TimelineAssociationReceipt {
+        let canonical = try validatedPlanLink(link)
+        let selected = Set(ids)
+        let removed = replaceSelection ? actualSessionsLinked(to: canonical).filter { !selected.contains($0.id) }.map(\.id) : []
+        var changes: [TimelineAssociationReceipt.Change] = []
+        for id in selected.union(removed) {
+            guard let stored = persistedActualSession(id: id) else { throw TimelineSessionInteractionError.missingRecord }
+            let session = makeActualSession(from: stored)
+            let before = ActualPlanLinkState(session: session)
+            let after: ActualPlanLinkState
+            if selected.contains(id) {
+                guard session.endTime > session.startTime else { throw TimelineSessionInteractionError.invalidTime }
+                if before.matches(canonical) { continue }
+                if before.eventID != nil && !allowReassignment { throw TimelineSessionInteractionError.alreadyLinked(session.title) }
+                after = ActualPlanLinkState(link: canonical)
+            } else {
+                after = ActualPlanLinkState(link: nil)
+            }
+            changes.append(.init(actualID: id, before: before, after: after))
+        }
+        try saveAssociationChanges(changes)
+        return TimelineAssociationReceipt(changes: changes)
+    }
+
+    func unlinkActualSession(_ id: UUID) throws -> TimelineAssociationReceipt {
+        guard let stored = persistedActualSession(id: id) else { throw TimelineSessionInteractionError.missingRecord }
+        let before = ActualPlanLinkState(session: makeActualSession(from: stored))
+        let changes: [TimelineAssociationReceipt.Change] = before.eventID == nil ? [] : [.init(actualID: id, before: before, after: .init(link: nil))]
+        try saveAssociationChanges(changes)
+        return TimelineAssociationReceipt(changes: changes)
+    }
+
+    func undoActualAssociation(_ receipt: TimelineAssociationReceipt) throws {
+        try saveAssociationChanges(receipt.changes.map { .init(actualID: $0.actualID, before: $0.after, after: $0.before) })
+    }
+
+    private func applyPlanLink(_ state: ActualPlanLinkState, to session: PersistedActualSession) {
+        session.linkedScheduledEventId = state.eventID
+        session.plannedOccurrenceStartTime = state.start
+        session.plannedOccurrenceEndTime = state.end
+        session.plannedTitleSnapshot = state.title
+        session.plannedCategoryNameSnapshot = state.categoryName
+        session.plannedLocationSnapshot = state.location
+        session.plannedNoteSnapshot = state.note
+    }
+
+    private func associationModels(_ changes: [TimelineAssociationReceipt.Change]) throws -> [PersistedActualSession] {
+        try changes.map { change in
+            guard let stored = persistedActualSession(id: change.actualID) else { throw TimelineSessionInteractionError.missingRecord }
+            guard ActualPlanLinkState(session: makeActualSession(from: stored)) == change.before else { throw TimelineSessionInteractionError.changedRecord }
+            return stored
+        }
+    }
+
+    private func saveAssociationChanges(_ changes: [TimelineAssociationReceipt.Change]) throws {
+        guard !changes.isEmpty else { return }
+        let models = try associationModels(changes)
+        for (model, change) in zip(models, changes) { applyPlanLink(change.after, to: model) }
+        do { try modelContext.save(); reload() }
+        catch {
+            for (model, change) in zip(models, changes) { applyPlanLink(change.before, to: model) }
+            throw TimelineSessionInteractionError.saveFailed
+        }
+    }
+
+    func moveTimelineSession(_ source: TimelineSessionReference, to start: Date) throws -> TimelineMoveReceipt {
+        guard source.duration > 0 else { throw TimelineSessionInteractionError.invalidTime }
+        var moved = source
+        moved.start = start
+        moved.end = start.addingTimeInterval(source.duration)
+        if source.kind == .actual {
+            guard let stored = persistedActualSession(id: source.sourceID) else { throw TimelineSessionInteractionError.missingRecord }
+            guard abs(stored.startTime.timeIntervalSince(source.start)) < 0.001, abs(stored.endTime.timeIntervalSince(source.end)) < 0.001 else { throw TimelineSessionInteractionError.changedRecord }
+            if start == source.start { return .init(source: source, moved: moved) }
+            stored.startTime = moved.start
+            stored.endTime = moved.end
+            do { try modelContext.save(); reload() }
+            catch { stored.startTime = source.start; stored.endTime = source.end; throw TimelineSessionInteractionError.saveFailed }
+            return .init(source: source, moved: moved)
+        }
+        guard let event = scheduledEvent(id: source.sourceID), let stored = persistedScheduledEvent(id: source.sourceID) else { throw TimelineSessionInteractionError.missingRecord }
+        let oldLink = try validatedPlanLink(ScheduledPlanLink(event: event, start: source.start, end: source.end))
+        if start == source.start { return .init(source: source, moved: moved) }
+        let linkedActuals = actualSessionsLinked(to: oldLink)
+        let models = try associationModels(linkedActuals.map {
+            let state = ActualPlanLinkState(session: $0)
+            return .init(actualID: $0.id, before: state, after: state)
+        })
+        let oldExclusions = stored.excludedOccurrenceStartTimeValues
+        let oldStart = stored.startTime, oldEnd = stored.endTime
+        var detached: ScheduledEvent?
+        var inserted: PersistedScheduledEvent?
+        if event.repeatRule.isRepeating {
+            var copy = event
+            copy.id = UUID(); copy.startTime = moved.start; copy.endTime = moved.end
+            copy.repeatRule = .none; copy.repeatEndDate = nil; copy.excludedOccurrenceStartTimes = []
+            copy.archivedAt = event.isArchived(startingAt: source.start) ? .now : nil
+            copy.archivedOccurrenceStartTimes = nil
+            stored.excludedOccurrenceStartTimeValues.append(source.start.timeIntervalSinceReferenceDate)
+            inserted = insertScheduledEvent(copy)
+            detached = copy
+            moved.sourceID = copy.id
+        } else { stored.startTime = moved.start; stored.endTime = moved.end }
+        let newLink = ScheduledPlanLink(event: detached ?? event, start: moved.start, end: moved.end)
+        let changes = linkedActuals.map { TimelineAssociationReceipt.Change(actualID: $0.id, before: ActualPlanLinkState(session: $0), after: ActualPlanLinkState(link: newLink)) }
+        for (model, change) in zip(models, changes) { applyPlanLink(change.after, to: model) }
+        do { try modelContext.save(); reload() }
+        catch {
+            stored.startTime = oldStart; stored.endTime = oldEnd; stored.excludedOccurrenceStartTimeValues = oldExclusions
+            if let inserted { modelContext.delete(inserted) }
+            for (model, change) in zip(models, changes) { applyPlanLink(change.before, to: model) }
+            throw TimelineSessionInteractionError.saveFailed
+        }
+        return .init(source: source, moved: moved, detachedPlan: detached.flatMap { scheduledEvent(id: $0.id) }, associationChanges: changes)
+    }
+
+    func undoTimelineMove(_ receipt: TimelineMoveReceipt) throws {
+        let source = receipt.source, moved = receipt.moved
+        let reverse = receipt.associationChanges.map { TimelineAssociationReceipt.Change(actualID: $0.actualID, before: $0.after, after: $0.before) }
+        let models = try associationModels(reverse)
+        if source.kind == .actual {
+            guard let stored = persistedActualSession(id: source.sourceID) else { throw TimelineSessionInteractionError.missingRecord }
+            guard stored.startTime == moved.start && stored.endTime == moved.end else { throw TimelineSessionInteractionError.changedRecord }
+            stored.startTime = source.start; stored.endTime = source.end
+            do { try modelContext.save(); reload() }
+            catch { stored.startTime = moved.start; stored.endTime = moved.end; throw TimelineSessionInteractionError.saveFailed }
+            return
+        }
+        guard let original = persistedScheduledEvent(id: source.sourceID), let current = persistedScheduledEvent(id: moved.sourceID), current.startTime == moved.start, current.endTime == moved.end else { throw TimelineSessionInteractionError.changedRecord }
+        guard let currentEvent = scheduledEvent(id: moved.sourceID) else { throw TimelineSessionInteractionError.changedRecord }
+        let currentLink = ScheduledPlanLink(event: currentEvent, start: moved.start, end: moved.end)
+        guard Set(actualSessionsLinked(to: currentLink).map(\.id)) == Set(receipt.associationChanges.map(\.actualID)) else { throw TimelineSessionInteractionError.changedRecord }
+        let exclusions = original.excludedOccurrenceStartTimeValues
+        if let detached = receipt.detachedPlan {
+            guard scheduledEvent(id: detached.id) == detached else { throw TimelineSessionInteractionError.changedRecord }
+            original.excludedOccurrenceStartTimeValues.removeAll { abs($0 - source.start.timeIntervalSinceReferenceDate) < 1 }
+            modelContext.delete(current)
+        } else { original.startTime = source.start; original.endTime = source.end }
+        for (model, change) in zip(models, reverse) { applyPlanLink(change.after, to: model) }
+        do { try modelContext.save(); reload() }
+        catch {
+            original.excludedOccurrenceStartTimeValues = exclusions
+            if receipt.detachedPlan != nil { modelContext.insert(current) }
+            else { original.startTime = moved.start; original.endTime = moved.end }
+            for (model, change) in zip(models, reverse) { applyPlanLink(change.before, to: model) }
+            throw TimelineSessionInteractionError.saveFailed
+        }
+    }
+
     func updateActualSession(_ session: ActualSession) {
         guard let storedSession = persistedActualSession(id: session.id) else {
             return

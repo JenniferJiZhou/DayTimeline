@@ -12,6 +12,7 @@ enum RootNavigationTab: Hashable {
 struct RootView: View {
     let store: CalendarStore
     let matrixStore: MatrixStore
+    @State private var sessionInteraction: TimelineSessionInteraction
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
@@ -42,6 +43,12 @@ struct RootView: View {
     @State private var requestedPlannedEventReviewKey: String?
     @State private var plannedEventReviewResolutionTracker = PlannedEventReviewResolutionTracker()
     #endif
+
+    init(store: CalendarStore, matrixStore: MatrixStore) {
+        self.store = store
+        self.matrixStore = matrixStore
+        _sessionInteraction = State(initialValue: TimelineSessionInteraction(store: store))
+    }
 
     var body: some View {
         let _ = store.timeContext // re-render on day rollover and time-zone changes
@@ -101,11 +108,15 @@ struct RootView: View {
             }
             .tag(RootNavigationTab.stats)
         }
+        .calendarWindowToolbarSurface(isCalendarActive: selectedTab == .calendar)
         .animation(.easeInOut(duration: 0.18), value: categoryThemeRawValue)
+        .timelineSessionFeedback(sessionInteraction)
+        .environment(sessionInteraction)
         .sheet(item: $activeSheet) { sheet in
             NavigationStack {
                 rootSheetView(for: sheet)
             }
+            .environment(sessionInteraction)
         }
         .sheet(isPresented: focusTimerSheetBinding) {
             if let timer = activeFocusTimer {

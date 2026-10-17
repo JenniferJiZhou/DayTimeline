@@ -2,9 +2,12 @@ import SwiftData
 import SwiftUI
 
 struct TimelineItemDetailView: View {
+    @Environment(TimelineSessionInteraction.self) private var sessionInteraction
     let store: CalendarStore
     @Environment(\.dismiss) private var dismiss
     @State private var isShowingDeleteConfirmation = false
+    @State private var isShowingArchiveError = false
+    @State private var unlinkError: String?
     @State private var logActualDraft: LogActualDraft?
     @State private var duplicateActualSession: ActualSession?
     @State private var duplicateScheduledEventDraft: ScheduledEventDuplicateDraft?
@@ -65,6 +68,13 @@ struct TimelineItemDetailView: View {
             .padding()
         }
         .interactiveDismissDisabled(false)
+        .overlay(alignment: .bottom) { TimelineSessionUndoNotice(interaction: sessionInteraction) }
+        .alert("Could Not Remove Link", isPresented: Binding(get: { unlinkError != nil }, set: { if !$0 { unlinkError = nil } })) { Button("OK") { unlinkError = nil } } message: { Text(unlinkError ?? "") }
+        .alert("Could Not Save", isPresented: $isShowingArchiveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The plan was not changed. Please try again.")
+        }
         .presentationDragIndicator(.visible)
         .confirmationDialog(
             deleteDialogTitle,
@@ -139,6 +149,28 @@ struct TimelineItemDetailView: View {
 
     private func detailContent(_ detail: TimelineItemDetail) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            if case let .actualSession(id) = item, store.actualSession(id: id)?.linkedScheduledEventId != nil {
+                Button {
+                    do { sessionInteraction.publishAssociation(try store.unlinkActualSession(id)) }
+                    catch { unlinkError = error.localizedDescription }
+                } label: { Label("Remove Plan Link", systemImage: "link.badge.plus") }
+                .buttonStyle(.bordered)
+            }
+            if case let .scheduledEvent(id, occurrence) = item,
+               let event = store.scheduledEvent(id: id) {
+                let start = occurrence?.startTime ?? event.startTime
+                let archived = event.isArchived(startingAt: start)
+                Button {
+                    if store.setScheduledEventArchived(id: id, occurrenceStartTime: start, archived: !archived) {
+                        dismiss()
+                    } else {
+                        isShowingArchiveError = true
+                    }
+                } label: {
+                    Label(archived ? "Restore Plan" : "Archive Plan", systemImage: archived ? "arrow.uturn.backward" : "archivebox")
+                }
+                .buttonStyle(.bordered)
+            }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -901,6 +933,7 @@ struct LogActualDraft: Identifiable {
 }
 
 struct LogActualDialogView: View {
+    @Environment(TimelineSessionInteraction.self) private var sessionInteraction
     let store: CalendarStore
 
     var draft: LogActualDraft
@@ -918,6 +951,8 @@ struct LogActualDialogView: View {
     @State private var locationName: String
     @State private var note: String
     @State private var projectProgressText = ""
+    @State private var isChoosingExistingActual = false
+    @State private var didLinkExistingActual = false
 
     init(
         store: CalendarStore,
@@ -946,6 +981,11 @@ struct LogActualDialogView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Log Actual")
                 .font(AppTypography.text(.headline))
+
+            Button {
+                isChoosingExistingActual = true
+            } label: { Label("Choose Existing Actual", systemImage: "calendar.badge.checkmark") }
+            .buttonStyle(.bordered)
 
             VStack(alignment: .leading, spacing: 10) {
                 TextField("Title", text: $title)
@@ -1037,6 +1077,16 @@ struct LogActualDialogView: View {
         }
         .padding()
         .frame(minWidth: 360, idealWidth: 460, maxWidth: 520)
+        .sheet(isPresented: $isChoosingExistingActual, onDismiss: {
+            if didLinkExistingActual { onCancel() }
+        }) {
+            if let event = store.scheduledEvent(id: draft.eventID) {
+                ActualSessionCalendarPickerView(store: store, plan: ScheduledPlanLink(event: event, start: draft.plannedOccurrenceStartTime, end: draft.plannedOccurrenceEndTime)) {
+                    didLinkExistingActual = true
+                }
+                .environment(sessionInteraction)
+            }
+        }
         .onChange(of: startTime) { _, newStartTime in
             if endTime <= newStartTime {
                 endTime = newStartTime.addingTimeInterval(defaultDuration)

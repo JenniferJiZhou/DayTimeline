@@ -121,13 +121,30 @@ private struct AddEventView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 15) {
-                TextField("Title", text: $title)
+                titleTextField
                     .font(AppTypography.text(.title2, weight: .semibold))
                     .textFieldStyle(.roundedBorder)
                     .controlSize(.large)
                     .frame(minHeight: 48)
                     .focused($focusedField, equals: .title)
                     .accessibilityLabel("Title")
+                    .overlay(alignment: .leading) {
+                        #if os(macOS)
+                        if let placeholder = SessionCreationTitlePolicy.placeholder(
+                            enteredTitle: title,
+                            categoryName: selectedCategory?.name,
+                            isTitleFocused: focusedField == .title
+                        ) {
+                            Text(placeholder)
+                                .font(AppTypography.text(.title2, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                        #endif
+                    }
 
                 LinkTaskProjectPickerControl(
                     store: store,
@@ -201,7 +218,9 @@ private struct AddEventView: View {
             .padding()
         }
         .onAppear {
+            #if !os(macOS)
             focusedField = .title
+            #endif
         }
         .onChange(of: repeatRule) { _, newRule in
             if newRule == .custom {
@@ -229,6 +248,16 @@ private struct AddEventView: View {
                 .disabled(!canSave)
             }
         }
+    }
+
+    @ViewBuilder
+    private var titleTextField: some View {
+        #if os(macOS)
+        // The overlay also handles whitespace-only input without inserting a title.
+        TextField("Title", text: $title, prompt: Text(""))
+        #else
+        TextField("Title", text: $title)
+        #endif
     }
 
     private func section<Content: View>(
@@ -277,10 +306,20 @@ private struct AddEventView: View {
     }
 
     private var categoryPicker: some View {
+        #if os(macOS)
+        LifeCategoryPickerControl(
+            selectedCategory: $selectedCategory,
+            fallbackCategories: sortedCategories,
+            onDismiss: {
+                focusedField = nil
+            }
+        )
+        #else
         LifeCategoryPickerControl(
             selectedCategory: $selectedCategory,
             fallbackCategories: sortedCategories
         )
+        #endif
     }
 
     private var eventKindPicker: some View {
@@ -361,12 +400,23 @@ private struct AddEventView: View {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var resolvedTitle: String {
+        #if os(macOS)
+        SessionCreationTitlePolicy.resolvedTitle(
+            enteredTitle: title,
+            categoryName: selectedCategory?.name
+        )
+        #else
+        trimmedTitle
+        #endif
+    }
+
     private var isTimeRangeValid: Bool {
         endTime > startTime
     }
 
     private var canSave: Bool {
-        !trimmedTitle.isEmpty
+        !resolvedTitle.isEmpty
             && isTimeRangeValid
             && selectedCategory != nil
             && (eventKind == .actual || isCustomRepeatValid)
@@ -419,7 +469,7 @@ private struct AddEventView: View {
         store.addScheduledEvent(
             ScheduledEvent(
                 id: UUID(),
-                title: trimmedTitle,
+                title: resolvedTitle,
                 category: category,
                 startTime: startTime,
                 endTime: endTime,
@@ -447,7 +497,7 @@ private struct AddEventView: View {
         store.addActualSession(
             ActualSession(
                 id: UUID(),
-                title: trimmedTitle,
+                title: resolvedTitle,
                 category: category,
                 startTime: startTime,
                 endTime: endTime,

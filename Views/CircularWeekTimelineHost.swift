@@ -15,6 +15,7 @@ struct CircularWeekPageBands: Identifiable {
     let footer: AnyView
     let headerHeight: CGFloat
     var headerSurfaceHeight: CGFloat? = nil
+    var headerHitHeights: [CGFloat] = []
     let bodyHeight: CGFloat
     let footerHeight: CGFloat
     var contentToken: Int = 0
@@ -41,15 +42,43 @@ struct CircularWeekTimelineHost: View {
     var initialPosition: CGFloat
     var verticalRequest: CircularWeekVerticalRequest?
     var contentVersion: Int
+    var isSessionDragging: Bool = false
+    var topOverlayInset: CGFloat? = nil
     var callbacks: CircularWeekTimelineCallbacks
+    #if os(macOS)
+    var hourLabelConfiguration: MacWeekHourLabelConfiguration? = nil
+
+    func macRightHourLabels(weekZeroStart: Date, calendar: Calendar,
+                            background: AppBackgroundChoice,
+                            temporalBackground: TimelineTemporalBackgroundChoice) -> Self {
+        var copy = self
+        copy.hourLabelConfiguration = MacWeekHourLabelConfiguration(weekZeroStart: weekZeroStart,
+            calendar: calendar, background: background, temporalBackground: temporalBackground)
+        return copy
+    }
+    #endif
 
     var body: some View {
+        #if os(macOS)
         PlatformCircularWeekTimelineHost(
             pages: pages,
             initialPosition: initialPosition,
             verticalRequest: verticalRequest,
             contentVersion: contentVersion,
+            isSessionDragging: isSessionDragging,
+            callbacks: callbacks,
+            hourLabelConfiguration: hourLabelConfiguration,
+            topOverlayInset: topOverlayInset
+        )
+        #else
+        PlatformCircularWeekTimelineHost(
+            pages: pages,
+            initialPosition: initialPosition,
+            verticalRequest: verticalRequest,
+            contentVersion: contentVersion,
+            isSessionDragging: isSessionDragging,
             callbacks: callbacks
         )
+        #endif
     }
 }

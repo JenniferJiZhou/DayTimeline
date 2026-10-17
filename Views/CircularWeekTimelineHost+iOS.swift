@@ -2,16 +2,26 @@
 import SwiftUI
 import UIKit
 
+private final class CircularWeekHeaderClipView: UIView {
+    var acceptsPoint: ((CGPoint) -> Bool)?
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        super.point(inside: point, with: event) && acceptsPoint?(point) != false
+    }
+}
+
 struct PlatformCircularWeekTimelineHost: UIViewRepresentable {
     var pages: [CircularWeekPageBands]
     var initialPosition: CGFloat
     var verticalRequest: CircularWeekVerticalRequest?
     var contentVersion: Int
+    var isSessionDragging: Bool = false
     var callbacks: CircularWeekTimelineCallbacks
 
     func makeUIView(context: Context) -> CircularWeekTimelineContainerView {
         let view = CircularWeekTimelineContainerView()
         view.callbacks = callbacks
+        view.isSessionDragging = isSessionDragging
         view.setPages(pages, contentVersion: contentVersion)
         view.setExternalPosition(initialPosition)
         view.apply(verticalRequest)
@@ -23,6 +33,7 @@ struct PlatformCircularWeekTimelineHost: UIViewRepresentable {
         context: Context
     ) {
         view.callbacks = callbacks
+        view.isSessionDragging = isSessionDragging
         view.setPages(pages, contentVersion: contentVersion)
         view.setExternalPosition(initialPosition)
         view.apply(verticalRequest)
@@ -34,8 +45,11 @@ final class CircularWeekTimelineContainerView: UIView,
     UIScrollViewDelegate
 {
     var callbacks = CircularWeekTimelineCallbacks.none
+    var isSessionDragging = false {
+        didSet { horizontalPan.isEnabled = !isSessionDragging }
+    }
 
-    private let headerClipView = UIView()
+    private let headerClipView = CircularWeekHeaderClipView()
     private let bodyScrollView = UIScrollView()
     private let footerClipView = UIView()
     private var headerHosts: [UIHostingController<AnyView>] = []
@@ -62,6 +76,21 @@ final class CircularWeekTimelineContainerView: UIView,
         super.init(frame: frame)
         clipsToBounds = true
         headerClipView.clipsToBounds = true
+        headerClipView.acceptsPoint = { [weak self] point in
+            guard let self else { return false }
+            for slot in self.pages.indices {
+                let frame = self.headerHosts[slot].view.frame
+                if frame.contains(point) {
+                    return CircularWeekHeaderHitPolicy.contains(
+                        CGPoint(x: point.x - frame.minX, y: point.y - frame.minY),
+                        width: frame.width,
+                        dayHeights: self.pages[slot].headerHitHeights,
+                        fallbackHeight: frame.height
+                    )
+                }
+            }
+            return false
+        }
         footerClipView.clipsToBounds = true
         bodyScrollView.clipsToBounds = true
         bodyScrollView.alwaysBounceVertical = true
@@ -234,6 +263,7 @@ final class CircularWeekTimelineContainerView: UIView,
     ) -> Bool {
         guard gestureRecognizer === horizontalPan,
               bounds.width > 0 else { return true }
+        guard !isSessionDragging else { return false }
         let velocity = horizontalPan.velocity(in: self)
         return abs(velocity.x)
             >= abs(velocity.y) * CircularWeekCarouselPolicy.horizontalDominance

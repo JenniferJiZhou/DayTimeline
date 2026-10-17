@@ -23,3 +23,122 @@ struct ActualSession: Identifiable, Codable, Hashable {
     var linkedDeadlineOccurrenceDueDate: Date? = nil
     var originRawValue: String? = nil
 }
+
+struct ScheduledPlanLink: Equatable, Hashable {
+    var eventID: UUID
+    var start: Date
+    var end: Date
+    var title: String
+    var categoryName: String
+    var location: String?
+    var note: String?
+
+    init(event: ScheduledEvent, start: Date? = nil, end: Date? = nil) {
+        eventID = event.id
+        self.start = start ?? event.startTime
+        self.end = end ?? event.endTime
+        title = event.title
+        categoryName = event.category.name
+        location = event.locationName
+        note = event.note
+    }
+
+    var occurrenceKey: String {
+        "\(eventID.uuidString)-\(Int64(start.timeIntervalSinceReferenceDate.rounded()))"
+    }
+}
+
+/// Preserves even older links whose planned snapshot is incomplete.
+struct ActualPlanLinkState: Equatable {
+    var eventID: UUID?
+    var start: Date?
+    var end: Date?
+    var title: String?
+    var categoryName: String?
+    var location: String?
+    var note: String?
+
+    init(session: ActualSession) {
+        eventID = session.linkedScheduledEventId
+        start = session.plannedOccurrenceStartTime
+        end = session.plannedOccurrenceEndTime
+        title = session.plannedTitleSnapshot
+        categoryName = session.plannedCategoryNameSnapshot
+        location = session.plannedLocationSnapshot
+        note = session.plannedNoteSnapshot
+    }
+
+    init(link: ScheduledPlanLink?) {
+        eventID = link?.eventID
+        start = link?.start
+        end = link?.end
+        title = link?.title
+        categoryName = link?.categoryName
+        location = link?.location
+        note = link?.note
+    }
+
+    func matches(_ link: ScheduledPlanLink) -> Bool {
+        eventID == link.eventID && start.map { abs($0.timeIntervalSince(link.start)) < 1 } == true
+    }
+}
+
+struct TimelineAssociationReceipt {
+    struct Change {
+        var actualID: UUID
+        var before: ActualPlanLinkState
+        var after: ActualPlanLinkState
+    }
+    var changes: [Change]
+}
+
+struct TimelineSessionReference: Equatable, Hashable, Identifiable {
+    enum Kind: String { case plan, actual }
+    var kind: Kind
+    var sourceID: UUID
+    var start: Date
+    var end: Date
+    var title: String
+    var id: String { "\(kind.rawValue)-\(sourceID)-\(start.timeIntervalSinceReferenceDate)" }
+    var duration: TimeInterval { end.timeIntervalSince(start) }
+}
+
+struct TimelineMoveReceipt {
+    var source: TimelineSessionReference
+    var moved: TimelineSessionReference
+    var detachedPlan: ScheduledEvent?
+    var associationChanges: [TimelineAssociationReceipt.Change] = []
+}
+
+enum TimelineSessionInteractionError: LocalizedError {
+    case missingRecord, changedRecord, invalidTime, alreadyLinked(String), saveFailed
+    var errorDescription: String? {
+        switch self {
+        case .missingRecord: "This session or plan no longer exists. Refresh the calendar and try again."
+        case .changedRecord: "This record changed. Refresh the calendar before trying again."
+        case .invalidTime: "The session must have a valid start and end time."
+        case let .alreadyLinked(title): "\(title) is already linked to another plan."
+        case .saveFailed: "The change could not be saved. Please try again."
+        }
+    }
+}
+
+enum TimelineSessionDragPolicy {
+    static func snappedStart(on day: Date, y: Double, hourHeight: Double, grabOffset: TimeInterval, calendar: Calendar) -> Date {
+        let seconds = y / max(hourHeight, 1) * 3600 - grabOffset
+        let minutes = Int((seconds / 300).rounded()) * 5
+        return calendar.date(byAdding: .minute, value: minutes, to: calendar.startOfDay(for: day)) ?? day
+    }
+}
+
+enum PlannedOccurrenceComparisonPolicy {
+    static func uniqueSnapshots(_ sessions: [ActualSession]) -> [ActualSession] {
+        var seen: [UUID: [Date]] = [:]
+        return sessions.filter { session in
+            guard let eventID = session.linkedScheduledEventId, let start = session.plannedOccurrenceStartTime else { return true }
+            if seen[eventID, default: []].contains(where: { abs($0.timeIntervalSince(start)) < 1 }) { return false }
+            seen[eventID, default: []].append(start)
+            return true
+        }
+    }
+}

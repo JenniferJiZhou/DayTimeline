@@ -595,6 +595,24 @@ enum TimelineTemporalBackgroundPolicy {
 }
 
 enum CalendarBackgroundPolicy {
+    static func headerOpacity(reduceTransparency: Bool) -> Double {
+        reduceTransparency ? 1 : 0.932
+    }
+
+    /// Only the Calendar tab adopts its canvas color in the macOS window toolbar.
+    static func windowToolbarBackground(
+        isCalendarActive: Bool,
+        selectedBackground: AppBackgroundChoice,
+        temporalBackground: TimelineTemporalBackgroundChoice,
+        systemColorScheme: ColorScheme
+    ) -> AppBackgroundChoice? {
+        guard isCalendarActive else { return nil }
+        let choice = effectiveBackground(selectedBackground: selectedBackground,
+                                         temporalBackground: temporalBackground,
+                                         systemColorScheme: systemColorScheme)
+        return choice.rgb == nil ? nil : choice
+    }
+
     static func backgroundAfterSelectingTemporal(
         _ temporalBackground: TimelineTemporalBackgroundChoice,
         currentBackground: AppBackgroundChoice

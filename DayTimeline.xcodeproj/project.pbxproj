@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        AC1700000000000000000001 /* MacTimelineCreationSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000002 /* MacTimelineCreationSurface.swift */; };
+        AC1700000000000000000003 /* TimelineCreationAutoscrollPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */; };
+        AC1700000000000000000005 /* SessionCreationTitlePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000006 /* SessionCreationTitlePolicy.swift */; };
+        AC1500000000000000000001 /* MacTimelineHourLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1500000000000000000002 /* MacTimelineHourLabels.swift */; };
+        AC1500000000000000000003 /* TimelineHourLabelLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1500000000000000000004 /* TimelineHourLabelLayout.swift */; };
+        AB7100000000000000000001 /* TimelineSessionInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7100000000000000000002 /* TimelineSessionInteraction.swift */; };
 		NCF000000000000000000001 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
 		NCF000000000000000000002 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
 		NCF000000000000000000003 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
@@ -211,6 +217,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        AC1700000000000000000002 /* MacTimelineCreationSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTimelineCreationSurface.swift; sourceTree = "<group>"; };
+        AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCreationAutoscrollPolicy.swift; sourceTree = "<group>"; };
+        AC1700000000000000000006 /* SessionCreationTitlePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCreationTitlePolicy.swift; sourceTree = "<group>"; };
+        AC1500000000000000000002 /* MacTimelineHourLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTimelineHourLabels.swift; sourceTree = "<group>"; };
+        AC1500000000000000000004 /* TimelineHourLabelLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineHourLabelLayout.swift; sourceTree = "<group>"; };
+        AB7100000000000000000002 /* TimelineSessionInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSessionInteraction.swift; sourceTree = "<group>"; };
 		NCF000000000000000000011 /* Neucha.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Neucha.ttf"; sourceTree = "<group>"; };
 		NCF000000000000000000012 /* OFL-Neucha.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Neucha.txt"; sourceTree = "<group>"; };
 		LCF000000000000000000011 /* LongCang-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LongCang-Regular.ttf"; sourceTree = "<group>"; };
@@ -449,6 +461,7 @@
 				B10000000000000000000034 /* FocusTimerState.swift */,
 				B1000000000000000000003A /* FocusItemSourceKind.swift */,
 				B1000000000000000000003F /* PersonalTaskKind.swift */,
+                AC1700000000000000000006 /* SessionCreationTitlePolicy.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -480,6 +493,8 @@
 				LCB000000000000000000003 /* AppCaptureLiveActivityManager.swift */,
 				B10000000000000000000006 /* DateFormatting.swift */,
 				B10000000000000000000007 /* TimelineLayout.swift */,
+                AC1500000000000000000004 /* TimelineHourLabelLayout.swift */,
+                AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */,
 				CWP000000000000000000002 /* CircularWeekCarouselPolicy.swift */,
 				CWW000000000000000000002 /* CircularWeekWorkingSet.swift */,
 				B10000000000000000000014 /* TimelineOverlapLayout.swift */,
@@ -556,6 +571,9 @@
 				B1000000000000000000000F /* NoteEditorView.swift */,
 				B10000000000000000000010 /* TimelineAddRequest.swift */,
 				B10000000000000000000011 /* SelectedTimelineItem.swift */,
+                AB7100000000000000000002 /* TimelineSessionInteraction.swift */,
+                AC1500000000000000000002 /* MacTimelineHourLabels.swift */,
+                AC1700000000000000000002 /* MacTimelineCreationSurface.swift */,
 				B1000000000000000000002F /* LifeCategoryManagerView.swift */,
 				B10000000000000000000030 /* LifeCategoryPickerControl.swift */,
 				B10000000000000000000031 /* DeadlineCategoryManagerView.swift */,
@@ -861,6 +879,9 @@
 				DTI000000000000000000001 /* DayTimelineCommandInbox.swift in Sources */,
 				A10000000000000000000006 /* DateFormatting.swift in Sources */,
 				A10000000000000000000007 /* TimelineLayout.swift in Sources */,
+                AC1500000000000000000003 /* TimelineHourLabelLayout.swift in Sources */,
+                AC1700000000000000000003 /* TimelineCreationAutoscrollPolicy.swift in Sources */,
+                AC1700000000000000000005 /* SessionCreationTitlePolicy.swift in Sources */,
 				WTM000000000000000000001 /* WeekTimelineSnapshot.swift in Sources */,
 				A10000000000000000000008 /* RootView.swift in Sources */,
 				A10000000000000000000009 /* DayTimelineView.swift in Sources */,
@@ -869,6 +890,9 @@
 				A1000000000000000000000E /* NoteEditorView.swift in Sources */,
 				A1000000000000000000000F /* TimelineAddRequest.swift in Sources */,
 				A10000000000000000000010 /* SelectedTimelineItem.swift in Sources */,
+                AB7100000000000000000001 /* TimelineSessionInteraction.swift in Sources */,
+                AC1500000000000000000001 /* MacTimelineHourLabels.swift in Sources */,
+                AC1700000000000000000001 /* MacTimelineCreationSurface.swift in Sources */,
 				A10000000000000000000011 /* EditScheduledEventView.swift in Sources */,
 				A10000000000000000000012 /* EditActualSessionView.swift in Sources */,
 				A10000000000000000000013 /* TimelineOverlapLayout.swift in Sources */,

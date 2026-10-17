@@ -13,6 +13,7 @@ struct LifeCategoryPickerControl: View {
     var fallbackCategories: [LifeCategory]
     var disabledCategoryIDs: Set<UUID> = []
     var selectableCategoryIDs: Set<UUID>? = nil
+    var onDismiss: (() -> Void)? = nil
 
     @Query(sort: \PersistedLifeCategory.sortOrder)
     private var persistedCategories: [PersistedLifeCategory]
@@ -58,7 +59,7 @@ struct LifeCategoryPickerControl: View {
         .onAppear {
             ensureSelection()
         }
-        .sheet(isPresented: $isShowingPicker) {
+        .sheet(isPresented: $isShowingPicker, onDismiss: onDismiss) {
             LifeCategoryPickerSheet(
                 queriedCategories: persistedCategories,
                 fallbackCategories: fallbackCategories,

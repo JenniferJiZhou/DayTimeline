@@ -4,6 +4,14 @@ import Foundation
 @main
 enum TimelineInteractionPolicyTests {
     static func main() {
+        // Only Friday has a memo. Empty columns must allow interaction with the
+        // calendar beneath, while Friday's chip still receives its clicks.
+        let heights: [CGFloat] = [38, 38, 38, 38, 68, 38, 38]
+        assert(!CircularWeekHeaderHitPolicy.contains(.init(x: 150, y: 50), width: 700, dayHeights: heights, fallbackHeight: 100))
+        assert(CircularWeekHeaderHitPolicy.contains(.init(x: 450, y: 50), width: 700, dayHeights: heights, fallbackHeight: 100))
+        assert(!CircularWeekHeaderHitPolicy.contains(.init(x: 450, y: 68), width: 700, dayHeights: heights, fallbackHeight: 100))
+        assert(CircularWeekHeaderHitPolicy.contains(.init(x: 650, y: 20), width: 700, dayHeights: heights, fallbackHeight: 100))
+        assert(!CircularWeekHeaderHitPolicy.contains(.init(x: 700, y: 20), width: 700, dayHeights: heights, fallbackHeight: 100))
         assert(
             TimelineInteractionPolicy.timelineYPosition(16, topInset: 16) == 0
         )
@@ -187,6 +195,25 @@ enum TimelineInteractionPolicyTests {
                 footerHeight: 60
             )
         )
+        assert(
+            CircularWeekOverlayLayoutPolicy.layout(
+                containerHeight: 700,
+                headerHeight: 150,
+                headerSurfaceHeight: 38,
+                footerHeight: 60,
+                topOverlayInset: 110
+            ) == .init(
+                headerHeight: 150,
+                bodyOriginY: 0,
+                bodyHeight: 700,
+                footerOriginY: 640,
+                footerHeight: 60,
+                headerOriginY: 110
+            ), "The actual calendar must run behind both headers, while the footer stays fixed"
+        )
+        assert(CalendarChromeLayoutPolicy.scrollOffset(for: 448, topInset: 148, documentHeight: 1344, viewportHeight: 700) == 300)
+        assert(CalendarChromeLayoutPolicy.scrollOffset(for: 0, topInset: 148, documentHeight: 1344, viewportHeight: 700) == -148,
+               "Midnight must remain reachable below the overlay")
         assert(
             CircularWeekOverlayLayoutPolicy.layout(
                 containerHeight: 40,

@@ -177,12 +177,29 @@ struct CircularWeekPageRenderKey: Equatable {
     var footerHeight: CGFloat
 }
 
+enum CircularWeekHeaderHitPolicy {
+    static func contains(_ point: CGPoint, width: CGFloat, dayHeights: [CGFloat], fallbackHeight: CGFloat) -> Bool {
+        guard width > 0, point.x >= 0, point.x < width, point.y >= 0 else { return false }
+        guard !dayHeights.isEmpty else { return point.y < fallbackHeight }
+        let column = min(Int(point.x / width * CGFloat(dayHeights.count)), dayHeights.count - 1)
+        return point.y < dayHeights[column]
+    }
+}
+
 struct CircularWeekOverlayLayout: Equatable {
     var headerHeight: CGFloat
     var bodyOriginY: CGFloat
     var bodyHeight: CGFloat
     var footerOriginY: CGFloat
     var footerHeight: CGFloat
+    var headerOriginY: CGFloat = 0
+}
+
+enum CalendarChromeLayoutPolicy {
+    static func scrollOffset(for offset: CGFloat, topInset: CGFloat, documentHeight: CGFloat, viewportHeight: CGFloat) -> CGFloat {
+        let inset = max(topInset, 0)
+        return min(max(offset - inset, -inset), max(documentHeight - viewportHeight, -inset))
+    }
 }
 
 enum CircularWeekOverlayLayoutPolicy {
@@ -190,11 +207,13 @@ enum CircularWeekOverlayLayoutPolicy {
         containerHeight: CGFloat,
         headerHeight: CGFloat,
         headerSurfaceHeight: CGFloat,
-        footerHeight: CGFloat
+        footerHeight: CGFloat,
+        topOverlayInset: CGFloat? = nil
     ) -> CircularWeekOverlayLayout {
         let container = max(containerHeight, 0)
-        let surface = min(max(headerSurfaceHeight, 0), container)
-        let resolvedHeader = min(max(headerHeight, 0), container)
+        let headerOrigin = min(max(topOverlayInset ?? 0, 0), container)
+        let surface = topOverlayInset == nil ? min(max(headerSurfaceHeight, 0), container) : 0
+        let resolvedHeader = min(max(headerHeight, 0), max(container - headerOrigin, 0))
         let availableOverlayHeight = max(container - surface, 0)
         let resolvedFooter = min(max(footerHeight, 0), availableOverlayHeight)
 
@@ -203,7 +222,8 @@ enum CircularWeekOverlayLayoutPolicy {
             bodyOriginY: surface,
             bodyHeight: availableOverlayHeight,
             footerOriginY: container - resolvedFooter,
-            footerHeight: resolvedFooter
+            footerHeight: resolvedFooter,
+            headerOriginY: headerOrigin
         )
     }
 }

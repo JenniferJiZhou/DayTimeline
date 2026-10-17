@@ -26,8 +26,8 @@ private final class WeekTimelineGutterState: ObservableObject {
 
 @MainActor
 private final class WeekTimelineViewportState: ObservableObject {
-    @Published private(set) var headerHeight: CGFloat = 42
-    @Published private(set) var headerSurfaceHeight: CGFloat = 42
+    @Published private(set) var headerHeight: CGFloat = 38
+    @Published private(set) var headerSurfaceHeight: CGFloat = 38
     @Published private(set) var footerHeight: CGFloat = 42
     let gutterState = WeekTimelineGutterState()
 
@@ -52,10 +52,10 @@ private final class WeekTimelineViewportState: ObservableObject {
 
     private func recomputeCommonMetrics() {
         let visible = visibleLogicalIndices.compactMap { metrics[$0] }
-        headerHeight = max(42, visible.map(\.header).max() ?? 42)
+        headerHeight = max(38, visible.map(\.header).max() ?? 38)
         headerSurfaceHeight = min(
             headerHeight,
-            max(42, visible.map(\.headerSurface).max() ?? 42)
+            max(38, visible.map(\.headerSurface).max() ?? 38)
         )
         footerHeight = max(42, visible.map(\.footer).max() ?? 42)
     }
@@ -128,7 +128,9 @@ private struct PersonalTaskLinkSignature: Equatable {
 }
 
 struct WeekTimelineView: View {
+    @Environment(TimelineSessionInteraction.self) private var sessionInteraction
     let store: CalendarStore
+    var actualSelection: ActualCalendarSelection?
     @Binding var anchorDate: Date
     @Binding var viewMode: CalendarViewMode
     @State private var displayMode: WeekDisplayMode = .timeline
@@ -141,6 +143,12 @@ struct WeekTimelineView: View {
     @State private var circularContentVersion = 0
     @State private var circularVerticalRequest: CircularWeekVerticalRequest?
     @StateObject private var virtualViewportState = WeekTimelineViewportState()
+    #if os(macOS)
+    @AppStorage(CustomAppearancePreferences.backgroundChoiceKey)
+    private var backgroundChoiceRawValue = AppBackgroundChoice.system.rawValue
+    @AppStorage(CustomAppearancePreferences.temporalBackgroundChoiceKey)
+    private var temporalBackgroundChoiceRawValue = TimelineTemporalBackgroundChoice.off.rawValue
+    #endif
     @State private var selectedDetailItem: SelectedTimelineItem?
     @State private var pendingEditItem: SelectedTimelineItem?
     @State private var selectedDeadline: DeadlineItem?
@@ -175,9 +183,11 @@ struct WeekTimelineView: View {
         onCreateEntry: @escaping (TimelineAddRequest) -> Void = { _ in },
         onSelectItem: @escaping (SelectedTimelineItem) -> Void = { _ in },
         onSelectDate: @escaping (Date) -> Void = { _ in },
-        onShowQuickCalendar: @escaping () -> Void = {}
+        onShowQuickCalendar: @escaping () -> Void = {},
+        actualSelection: ActualCalendarSelection? = nil
     ) {
         self.store = store
+        self.actualSelection = actualSelection
         _anchorDate = anchorDate
         _viewMode = viewMode
         self.calendar = MondayFirstWeekPolicy.calendar(from: calendar)
@@ -189,10 +199,10 @@ struct WeekTimelineView: View {
 
     var body: some View {
         let _ = store.timeContext // re-render on day rollover and time-zone changes
-        VStack(spacing: 0) {
+        CalendarChromeOverlay(enabled: displayMode == .timeline && actualSelection == nil) {
             header
-
-            content
+        } canvas: { topInset in
+            content(topOverlayInset: topInset)
         }
         // Outside the displayMode switch so edits made in list mode still
         // refresh the timeline's cached working set.
@@ -336,7 +346,7 @@ struct WeekTimelineView: View {
             Spacer()
 
             Picker("View Mode", selection: $viewMode) {
-                ForEach(CalendarViewMode.allCases) { mode in
+                ForEach(actualSelection == nil ? CalendarViewMode.allCases : [.day, .week]) { mode in
                     Text(mode.rawValue).tag(mode)
                 }
             }
@@ -344,11 +354,13 @@ struct WeekTimelineView: View {
             .labelsHidden()
             .fixedSize()
 
+            if actualSelection == nil {
             Button(displayModeToggleTitle) {
                 toggleDisplayMode()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            }
 
             Button("Now") {
                 let now = Date()
@@ -368,38 +380,50 @@ struct WeekTimelineView: View {
             .controlSize(.small)
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
+        .calendarHeaderVerticalPadding(10, macBottomPadding: 6)
         .calendarHeaderSurface()
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(topOverlayInset: CGFloat) -> some View {
         switch displayMode {
         case .list:
             weekListContent
         case .timeline:
-            circularTimelineContent
+            circularTimelineContent(topOverlayInset: topOverlayInset)
         }
     }
 
-    private var circularTimelineContent: some View {
+    private func circularTimelineContent(topOverlayInset: CGFloat) -> some View {
         HStack(spacing: 0) {
+            #if !os(macOS)
             WeekTimelineFixedGutter(viewportState: virtualViewportState)
+            #endif
 
             CircularWeekTimelineHost(
                 pages: circularTimelinePages,
                 initialPosition: circularLogicalPosition,
                 verticalRequest: circularVerticalRequest,
                 contentVersion: circularContentVersion,
+                isSessionDragging: sessionInteraction.isActivelyDragging,
+                topOverlayInset: actualSelection == nil ? topOverlayInset : nil,
                 callbacks: CircularWeekTimelineCallbacks(
                     onHorizontalIntent: handleHorizontalIntent,
                     onPositionChanged: handleCircularPositionChanged,
                     onSettled: handleCircularPositionChanged,
                     onVerticalOffsetChanged: { offset in
+                        #if !os(macOS)
                         virtualViewportState.gutterState.schedule(offset)
+                        #endif
                     }
                 )
             )
+            #if os(macOS)
+            .macRightHourLabels(weekZeroStart: circularBaseWeekStart ?? focusedWeekStart, calendar: calendar,
+                background: AppBackgroundChoice.resolved(rawValue: backgroundChoiceRawValue),
+                temporalBackground: AppBackgroundChoice.resolved(rawValue: backgroundChoiceRawValue) == .system
+                    ? TimelineTemporalBackgroundChoice.resolved(rawValue: temporalBackgroundChoiceRawValue) : .off)
+            #endif
         }
         .onAppear {
             initializeCircularTimelineIfNeeded()
@@ -464,6 +488,8 @@ struct WeekTimelineView: View {
             weeks: [week],
             calendar: calendar,
             logicalIndex: logicalIndex,
+            sessionInteraction: sessionInteraction,
+            actualSelection: actualSelection,
             onCreateEntry: onCreateEntry,
             onSelectItem: selectTimelineItem,
             onSelectDate: onSelectDate,
@@ -746,10 +772,10 @@ struct WeekTimelineView: View {
             )
         }
 
-        let scheduledForDay = scheduledOccurrences.filter {
+        let scheduledForDay = actualSelection == nil ? scheduledOccurrences.filter {
             $0.occurrenceStartTime < dayInterval.end
                 && $0.occurrenceEndTime > dayInterval.start
-        }
+        } : []
         let actualForDay = actualSessions.filter {
             $0.startTime < dayInterval.end && $0.endTime > dayInterval.start
         }
@@ -764,9 +790,9 @@ struct WeekTimelineView: View {
                 scheduledOccurrences: scheduledForDay.filter { !$0.event.isAllDay },
                 actualSessions: actualForDay
             ),
-            deadlines: deadlinesForDay,
-            highImportanceMemos: highImportanceMemos(for: date),
-            tinyTasks: store.tinyTasks
+            deadlines: actualSelection == nil ? deadlinesForDay : [],
+            highImportanceMemos: actualSelection == nil ? highImportanceMemos(for: date) : [],
+            tinyTasks: actualSelection == nil ? store.tinyTasks : []
         )
     }
 
@@ -1156,6 +1182,10 @@ struct WeekTimelineView: View {
     }
 
     private func selectTimelineItem(_ item: SelectedTimelineItem) {
+        if let actualSelection, case let .actualSession(id) = item {
+            actualSelection.toggle(id)
+            return
+        }
         selectedDetailItem = item
     }
 
@@ -1204,6 +1234,8 @@ private struct WeekTimelinePage: View {
     var weeks: [WeekTimelineBufferWeek]
     var calendar: Calendar
     var logicalIndex: Int
+    var sessionInteraction: TimelineSessionInteraction
+    var actualSelection: ActualCalendarSelection?
     var onCreateEntry: (TimelineAddRequest) -> Void
     var onSelectItem: (SelectedTimelineItem) -> Void
     var onSelectDate: (Date) -> Void
@@ -1264,7 +1296,10 @@ private struct WeekTimelinePage: View {
     }
 
     private var deadlineHeaderHeight: CGFloat {
-        let rowCount = maxDeadlineHeaderRowCount
+        deadlineHeaderHeight(rowCount: maxDeadlineHeaderRowCount)
+    }
+
+    private func deadlineHeaderHeight(rowCount: Int) -> CGFloat {
         guard rowCount > 0 else {
             return 0
         }
@@ -1301,6 +1336,20 @@ private struct WeekTimelinePage: View {
         )
     }
 
+    private func dayHeaderBandLayout(for day: WeekTimelineDay) -> WeekHeaderBandLayout {
+        WeekHeaderBandLayoutPolicy.layout(
+            dayTitleHeight: dayTitleHeaderHeight,
+            highImportanceHeight: WeekHeaderFloatingItemLayoutPolicy.height(
+                rowCount: highImportanceDisplayRowCount(for: day) + day.allDayEvents.count,
+                rowHeight: highImportanceRowHeight,
+                rowSpacing: floatingItemRowSpacing,
+                verticalPadding: floatingItemVerticalPadding
+            ),
+            allDayHeight: 0,
+            floatingDeadlineHeight: deadlineHeaderHeight(rowCount: deadlineDisplayRowCount(for: day))
+        )
+    }
+
     private var maxDeadlineHeaderRowCount: Int {
         allDays.map(deadlineDisplayRowCount).max() ?? 0
     }
@@ -1317,7 +1366,7 @@ private struct WeekTimelinePage: View {
     }
 
     private var tinyFooterRowHeight: CGFloat {
-        maxTinyFooterHeight + tinyFooterOuterPadding * 2
+        actualSelection == nil ? maxTinyFooterHeight + tinyFooterOuterPadding * 2 : 0
     }
 
     private var maxTinyFooterHeight: CGFloat {
@@ -1358,6 +1407,8 @@ private struct WeekTimelinePage: View {
             }
         }
         .frame(height: totalHeight)
+        .onChange(of: focusedDays.map(\.date)) { _, _ in dragSelection = nil }
+        .onDisappear { dragSelection = nil }
     }
 
     private var footerBand: some View {
@@ -1374,7 +1425,10 @@ private struct WeekTimelinePage: View {
         WeekTimelinePageBands.make(
             logicalIndex: logicalIndex,
             headerHeight: stickyHeaderHeight,
-            headerSurfaceHeight: headerBandLayout.surfaceHeight,
+            // Every column shares the same time origin. Each day's own header
+            // overlays that grid, instead of reserving a whole-week memo row.
+            headerSurfaceHeight: dayTitleHeaderHeight,
+            headerHitHeights: focusedDays.map { dayHeaderBandLayout(for: $0).totalHeight },
             bodyHeight: totalHeight,
             footerHeight: tinyFooterRowHeight,
             contentToken: contentToken,
@@ -1659,6 +1713,12 @@ private struct WeekTimelinePage: View {
                     height: hitTargetHeight,
                     alignment: .topLeading
                 )
+                .timelineSessionDrag(positionedItem.item.sessionReference, interaction: sessionInteraction, day: day.date, originY: positionedItem.y, visibleStart: positionedItem.visibleStart, hourHeight: hourHeight, calendar: calendar, isEnabled: actualSelection == nil, onTap: { onSelectItem(positionedItem.item.selection) })
+                .overlay { ActualSelectionMark(selection: actualSelection, actualID: positionedItem.item.sessionReference.sourceID) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(positionedItem.item.title), \(DateFormatting.clockTime24Hour(positionedItem.item.startTime, calendar: calendar))–\(DateFormatting.clockTime24Hour(positionedItem.item.endTime, calendar: calendar))")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onSelectItem(positionedItem.item.selection) }
                 .offset(
                     x: blockXOffset(
                         for: positionedItem,
@@ -1670,8 +1730,10 @@ private struct WeekTimelinePage: View {
 
             nowIndicator(for: day.date, currentTime: currentTime, width: width)
                 .allowsHitTesting(false)
+            TimelineSessionDragPreview(interaction: sessionInteraction, day: day.date, width: width, hourHeight: hourHeight, calendar: calendar)
         }
         .frame(width: width, height: totalHeight, alignment: .topLeading)
+        .timelineSessionDrop(interaction: sessionInteraction, day: day.date, hourHeight: hourHeight, calendar: calendar)
         .overlay(alignment: .trailing) {
             timelineVerticalGridLine(for: day.date, currentTime: currentTime)
                 .frame(width: 1.25, height: totalHeight)
@@ -1855,7 +1917,30 @@ private struct WeekTimelinePage: View {
     }
 
     private func blankTimelineTapLayer(for date: Date, width: CGFloat) -> some View {
-        let layer = Rectangle()
+        #if os(macOS)
+        return MacTimelineCreationSurface(
+            bottomOcclusion: tinyFooterRowHeight,
+            onTap: { handleBlankTimelineTap(at: $0, on: date) },
+            onChange: { startY, currentY in
+                let selection = TimelineDragSelection(day: date, startY: startY,
+                    currentY: currentY, hourHeight: hourHeight, calendar: calendar)
+                if dragSelection != selection { dragSelection = selection }
+            },
+            onEnd: { startY, currentY in
+                let selection = TimelineDragSelection(day: date, startY: startY,
+                    currentY: currentY, hourHeight: hourHeight, calendar: calendar)
+                dragSelection = nil
+                guard let selection else { return }
+                onCreateEntry(TimelineAddRequest(kind: .forStartTime(selection.startTime(calendar: calendar)),
+                    startTime: selection.startTime(calendar: calendar), endTime: selection.endTime(calendar: calendar)))
+            },
+            onCancel: { dragSelection = nil }
+        )
+        .id(date)
+        .frame(width: width, height: totalHeight)
+        .accessibilityLabel("Add time block")
+        #else
+        return Rectangle()
             .fill(Color.clear)
             .frame(width: width, height: totalHeight)
             .contentShape(Rectangle())
@@ -1867,10 +1952,6 @@ private struct WeekTimelinePage: View {
             )
             .accessibilityLabel("Add time block")
 
-        #if os(macOS)
-        return layer.simultaneousGesture(timelineDragGesture(for: date))
-        #else
-        return layer
         #endif
     }
 
@@ -1923,44 +2004,9 @@ private struct WeekTimelinePage: View {
         }
     }
 
-    #if os(macOS)
-    private func timelineDragGesture(for date: Date) -> some Gesture {
-        DragGesture(minimumDistance: 6, coordinateSpace: .local)
-            .onChanged { value in
-                dragSelection = TimelineDragSelection(
-                    day: date,
-                    startY: value.startLocation.y,
-                    currentY: value.location.y,
-                    hourHeight: hourHeight,
-                    calendar: calendar
-                )
-            }
-            .onEnded { value in
-                let selection = TimelineDragSelection(
-                    day: date,
-                    startY: value.startLocation.y,
-                    currentY: value.location.y,
-                    hourHeight: hourHeight,
-                    calendar: calendar
-                )
-                dragSelection = nil
-
-                guard let selection else {
-                    return
-                }
-
-                onCreateEntry(
-                    TimelineAddRequest(
-                        kind: .forStartTime(selection.startTime(calendar: calendar)),
-                        startTime: selection.startTime(calendar: calendar),
-                        endTime: selection.endTime(calendar: calendar)
-                    )
-                )
-            }
-    }
-    #endif
-
     private func stickyDayHeader(_ day: WeekTimelineDay, width: CGFloat) -> some View {
+        let dayLayout = dayHeaderBandLayout(for: day)
+        let floatingHeight = dayLayout.surfaceHeight - dayTitleHeaderHeight
         let usesNarrowTitle = width < 64
         let dividerLayout = WeekHeaderVerticalDividerPolicy.layout(
             stickyHeaderHeight: stickyHeaderHeight,
@@ -2002,20 +2048,20 @@ private struct WeekTimelinePage: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens this day in Day view")
+                .calendarHeaderSurface()
 
-                if floatingItemHeaderHeight > 0 {
+                if floatingHeight > 0 {
                     floatingItemHeaderRows(for: day)
                         .frame(
                             width: width,
-                            height: floatingItemHeaderHeight,
+                            height: floatingHeight,
                             alignment: .topLeading
                         )
                 }
             }
-            .frame(width: width, height: headerBandLayout.surfaceHeight, alignment: .top)
-            .calendarHeaderSurface()
+            .frame(width: width, height: dayLayout.surfaceHeight, alignment: .top)
 
-            floatingDeadlineBand(for: day, width: width)
+            floatingDeadlineBand(for: day, width: width, height: dayLayout.floatingDeadlineHeight)
         }
         .frame(width: width, height: stickyHeaderHeight, alignment: .top)
         .overlay(alignment: .topTrailing) {
@@ -2037,7 +2083,8 @@ private struct WeekTimelinePage: View {
 
     private func floatingDeadlineBand(
         for day: WeekTimelineDay,
-        width: CGFloat
+        width: CGFloat,
+        height: CGFloat
     ) -> some View {
         let background = floatingDeadlineBackgroundChoice(for: day.date)
         let foreground = CalendarBackgroundPolicy.foregroundRGB(
@@ -2053,7 +2100,7 @@ private struct WeekTimelinePage: View {
                 deadlineHeaderRows(for: day)
                     .frame(
                         width: width - 8,
-                        height: deadlineHeaderHeight - deadlineOuterVerticalPadding * 2,
+                        height: max(height - deadlineOuterVerticalPadding * 2, 0),
                         alignment: .topLeading
                     )
                     .background(
@@ -2071,7 +2118,7 @@ private struct WeekTimelinePage: View {
         }
         .frame(
             width: width,
-            height: headerBandLayout.floatingDeadlineHeight,
+            height: height,
             alignment: .topLeading
         )
         .environment(\.colorScheme, background.calendarColorScheme ?? systemColorScheme)
@@ -2090,12 +2137,19 @@ private struct WeekTimelinePage: View {
     private func floatingItemHeaderRows(for day: WeekTimelineDay) -> some View {
         let visibleMemos = Array(day.highImportanceMemos.prefix(maxVisibleHighImportanceMemos))
         let hiddenCount = max(0, day.highImportanceMemos.count - visibleMemos.count)
+        let background = floatingDeadlineBackgroundChoice(for: day.date)
+        let foreground = CalendarBackgroundPolicy.foregroundRGB(
+            for: background,
+            selectedBackground: selectedBackgroundChoice,
+            temporalBackground: selectedTemporalBackgroundChoice
+        )?.color ?? Color.primary
 
         return VStack(alignment: .leading, spacing: floatingItemRowSpacing) {
             ForEach(visibleMemos, id: \.id) { memo in
                 HighImportanceMemoChipView(
                     memo: memo,
                     isCompact: true,
+                    foregroundColor: foreground,
                     onToggle: {
                         onToggleTinyTask(memo)
                     },
@@ -2141,6 +2195,7 @@ private struct WeekTimelinePage: View {
         }
         .padding(.horizontal, 5)
         .padding(.vertical, floatingItemVerticalPadding)
+        .environment(\.colorScheme, background.calendarColorScheme ?? systemColorScheme)
     }
 
     private func highImportanceDisplayRowCount(for day: WeekTimelineDay) -> Int {

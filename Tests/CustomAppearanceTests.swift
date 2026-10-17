@@ -338,6 +338,29 @@ enum CustomAppearanceTests {
         assert(AppBackgroundChoice.system.rgb == nil)
 
         assert(AppBackgroundChoice.system.calendarHeaderSurfaceStyle == .systemSecondary)
+        assert(CalendarBackgroundPolicy.headerOpacity(reduceTransparency: false) == 0.932)
+        assert(CalendarBackgroundPolicy.headerOpacity(reduceTransparency: true) == 1)
+
+        assert(CalendarBackgroundPolicy.windowToolbarBackground(
+            isCalendarActive: true, selectedBackground: .seaBlue, temporalBackground: .off,
+            systemColorScheme: .dark
+        ) == .seaBlue, "Calendar chrome must match its solid canvas")
+        assert(CalendarBackgroundPolicy.windowToolbarBackground(
+            isCalendarActive: false, selectedBackground: .seaBlue, temporalBackground: .off,
+            systemColorScheme: .dark
+        ) == nil, "Timer, Tasks and Stats must retain system chrome")
+        assert(CalendarBackgroundPolicy.windowToolbarBackground(
+            isCalendarActive: true, selectedBackground: .system, temporalBackground: .off,
+            systemColorScheme: .dark
+        ) == nil)
+        assert(CalendarBackgroundPolicy.windowToolbarBackground(
+            isCalendarActive: true, selectedBackground: .system, temporalBackground: .seaBlueBeige,
+            systemColorScheme: .dark
+        ) == .seaBlue)
+        assert(CalendarBackgroundPolicy.windowToolbarBackground(
+            isCalendarActive: true, selectedBackground: .system, temporalBackground: .seaBlueBeige,
+            systemColorScheme: .light
+        ) == .beige)
 
         guard case let .solid(darkGreenSurface) = AppBackgroundChoice.darkGreen.calendarHeaderSurfaceStyle else {
             assertionFailure("Dark Green must resolve to an opaque solid header surface")

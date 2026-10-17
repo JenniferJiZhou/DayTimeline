@@ -22,7 +22,7 @@ enum WeekDisplayModeRefreshSourceTests {
             to: "    private var header: some View {"
         )
         let timeline = section(
-            from: "    private var circularTimelineContent: some View {",
+            from: "    private func circularTimelineContent(",
             to: "    private var circularTimelinePages:"
         )
         precondition(body.contains(".onChange(of: store.contentRevision)"),
