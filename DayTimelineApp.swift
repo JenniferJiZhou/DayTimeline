@@ -389,6 +389,8 @@ private enum DayTimelinePersistence {
             PersistedMatrixRow.self,
             PersistedMatrixItem.self,
             PersistedMatrixTransition.self,
+            PersistedHabit.self,
+            PersistedHabitEntry.self,
         ])
     }
 

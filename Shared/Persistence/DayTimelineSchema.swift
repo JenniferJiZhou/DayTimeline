@@ -1,20 +1,23 @@
 import SwiftData
 
 // Versioned schema for both SwiftData stores (the CloudKit-synced store and the
-// device-local store). Opening the container with `DayTimelineMigrationPlan`
-// means a model change is migrated by an explicit stage instead of relying on
-// SwiftData to infer it; an inferred migration that fails leaves the stores
-// unopenable.
+// device-local store). Both stores are opened with `DayTimelineMigrationPlan`.
 //
 // Rules for changing a @Model:
 // - Give every new stored property a default value (or make it optional).
 //   CloudKit requires this for synced models, and it keeps lightweight
 //   migration possible for local ones.
 // - Never rename or retype a synced property. CloudKit schemas can only grow.
-// - For any change beyond adding a defaulted property: freeze the current
-//   model classes as nested types inside `DayTimelineSchemaV1`, add a
-//   `DayTimelineSchemaV2` listing the new classes, and add a stage to
-//   `DayTimelineMigrationPlan`.
+// - While the plan has no stages, new models and new defaulted (or optional)
+//   properties go straight into `DayTimelineSchemaV1`; SwiftData infers the
+//   lightweight migration. Habits were added this way.
+// - Once the plan has a stage, the store must match one listed version exactly
+//   or it fails to open ("Cannot use staged migration with an unknown model
+//   version"). From then on every model change, even one defaulted property,
+//   needs a new version, and each older version must list frozen copies of its
+//   classes instead of sharing the live ones. Only add a stage for a change
+//   lightweight inference cannot handle. See
+//   docs/diagnostics/2026-10-17-habits-schema-migration.md.
 enum DayTimelineSchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
 
@@ -39,6 +42,8 @@ enum DayTimelineSchemaV1: VersionedSchema {
             PersistedMatrixRow.self,
             PersistedMatrixItem.self,
             PersistedMatrixTransition.self,
+            PersistedHabit.self,
+            PersistedHabitEntry.self,
         ]
     }
 }

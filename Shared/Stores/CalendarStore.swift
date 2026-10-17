@@ -1561,6 +1561,8 @@ final class CalendarStore {
     /// so this wipes all devices on the account, not just this one.
     func eraseAllData() {
         do {
+            try deleteAll(PersistedHabitEntry.self)
+            try deleteAll(PersistedHabit.self)
             try deleteAll(PersistedPendingAppSession.self)
             try deleteAll(PersistedAppCaptureEvent.self)
             try deleteAll(PersistedAppCaptureTemplate.self)
