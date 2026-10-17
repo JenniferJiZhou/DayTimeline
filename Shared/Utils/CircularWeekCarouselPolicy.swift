@@ -97,3 +97,26 @@ enum CircularWeekCarouselPolicy {
         return .snapWeek(target: target)
     }
 }
+
+enum CircularWeekSlotAssignment {
+    /// Which old host slot each new page should take, followed by the slots
+    /// left over. A page that was already on screen keeps its host, so only
+    /// the genuinely new week is re-rendered. Matching in one pass let an
+    /// unmatched page take a host another page still needed, which rebuilt
+    /// all three weeks when moving to an earlier week.
+    static func sourceSlots(previous: [Int], next: [Int], slotCount: Int = 3) -> [Int] {
+        var assigned = [Int?](repeating: nil, count: next.count)
+        var free = Array(0..<slotCount)
+        for (index, page) in next.enumerated() {
+            guard let slot = previous.firstIndex(of: page),
+                  slot < slotCount,
+                  let freeIndex = free.firstIndex(of: slot) else { continue }
+            assigned[index] = slot
+            free.remove(at: freeIndex)
+        }
+        for index in assigned.indices where assigned[index] == nil {
+            assigned[index] = free.removeFirst()
+        }
+        return assigned.compactMap { $0 } + free
+    }
+}

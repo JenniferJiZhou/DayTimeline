@@ -22,5 +22,8 @@ enum CircularWeekHostSourceTests {
         assert(!mac.contains("reloadData"))
         assert(ios.contains("CircularWeekCarouselPolicy.release"))
         assert(mac.contains("CircularWeekCarouselPolicy.release"))
+        // Both hosts keep on-screen weeks in their hosts when the window moves.
+        precondition(ios.contains("CircularWeekSlotAssignment.sourceSlots"))
+        precondition(mac.contains("CircularWeekSlotAssignment.sourceSlots"))
     }
 }

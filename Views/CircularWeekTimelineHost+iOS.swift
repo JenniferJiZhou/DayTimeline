@@ -177,31 +177,14 @@ final class CircularWeekTimelineContainerView: UIView,
         let oldHostKeys = hostKeys
         pages = Array(sorted.prefix(3))
 
-        var unusedSlots = Array(0..<3)
-        var reorderedHeaderHosts: [UIHostingController<AnyView>] = []
-        var reorderedBodyHosts: [UIHostingController<AnyView>] = []
-        var reorderedFooterHosts: [UIHostingController<AnyView>] = []
-        var reorderedKeys: [CircularWeekPageRenderKey?] = []
-
-        for page in pages {
-            let matchingSlot = oldPages.firstIndex {
-                $0.logicalIndex == page.logicalIndex
-            }
-            let sourceSlot = matchingSlot.flatMap {
-                unusedSlots.contains($0) ? $0 : nil
-            } ?? unusedSlots[0]
-            unusedSlots.removeAll { $0 == sourceSlot }
-            reorderedHeaderHosts.append(oldHeaderHosts[sourceSlot])
-            reorderedBodyHosts.append(oldBodyHosts[sourceSlot])
-            reorderedFooterHosts.append(oldFooterHosts[sourceSlot])
-            reorderedKeys.append(oldHostKeys[sourceSlot])
-        }
-        for sourceSlot in unusedSlots {
-            reorderedHeaderHosts.append(oldHeaderHosts[sourceSlot])
-            reorderedBodyHosts.append(oldBodyHosts[sourceSlot])
-            reorderedFooterHosts.append(oldFooterHosts[sourceSlot])
-            reorderedKeys.append(oldHostKeys[sourceSlot])
-        }
+        let sourceSlots = CircularWeekSlotAssignment.sourceSlots(
+            previous: oldPages.map(\.logicalIndex),
+            next: pages.map(\.logicalIndex)
+        )
+        let reorderedHeaderHosts = sourceSlots.map { oldHeaderHosts[$0] }
+        let reorderedBodyHosts = sourceSlots.map { oldBodyHosts[$0] }
+        let reorderedFooterHosts = sourceSlots.map { oldFooterHosts[$0] }
+        let reorderedKeys = sourceSlots.map { oldHostKeys[$0] }
         headerHosts = reorderedHeaderHosts
         bodyHosts = reorderedBodyHosts
         footerHosts = reorderedFooterHosts
