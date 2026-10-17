@@ -1,7 +1,11 @@
+import OSLog
 import SwiftData
 import SwiftUI
 
 struct TimerCompletionView: View {
+    private static let performanceLog = Logger(
+        subsystem: "DayTimeline", category: "TimerCompletionPerformance"
+    )
     let store: CalendarStore
     let timer: PersistedActiveTimer
 
@@ -19,6 +23,7 @@ struct TimerCompletionView: View {
     @State private var isSaving = false
     @State private var saveErrorMessage: String?
     @State private var editingTimeField: TimerCompletionTimeField?
+    @State private var discardStartedAt: ContinuousClock.Instant?
 
     init(store: CalendarStore, timer: PersistedActiveTimer) {
         self.store = store
@@ -142,6 +147,15 @@ struct TimerCompletionView: View {
             }
             .onChange(of: linkedItemSelection) { oldValue, newValue in
                 clearProjectProgressIfNeeded(oldValue: oldValue, newValue: newValue)
+            }
+            .onAppear {
+                Self.performanceLog.info("Save Session appeared")
+            }
+            .onDisappear {
+                if let discardStartedAt {
+                    let elapsed = String(describing: discardStartedAt.duration(to: .now))
+                    Self.performanceLog.info("Discard sheet disappeared after \(elapsed, privacy: .public)")
+                }
             }
         }
     }
@@ -445,12 +459,21 @@ struct TimerCompletionView: View {
     }
 
     private func removeTimerAndDismiss() {
+        let startedAt = ContinuousClock.now
+        discardStartedAt = startedAt
+        Self.performanceLog.info("Discard tapped; context has pending changes: \(modelContext.hasChanges)")
         modelContext.delete(timer)
+        let deleteElapsed = String(describing: startedAt.duration(to: .now))
+        Self.performanceLog.info("Discard delete returned after \(deleteElapsed, privacy: .public)")
+        let saveStartedAt = ContinuousClock.now
         do {
             try modelContext.save()
         } catch {
+            Self.performanceLog.error("Discard save failed: \(String(describing: error), privacy: .private)")
             assertionFailure("Unable to clear active timer: \(error)")
         }
+        let saveElapsed = String(describing: saveStartedAt.duration(to: .now))
+        Self.performanceLog.info("Discard save returned after \(saveElapsed, privacy: .public); requesting dismissal")
         dismiss()
     }
 

@@ -69,6 +69,11 @@ struct DayTimelineApp: App {
         }
 
         modelContainer = container
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["DAYTIMELINE_TIMER_COMPLETION_STRESS"] == "1" {
+            Self.prepareTimerCompletionStressScenario(in: container.mainContext)
+        }
+        #endif
         #if os(iOS)
         TimerLiveActivityCommandCenter.modelContainer = container
         AppCaptureIntentCommandCenter.modelContainer = container
@@ -141,6 +146,61 @@ struct DayTimelineApp: App {
     private var selectedAppearance: AppAppearance {
         AppAppearance(rawValue: appearanceRawValue) ?? .system
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    /// Opt-in, simulator-only fixture. The associated launch flag also disables
+    /// CloudKit so synthetic history stays inside the simulator.
+    @MainActor
+    private static func prepareTimerCompletionStressScenario(in context: ModelContext) {
+        do {
+            let fixtureCategoryID = UUID(uuidString: "78C82AF1-52A8-4002-B2D4-E2345989ABCF")!
+            let fixtureID = fixtureCategoryID
+            let categories = try context.fetch(FetchDescriptor<PersistedLifeCategory>(
+                predicate: #Predicate { $0.id == fixtureID }
+            ))
+            if categories.isEmpty {
+                context.insert(PersistedLifeCategory(
+                    id: fixtureCategoryID, name: "Simulator Stress", symbolName: "timer",
+                    colorName: "blue", sortOrder: 999
+                ))
+                for index in 0..<10_000 {
+                    let start = Date.now.addingTimeInterval(-Double(index + 1) * 7_200)
+                    context.insert(PersistedActualSession(
+                        title: "Synthetic session \(index)", categoryId: fixtureCategoryID,
+                        startTime: start, endTime: start.addingTimeInterval(1_800)
+                    ))
+                }
+                for index in 0..<1_000 {
+                    context.insert(PersistedPersonalTaskItem(
+                        kindRawValue: "task", title: "Synthetic task \(index)",
+                        isCompleted: index.isMultiple(of: 2), sortOrder: Double(index)
+                    ))
+                }
+                try context.save()
+            }
+            // Recreate only the fixture timer, so repeated launches can test
+            // restoring a completed session without duplicating the history.
+            let timerID = "simulator-timer-completion-stress"
+            let timers = try context.fetch(FetchDescriptor<PersistedActiveTimer>())
+            guard timers.isEmpty else { return }
+            let start = Date.now.addingTimeInterval(-1_800)
+            let timer = PersistedActiveTimer(
+                idValue: timerID, modeRawValue: FocusTimerMode.stopwatch.rawValue,
+                activeTimerMode: .focus, title: "Simulator discard stress",
+                categoryName: "Simulator Stress", categorySymbolName: "timer",
+                categoryColorName: "blue", startedAt: start,
+                currentActiveSegmentStartedAt: start,
+                stateRawValue: FocusTimerState.running.rawValue
+            )
+            timer.complete(at: .now)
+            context.insert(timer)
+            try context.save()
+            DayTimelinePersistence.logger.info("Timer completion stress fixture ready: 10000 sessions, 1000 tasks")
+        } catch {
+            DayTimelinePersistence.logger.error("Timer completion stress fixture failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+    #endif
 }
 
 private struct PersistenceFailureBanner: View {
@@ -198,6 +258,9 @@ private enum DayTimelinePersistence {
     static var isCloudSyncEnabled: Bool {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
+        #if targetEnvironment(simulator)
+        if environment["DAYTIMELINE_TIMER_COMPLETION_STRESS"] == "1" { return false }
+        #endif
         return environment["DAYTIMELINE_RUN_STORE_SPLIT_SELF_TEST"] != "1"
             && environment["DAYTIMELINE_DISABLE_CLOUD_SYNC"] != "1"
         #else

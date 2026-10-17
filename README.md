@@ -57,6 +57,7 @@ Useful environment variables for a DEBUG build:
 | `DAYTIMELINE_DISABLE_CLOUD_SYNC=1` | Open the stores without CloudKit |
 | `DAYTIMELINE_RUN_STORE_SPLIT_SELF_TEST=1` | Run the persistence self-tests at launch and write a `SELF_TEST_PASSED` marker |
 | `DAYTIMELINE_MATRIX_GRID_SMOKE=1` | Show a 20×20 Matrix grid with fake data on the Tasks tab |
+| `DAYTIMELINE_TIMER_COMPLETION_STRESS=1` | Simulator only: add 10,000 synthetic sessions and 1,000 tasks once, then open a completed focus timer when there is no existing timer; forces CloudKit off |
 | `CFFIXED_USER_HOME=/some/dir` | Redirect the home directory so tests never touch real data |
 
 ## Tests
