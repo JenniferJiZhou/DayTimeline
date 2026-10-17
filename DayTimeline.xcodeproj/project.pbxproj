@@ -59,6 +59,7 @@
 		CHM000000000000000000001 /* CircularWeekTimelineHost+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = CHM000000000000000000002 /* CircularWeekTimelineHost+macOS.swift */; };
 		WTB000000000000000000001 /* WeekTimelinePageBands.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTB000000000000000000002 /* WeekTimelinePageBands.swift */; };
 		MTX000000000000000000001 /* MatrixDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000011 /* MatrixDomain.swift */; };
+		HAB000000000000000000002 /* HabitDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = HAB000000000000000000012 /* HabitDomain.swift */; };
 		MTX000000000000000000002 /* MatrixPeriodPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000012 /* MatrixPeriodPolicy.swift */; };
 		HAB000000000000000000001 /* HabitDatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = HAB000000000000000000011 /* HabitDatePolicy.swift */; };
 		MTX000000000000000000003 /* MatrixPlacementPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = MTX000000000000000000013 /* MatrixPlacementPolicy.swift */; };
@@ -277,6 +278,7 @@
 		CHM000000000000000000002 /* CircularWeekTimelineHost+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CircularWeekTimelineHost+macOS.swift"; sourceTree = "<group>"; };
 		WTB000000000000000000002 /* WeekTimelinePageBands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekTimelinePageBands.swift; sourceTree = "<group>"; };
 		MTX000000000000000000011 /* MatrixDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixDomain.swift; sourceTree = "<group>"; };
+		HAB000000000000000000012 /* HabitDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDomain.swift; sourceTree = "<group>"; };
 		MTX000000000000000000012 /* MatrixPeriodPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPeriodPolicy.swift; sourceTree = "<group>"; };
 		HAB000000000000000000011 /* HabitDatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDatePolicy.swift; sourceTree = "<group>"; };
 		MTX000000000000000000013 /* MatrixPlacementPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPlacementPolicy.swift; sourceTree = "<group>"; };
@@ -457,6 +459,7 @@
 			isa = PBXGroup;
 			children = (
 				MTX000000000000000000011 /* MatrixDomain.swift */,
+				HAB000000000000000000012 /* HabitDomain.swift */,
 				APB000000000000000000001 /* AppAppearance.swift */,
 				CMB000000000000000000001 /* CustomAppearance.swift */,
 				EAB200000000000000000001 /* AppearanceLabDraft.swift */,
@@ -869,6 +872,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				MTX000000000000000000001 /* MatrixDomain.swift in Sources */,
+				HAB000000000000000000002 /* HabitDomain.swift in Sources */,
 				MTX000000000000000000002 /* MatrixPeriodPolicy.swift in Sources */,
 				HAB000000000000000000001 /* HabitDatePolicy.swift in Sources */,
 				MTX000000000000000000003 /* MatrixPlacementPolicy.swift in Sources */,
