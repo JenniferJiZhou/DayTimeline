@@ -121,3 +121,37 @@ enum HabitEntryResolutionPolicy {
         return lhs.id.uuidString < rhs.id.uuidString
     }
 }
+
+struct HabitColorSwatch: Hashable, Sendable {
+    let name: String
+    let hex: String
+}
+
+/// Mid-tone colors that stay clear on both light and dark backgrounds.
+enum HabitPalette {
+    static let swatches: [HabitColorSwatch] = [
+        HabitColorSwatch(name: "Coral", hex: "#E5675A"),
+        HabitColorSwatch(name: "Orange", hex: "#F0913A"),
+        HabitColorSwatch(name: "Mustard", hex: "#D4A72C"),
+        HabitColorSwatch(name: "Green", hex: "#4CAF6A"),
+        HabitColorSwatch(name: "Teal", hex: "#2FA4A0"),
+        HabitColorSwatch(name: "Blue", hex: "#3D8BEB"),
+        HabitColorSwatch(name: "Indigo", hex: "#6A6FE0"),
+        HabitColorSwatch(name: "Purple", hex: "#A65FD8"),
+        HabitColorSwatch(name: "Rose", hex: "#DD6A97"),
+        HabitColorSwatch(name: "Taupe", hex: "#9A8572"),
+    ]
+
+    /// The first palette color no active habit uses; once all are used, the least used one.
+    static func nextColorHex(usedBy activeColorHexes: [String]) -> String {
+        let usage = Dictionary(grouping: activeColorHexes.map { $0.uppercased() }, by: { $0 })
+            .mapValues(\.count)
+        return swatches.min { lhs, rhs in
+            usage[lhs.hex, default: 0] < usage[rhs.hex, default: 0]
+        }!.hex
+    }
+
+    static func name(forHex hex: String) -> String? {
+        swatches.first { $0.hex.caseInsensitiveCompare(hex) == .orderedSame }?.name
+    }
+}
