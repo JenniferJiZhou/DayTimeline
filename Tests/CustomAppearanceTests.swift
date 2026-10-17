@@ -101,13 +101,18 @@ enum CustomAppearanceTests {
         assert(CategoryTheme.resolved(rawValue: nil) == .default)
         assert(AppBackgroundChoice.resolved(rawValue: "removed") == .system)
         assert(AppBackgroundChoice.resolved(rawValue: nil) == .system)
+        let savedNavyBackground = AppBackgroundChoice.resolved(rawValue: "navyBlue")
+        assert(savedNavyBackground.displayName == "Navy Blue", "Saved Navy Blue must not fall back to the system background")
+        assert(savedNavyBackground.calendarColorScheme == .dark)
+        assert(savedNavyBackground.resolvedForegroundRGB == RGBColor(hex: "#FFFFFF"))
+        assert(savedNavyBackground.rgb == RGBColor(hex: "#153C5C"))
         assert(AppBackgroundChoice.allCases.map(\.hex) == [
             nil, "#0A3323", "#839958", "#F7F4D5", "#D3968C", "#105666",
-            "#131940", "#D6D1C0", "#030303", "#40342B", "#515159",
+            "#131940", "#153C5C", "#4D749F", "#3E6491", "#D6D1C0", "#030303", "#40342B", "#515159",
         ])
         assert(AppBackgroundChoice.allCases.map(\.foregroundHex) == [
             nil, "#839958", "#105666", "#839958", "#F7F4D5", "#D3968C",
-            nil, nil, nil, nil, nil,
+            nil, nil, nil, nil, nil, nil, nil, nil,
         ])
         assert(AppBackgroundChoice.resolved(rawValue: "maroon") == .system)
         assert(AppBackgroundChoice.system.displayName == "None")
@@ -152,8 +157,17 @@ enum CustomAppearanceTests {
         assert(AppBackgroundChoice.neonNavy.resolvedForegroundRGB == RGBColor(hex: "#FFFFFF"))
         assert(AppBackgroundChoice.blackArmor.resolvedForegroundRGB == RGBColor(hex: "#FFFFFF"))
 
+        let savedNavyBeige = TimelineTemporalBackgroundChoice.resolved(rawValue: "navyBlueBeige")
+        assert(savedNavyBeige.pastBackground == .navyBlue, "Saved combination must resolve Navy Blue as the past surface")
+        assert(savedNavyBeige.futureBackground == .beige)
+        assert(savedNavyBeige.counterpart(to: .navyBlue) == .beige)
+        assert(savedNavyBeige.counterpart(to: .beige) == .navyBlue)
+        assert(CalendarBackgroundPolicy.effectiveBackground(selectedBackground: .system, temporalBackground: savedNavyBeige, systemColorScheme: .dark) == .navyBlue)
+        assert(CalendarBackgroundPolicy.effectiveBackground(selectedBackground: .system, temporalBackground: savedNavyBeige, systemColorScheme: .light) == .beige)
         assert(TimelineTemporalBackgroundChoice.allCases == [
             .off,
+            savedNavyBeige,
+            .seaBlueBeige,
             .midnightGreenBeige,
             .midnightGreenRosyBrown,
             .midnightGreenBoneWhite,
@@ -162,6 +176,15 @@ enum CustomAppearanceTests {
             .darkSoulBoneWhite,
         ])
         assert(TimelineTemporalBackgroundChoice.midnightGreenBeige.pastBackground == .midnightGreen)
+        let seaBeige = TimelineTemporalBackgroundChoice.resolved(rawValue: "seaBlueBeige")
+        assert(AppBackgroundChoice.resolved(rawValue: "seaBlue") == .skyBlue, "Existing saved selections must retain their original color after the rename")
+        assert(AppBackgroundChoice.skyBlue.hex == "#4D749F")
+        assert(AppBackgroundChoice.seaBlue.hex == "#3E6491")
+        assert(seaBeige.pastBackground == .seaBlue && seaBeige.futureBackground == .beige)
+        assert(CalendarBackgroundPolicy.foregroundRGB(for: .seaBlue, selectedBackground: .system, temporalBackground: seaBeige) == AppBackgroundChoice.beige.rgb)
+        assert(CalendarBackgroundPolicy.foregroundRGB(for: .beige, selectedBackground: .system, temporalBackground: seaBeige) == AppBackgroundChoice.seaBlue.rgb)
+        assert(CalendarBackgroundPolicy.effectiveBackground(selectedBackground: .system, temporalBackground: seaBeige, systemColorScheme: .dark) == .seaBlue)
+        assert(CalendarBackgroundPolicy.effectiveBackground(selectedBackground: .system, temporalBackground: seaBeige, systemColorScheme: .light) == .beige)
         assert(TimelineTemporalBackgroundChoice.midnightGreenBeige.futureBackground == .beige)
         assert(TimelineTemporalBackgroundChoice.midnightGreenRosyBrown.pastBackground == .midnightGreen)
         assert(TimelineTemporalBackgroundChoice.midnightGreenRosyBrown.futureBackground == .rosyBrown)

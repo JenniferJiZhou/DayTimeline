@@ -354,6 +354,10 @@ enum AppBackgroundChoice: String, CaseIterable, Identifiable {
     case rosyBrown
     case midnightGreen
     case neonNavy
+    case navyBlue
+    // Retain the saved identifier for the original blue when renaming it.
+    case skyBlue = "seaBlue"
+    case seaBlue = "oceanBlue"
     case boneWhite
     case blackArmor
     case demitasse
@@ -377,6 +381,12 @@ enum AppBackgroundChoice: String, CaseIterable, Identifiable {
             "Midnight Green"
         case .neonNavy:
             "Neon Navy"
+        case .navyBlue:
+            "Navy Blue"
+        case .skyBlue:
+            "Sky Blue"
+        case .seaBlue:
+            "Sea Blue"
         case .boneWhite:
             "Bone White"
         case .blackArmor:
@@ -404,6 +414,12 @@ enum AppBackgroundChoice: String, CaseIterable, Identifiable {
             "#105666"
         case .neonNavy:
             "#131940"
+        case .navyBlue:
+            "#153C5C"
+        case .skyBlue:
+            "#4D749F"
+        case .seaBlue:
+            "#3E6491"
         case .boneWhite:
             "#D6D1C0"
         case .blackArmor:
@@ -431,7 +447,7 @@ enum AppBackgroundChoice: String, CaseIterable, Identifiable {
             "#F7F4D5"
         case .midnightGreen:
             "#D3968C"
-        case .system, .neonNavy, .boneWhite, .blackArmor, .demitasse, .darkSoul:
+        case .system, .neonNavy, .navyBlue, .skyBlue, .seaBlue, .boneWhite, .blackArmor, .demitasse, .darkSoul:
             nil
         }
     }
@@ -486,6 +502,8 @@ enum AppBackgroundChoice: String, CaseIterable, Identifiable {
 
 enum TimelineTemporalBackgroundChoice: String, CaseIterable, Identifiable {
     case off
+    case navyBlueBeige
+    case seaBlueBeige
     case midnightGreenBeige
     case midnightGreenRosyBrown
     case midnightGreenBoneWhite
@@ -498,6 +516,8 @@ enum TimelineTemporalBackgroundChoice: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .off: "Off"
+        case .navyBlueBeige: "Navy Blue → Beige"
+        case .seaBlueBeige: "Sea Blue → Beige"
         case .midnightGreenBeige: "Midnight Green → Beige"
         case .midnightGreenRosyBrown: "Midnight Green → Rosy Brown"
         case .midnightGreenBoneWhite: "Midnight Green → Bone White"
@@ -510,6 +530,10 @@ enum TimelineTemporalBackgroundChoice: String, CaseIterable, Identifiable {
     var pastBackground: AppBackgroundChoice? {
         switch self {
         case .off: nil
+        case .navyBlueBeige:
+            .navyBlue
+        case .seaBlueBeige:
+            .seaBlue
         case .midnightGreenBeige, .midnightGreenRosyBrown, .midnightGreenBoneWhite:
             .midnightGreen
         case .beigeRosyBrown:
@@ -524,7 +548,7 @@ enum TimelineTemporalBackgroundChoice: String, CaseIterable, Identifiable {
     var futureBackground: AppBackgroundChoice? {
         switch self {
         case .off: nil
-        case .midnightGreenBeige:
+        case .navyBlueBeige, .seaBlueBeige, .midnightGreenBeige:
             .beige
         case .midnightGreenRosyBrown, .beigeRosyBrown:
             .rosyBrown

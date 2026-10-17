@@ -52,7 +52,7 @@ enum TimelineBlockPresentationPolicy {
         switch background {
         case .system:
             state == .actual ? 0.66 : 0.45
-        case .darkGreen, .midnightGreen, .neonNavy, .blackArmor:
+        case .darkGreen, .midnightGreen, .neonNavy, .navyBlue, .skyBlue, .seaBlue, .blackArmor:
             state == .actual ? 0.74 : 0.53
         case .mossGreen, .beige, .boneWhite:
             state == .actual ? 0.63 : 0.42
