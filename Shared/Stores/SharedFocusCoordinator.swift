@@ -1,4 +1,6 @@
+import CoreData
 import Foundation
+import OSLog
 import SwiftData
 
 @MainActor
@@ -101,9 +103,15 @@ enum SharedFocusCoordinator {
     }
 
     static func reconcile(_ sharedSessions: [PersistedSharedFocusSession], localTimers: [PersistedActiveTimer], in context: ModelContext) {
+        // A cloud import (or a command saved by another context) can precede
+        // @Query refreshing its registered objects. Read through a fresh context
+        // before deciding whether the local timer should keep running.
+        let refreshed = refreshSharedSessions(in: context)
+        let sharedSessions = refreshed?.sessions ?? sharedSessions
         let snapshots = sharedSessions.map(\.snapshot)
         guard let shared = SharedFocusSessionPolicy.activeSession(from: snapshots),
               let record = sharedSessions.first(where: { $0.idValue == shared.id.uuidString }) else {
+            var didMutate = refreshed?.didMergeChanges ?? false
             for timer in localTimers where timer.sharedSessionID != nil && timer.focusState != .completed {
                 if let sharedRecord = sharedSessions.first(where: {
                     $0.idValue == timer.sharedSessionID
@@ -113,12 +121,15 @@ enum SharedFocusCoordinator {
                 } else {
                     timer.complete(at: .now)
                 }
+                didMutate = true
             }
-            save(context, operation: "finish local focus timer after shared completion")
+            if didMutate {
+                save(context, operation: "finish local focus timer after shared completion")
+            }
             return
         }
 
-        var didMutate = false
+        var didMutate = refreshed?.didMergeChanges ?? false
         let now = Date.now
         for staleShared in sharedSessions
         where staleShared.idValue != record.idValue
@@ -161,6 +172,35 @@ enum SharedFocusCoordinator {
         }
         if didMutate {
             save(context, operation: "create local shared focus mirror")
+        }
+    }
+
+    private static func refreshSharedSessions(
+        in context: ModelContext
+    ) -> (sessions: [PersistedSharedFocusSession], didMergeChanges: Bool)? {
+        do {
+            let reader = ModelContext(context.container)
+            reader.autosaveEnabled = false
+            let incoming = try reader.fetch(FetchDescriptor<PersistedSharedFocusSession>()).map(\.snapshot)
+            let sessions = try context.fetch(FetchDescriptor<PersistedSharedFocusSession>())
+            let incomingByID = Dictionary(incoming.map { ($0.id.uuidString, $0) }, uniquingKeysWith: {
+                SharedFocusSessionPolicy.resolve(local: $0, incoming: $1)
+            })
+            var didMergeChanges = false
+            for session in sessions {
+                guard let snapshot = incomingByID[session.idValue] else { continue }
+                let local = session.snapshot
+                let resolved = SharedFocusSessionPolicy.resolve(local: local, incoming: snapshot)
+                if resolved != local {
+                    session.apply(resolved)
+                    didMergeChanges = true
+                }
+            }
+            return (sessions, didMergeChanges)
+        } catch {
+            Logger(subsystem: "com.JenniferJi.DayTimeline", category: "SharedFocus")
+                .error("Unable to refresh shared focus: \(String(describing: error), privacy: .private)")
+            return nil
         }
     }
 
@@ -242,5 +282,73 @@ enum SharedFocusCoordinator {
 
     private static func fetch(in context: ModelContext) -> [PersistedSharedFocusSession] {
         (try? context.fetch(FetchDescriptor<PersistedSharedFocusSession>())) ?? []
+    }
+}
+
+/// Applies delivered focus changes even when no timer screen is rendering.
+/// CloudKit delivery remains asynchronous; this observes completed delivery,
+/// rather than trying to force or repeatedly poll the mirroring engine.
+@MainActor
+final class SharedFocusSyncMonitor {
+    private let container: ModelContainer
+    private let notificationCenter: NotificationCenter
+    private var observers: [NSObjectProtocol] = []
+    private var isReconciling = false
+
+    init(container: ModelContainer, notificationCenter: NotificationCenter = .default) {
+        self.container = container
+        self.notificationCenter = notificationCenter
+        observers.append(notificationCenter.addObserver(
+            forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        })
+        observers.append(notificationCenter.addObserver(
+            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                as? NSPersistentCloudKitContainer.Event,
+                  event.type == .import, event.endDate != nil, event.succeeded
+            else { return }
+            MainActor.assumeIsolated { self?.refresh() }
+        })
+        observers.append(notificationCenter.addObserver(
+            forName: ModelContext.didSave, object: nil, queue: .main
+        ) { [weak self] notification in
+            MainActor.assumeIsolated {
+                guard let self,
+                      let context = notification.object as? ModelContext,
+                      context.container === self.container
+                else { return }
+                let changedIDs = [ModelContext.NotificationKey.insertedIdentifiers,
+                                  .updatedIdentifiers, .deletedIdentifiers].flatMap {
+                    notification.userInfo?[$0.rawValue] as? [PersistentIdentifier] ?? []
+                }
+                guard changedIDs.contains(where: { $0.entityName == "PersistedSharedFocusSession" }) else { return }
+                // A didSave callback may still be unwinding its save. Apply
+                // local mirrors on the next actor turn, outside that callback.
+                Task { @MainActor [weak self] in self?.refresh() }
+            }
+        })
+        refresh()
+    }
+
+    deinit {
+        for observer in observers { notificationCenter.removeObserver(observer) }
+    }
+
+    func refresh() {
+        guard !isReconciling else { return }
+        isReconciling = true
+        defer { isReconciling = false }
+        do {
+            let context = container.mainContext
+            let sessions = try context.fetch(FetchDescriptor<PersistedSharedFocusSession>())
+            let timers = try context.fetch(FetchDescriptor<PersistedActiveTimer>())
+            SharedFocusCoordinator.reconcile(sessions, localTimers: timers, in: context)
+        } catch {
+            Logger(subsystem: "com.JenniferJi.DayTimeline", category: "SharedFocus")
+                .error("Unable to apply shared focus delivery: \(String(describing: error), privacy: .private)")
+        }
     }
 }

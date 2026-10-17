@@ -47,6 +47,7 @@ struct DayTimelineApp: App {
     @State private var calendarStore: CalendarStore
     @State private var matrixStore: MatrixStore
     @State private var syncStatusMonitor: SyncStatusMonitor
+    @State private var sharedFocusSyncMonitor: SharedFocusSyncMonitor
     @AppStorage("dayTimeline.appearance")
     private var appearanceRawValue = AppAppearance.system.rawValue
     #if os(iOS)
@@ -90,6 +91,7 @@ struct DayTimelineApp: App {
         let initialMatrixStore = MatrixStore(modelContext: container.mainContext)
         _calendarStore = State(initialValue: initialCalendarStore)
         _matrixStore = State(initialValue: initialMatrixStore)
+        _sharedFocusSyncMonitor = State(initialValue: SharedFocusSyncMonitor(container: container))
         #if os(macOS)
         MacCommandInboxMonitor.onCommandsProcessed = {
             initialCalendarStore.refreshFromPersistentStore()
@@ -113,6 +115,9 @@ struct DayTimelineApp: App {
                 .environment(syncStatusMonitor)
                 .preferredColorScheme(selectedAppearance.preferredColorScheme)
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .active {
+                        sharedFocusSyncMonitor.refresh()
+                    }
                     #if os(iOS)
                     if phase == .active {
                         _ = ScreenTimeContinuousUseCoordinator.reconcile()
@@ -2396,7 +2401,7 @@ private struct MenuBarRunningTimerMenu: View {
 
 }
 
-private enum MenuBarTimerDisplay {
+enum MenuBarTimerDisplay {
     static func activeSharedSession(in sessions: [PersistedSharedFocusSession]) -> PersistedSharedFocusSession? {
         let snapshot = SharedFocusSessionPolicy.activeSession(from: sessions.map(\.snapshot))
         return sessions.first { $0.idValue == snapshot?.id.uuidString }
@@ -2410,7 +2415,10 @@ private enum MenuBarTimerDisplay {
     }
 
     static func activeTimer(in timers: [PersistedActiveTimer]) -> PersistedActiveTimer? {
-        PersistedActiveTimer.activeTimer(in: timers)
+        guard let timer = PersistedActiveTimer.activeTimer(in: timers),
+              timer.focusState == .running || timer.focusState == .paused
+        else { return nil }
+        return timer
     }
 
     static func formattedElapsed(for timer: PersistedActiveTimer, at date: Date) -> String {

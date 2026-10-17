@@ -71,6 +71,12 @@ The script compiles each `Tests/*.swift` file with its dependencies, runs it,
 and then runs the two Python plugin tests with `unittest`. A test passes when it
 exits 0.
 
+The shared-focus integration test links the built app module and uses isolated
+Mac/phone test stores. Run it separately with
+`bash scripts/run-shared-focus-tests.sh`. It covers stale registered objects,
+phone completion stopping the Mac timer, duplicate delivery, and model-level
+notification handling without a timer screen.
+
 ## Codex plugin
 
 `plugin-source/daytimeline/` is a Codex plugin. Its MCP server
