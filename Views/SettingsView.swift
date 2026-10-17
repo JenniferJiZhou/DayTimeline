@@ -11,6 +11,7 @@ struct SettingsView: View {
     @State private var isShowingLifeCategoryManager = false
     @State private var isShowingDeadlineCategoryManager = false
     @State private var isShowingCustomAppearance = false
+    @State private var isShowingAppearanceLab = false
     @State private var isShowingScreenTimeLab = false
     @State private var isShowingAppCaptureLab = false
     @State private var isShowingResetConfirmation = false
@@ -36,6 +37,14 @@ struct SettingsView: View {
                         isShowingCustomAppearance = true
                     } label: {
                         Label("Custom Appearance", systemImage: "paintpalette")
+                            .font(rowFont)
+                    }
+                    .padding(.vertical, 6)
+
+                    Button {
+                        isShowingAppearanceLab = true
+                    } label: {
+                        Label("Appearance Lab", systemImage: "flask")
                             .font(rowFont)
                     }
                     .padding(.vertical, 6)
@@ -145,6 +154,15 @@ struct SettingsView: View {
                 ScreenTimeLabView()
             }
         }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $isShowingAppearanceLab) {
+            NavigationStack { AppearanceLabView(store: store) }
+        }
+        #else
+        .sheet(isPresented: $isShowingAppearanceLab) {
+            NavigationStack { AppearanceLabView(store: store) }
+        }
+        #endif
         #if os(iOS)
         .sheet(isPresented: $isShowingAppCaptureLab) {
             NavigationStack {

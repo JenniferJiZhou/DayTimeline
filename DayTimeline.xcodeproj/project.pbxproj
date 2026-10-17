@@ -13,6 +13,13 @@
         AC1500000000000000000001 /* MacTimelineHourLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1500000000000000000002 /* MacTimelineHourLabels.swift */; };
         AC1500000000000000000003 /* TimelineHourLabelLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1500000000000000000004 /* TimelineHourLabelLayout.swift */; };
         AB7100000000000000000001 /* TimelineSessionInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7100000000000000000002 /* TimelineSessionInteraction.swift */; };
+		EAB100000000000000000006 /* AppearanceLabPrintTexture.png in Resources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000006 /* AppearanceLabPrintTexture.png */; };
+		EAB100000000000000000007 /* VintagePrintField.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000007 /* VintagePrintField.swift */; };
+		EAB100000000000000000005 /* AppearanceLabBrushTexture.png in Resources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000005 /* AppearanceLabBrushTexture.png */; };
+		EAB100000000000000000001 /* AppearanceLabDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000001 /* AppearanceLabDraft.swift */; };
+		EAB100000000000000000002 /* WatercolorField.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000002 /* WatercolorField.swift */; };
+		EAB100000000000000000003 /* AppearanceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000003 /* AppearanceLabView.swift */; };
+		EAB100000000000000000004 /* AppearanceLabCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB200000000000000000004 /* AppearanceLabCalendar.swift */; };
 		NCF000000000000000000001 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
 		NCF000000000000000000002 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
 		NCF000000000000000000003 /* Neucha.ttf in Resources */ = {isa = PBXBuildFile; fileRef = NCF000000000000000000011 /* Neucha.ttf */; };
@@ -223,6 +230,13 @@
         AC1500000000000000000002 /* MacTimelineHourLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTimelineHourLabels.swift; sourceTree = "<group>"; };
         AC1500000000000000000004 /* TimelineHourLabelLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineHourLabelLayout.swift; sourceTree = "<group>"; };
         AB7100000000000000000002 /* TimelineSessionInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSessionInteraction.swift; sourceTree = "<group>"; };
+		EAB200000000000000000006 /* AppearanceLabPrintTexture.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppearanceLabPrintTexture.png; sourceTree = "<group>"; };
+		EAB200000000000000000007 /* VintagePrintField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintagePrintField.swift; sourceTree = "<group>"; };
+		EAB200000000000000000005 /* AppearanceLabBrushTexture.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppearanceLabBrushTexture.png; sourceTree = "<group>"; };
+		EAB200000000000000000001 /* AppearanceLabDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceLabDraft.swift; sourceTree = "<group>"; };
+		EAB200000000000000000002 /* WatercolorField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatercolorField.swift; sourceTree = "<group>"; };
+		EAB200000000000000000003 /* AppearanceLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceLabView.swift; sourceTree = "<group>"; };
+		EAB200000000000000000004 /* AppearanceLabCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceLabCalendar.swift; sourceTree = "<group>"; };
 		NCF000000000000000000011 /* Neucha.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Neucha.ttf"; sourceTree = "<group>"; };
 		NCF000000000000000000012 /* OFL-Neucha.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Neucha.txt"; sourceTree = "<group>"; };
 		LCF000000000000000000011 /* LongCang-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LongCang-Regular.ttf"; sourceTree = "<group>"; };
@@ -441,6 +455,7 @@
 				MTX000000000000000000011 /* MatrixDomain.swift */,
 				APB000000000000000000001 /* AppAppearance.swift */,
 				CMB000000000000000000001 /* CustomAppearance.swift */,
+				EAB200000000000000000001 /* AppearanceLabDraft.swift */,
 				B10000000000000000000002 /* LifeCategory.swift */,
 				TLP000000000000000000002 /* TimelineBlockPresentationPolicy.swift */,
 				SFP000000000000000000002 /* SharedFocusSessionPolicy.swift */,
@@ -514,6 +529,10 @@
 		D10000000000000000000006 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				EAB200000000000000000002 /* WatercolorField.swift */,
+				EAB200000000000000000007 /* VintagePrintField.swift */,
+				EAB200000000000000000003 /* AppearanceLabView.swift */,
+				EAB200000000000000000004 /* AppearanceLabCalendar.swift */,
 				ACB000000000000000000004 /* AppCaptureLabView.swift */,
 				ACB000000000000000000005 /* AppCaptureInboxView.swift */,
 				B10000000000000000000008 /* RootView.swift */,
@@ -610,6 +629,8 @@
 		LCG000000000000000000001 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				EAB200000000000000000005 /* AppearanceLabBrushTexture.png */,
+				EAB200000000000000000006 /* AppearanceLabPrintTexture.png */,
 				LCG000000000000000000002 /* Fonts */,
 			);
 			path = Resources;
@@ -800,6 +821,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EAB100000000000000000005 /* AppearanceLabBrushTexture.png in Resources */,
+				EAB100000000000000000006 /* AppearanceLabPrintTexture.png in Resources */,
 				NCF000000000000000000001 /* Neucha.ttf in Resources */,
 				NCF000000000000000000004 /* OFL-Neucha.txt in Resources */,
 				LCF000000000000000000001 /* LongCang-Regular.ttf in Resources */,
@@ -862,6 +885,11 @@
 				APA000000000000000000001 /* AppAppearance.swift in Sources */,
 				ATY000000000000000000001 /* AppTypography.swift in Sources */,
 				CMA000000000000000000001 /* CustomAppearance.swift in Sources */,
+				EAB100000000000000000001 /* AppearanceLabDraft.swift in Sources */,
+				EAB100000000000000000002 /* WatercolorField.swift in Sources */,
+				EAB100000000000000000007 /* VintagePrintField.swift in Sources */,
+				EAB100000000000000000003 /* AppearanceLabView.swift in Sources */,
+				EAB100000000000000000004 /* AppearanceLabCalendar.swift in Sources */,
 				A10000000000000000000002 /* LifeCategory.swift in Sources */,
 				TLP000000000000000000001 /* TimelineBlockPresentationPolicy.swift in Sources */,
 				SFP000000000000000000001 /* SharedFocusSessionPolicy.swift in Sources */,
