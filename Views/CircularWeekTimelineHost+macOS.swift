@@ -118,7 +118,6 @@ final class CircularWeekTimelineContainerView: NSView {
     private let hourMarginBackground = NSHostingView(rootView: AnyView(EmptyView()))
     private var appliedHourMarginDay: Date?
     private var appliedHourMarginConfiguration: MacWeekHourLabelConfiguration?
-    private var hourMarginAnimationTimer: Timer?
     private var headerHosts: [NSHostingView<AnyView>] = []
     private var bodyHosts: [NSHostingView<AnyView>] = []
     private var footerHosts: [NSHostingView<AnyView>] = []
@@ -135,6 +134,10 @@ final class CircularWeekTimelineContainerView: NSView {
     private var appliedVerticalRequestID: UUID?
     private var isTrackingHorizontally = false
     private var settleArbiter = CircularWeekSettleArbiter()
+    private var glide: CircularWeekGlide?
+    private var glideStart: CFTimeInterval = 0
+    private var glideToken = 0
+    private var glideLink: CADisplayLink?
     private var verticalObserver: NSObjectProtocol?
     private var finishWorkItem: DispatchWorkItem?
     private struct VelocitySample {
@@ -306,23 +309,15 @@ final class CircularWeekTimelineContainerView: NSView {
             bodyScrollView.contentView.scroll(to: NSPoint(x: 0, y: offset))
             bodyScrollView.reflectScrolledClipView(bodyScrollView.contentView)
         }
-        applyHorizontalFrames(animated: false)
+        applyHorizontalFrames()
         if let request = pendingVerticalRequest {
             pendingVerticalRequest = nil
             applyLaidOutVerticalRequest(request)
         }
     }
 
-    private var presentedWeekPosition: CGFloat {
-        guard let page = pages.first, let host = bodyHosts.first,
-              let position = TimelineHourLabelLayout.displayedWeekPosition(pageIndex: page.logicalIndex,
-                pageOriginX: Double(host.layer?.presentation()?.frame.minX ?? host.frame.minX),
-                viewportWidth: Double(gridWidth)) else { return logicalPosition }
-        return CGFloat(position)
-    }
-
-    private func updateHourLabels(at displayedPosition: CGFloat? = nil) {
-        let position = displayedPosition ?? (hourMarginAnimationTimer == nil ? logicalPosition : presentedWeekPosition)
+    private func updateHourLabels() {
+        let position = logicalPosition
         guard let configuration = hourLabelConfiguration,
               let dayOffset = TimelineHourLabelLayout.rightmostDayOffset(at: Double(position),
                 trailingInset: Double(outerEdgeTrim), viewportWidth: Double(gridWidth)),
@@ -488,9 +483,11 @@ final class CircularWeekTimelineContainerView: NSView {
                 }
                 return
             }
-            // This swipe takes over from a snap still in flight, so that
-            // snap's completion must not reset it or report its target.
+            // This swipe takes over from a glide still in flight: it starts
+            // from where the page is on screen, and that glide's completion
+            // must not reset it or report its target.
             settleArbiter.interrupt()
+            stopGlide()
             isTrackingHorizontally = true
             gestureStartPosition = logicalPosition
             velocitySamples.removeAll(keepingCapacity: true)
@@ -515,7 +512,7 @@ final class CircularWeekTimelineContainerView: NSView {
         velocitySamples.removeAll { now - $0.timestamp > 0.08 }
         reportIntent(forLogicalVelocity: normalizedX)
         reportBoundaryIfNeeded()
-        applyHorizontalFrames(animated: false)
+        applyHorizontalFrames()
 
         if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
             finishHorizontalInteraction()
@@ -549,25 +546,59 @@ final class CircularWeekTimelineContainerView: NSView {
             direction: lastIntentDirection
         )
 
-        switch decision {
-        case let .settle(position):
-            settleHorizontalPosition(position)
-
-        case let .snapWeek(target):
-            settleHorizontalPosition(CGFloat(target))
-        }
+        let target = CircularWeekCarouselPolicy.releaseTarget(
+            decision,
+            startPosition: gestureStartPosition,
+            interruptedTarget: settleArbiter.takeInterruptedTarget()
+        )
+        settleHorizontalPosition(target, velocity: recent.x)
     }
 
-    private func settleHorizontalPosition(_ targetPosition: CGFloat) {
-        logicalPosition = targetPosition
-        let token = settleArbiter.begin()
-        applyHorizontalFrames(animated: true) { [weak self] in
-            guard let self, self.settleArbiter.finish(token) else { return }
-            self.resetHorizontalTracking()
-            self.lastReportedAnchor = Int(floor(targetPosition))
-            self.callbacks.onPositionChanged(targetPosition)
-            self.callbacks.onSettled(targetPosition)
-        }
+    /// Glides from the current position to `targetPosition`, starting at the
+    /// release speed and slowing into place.
+    private func settleHorizontalPosition(_ targetPosition: CGFloat, velocity: CGFloat) {
+        stopGlide()
+        glideToken = settleArbiter.begin(target: targetPosition)
+        glide = CircularWeekGlide(from: logicalPosition, to: targetPosition, velocity: velocity)
+        glideStart = CACurrentMediaTime()
+        let link = displayLink(target: self, selector: #selector(stepGlide(_:)))
+        link.add(to: .main, forMode: .common)
+        glideLink = link
+        stepGlide(link)
+    }
+
+    @objc
+    private func stepGlide(_ link: CADisplayLink) {
+        advanceGlide(force: false)
+    }
+
+    /// Moves the glide to the current frame, or straight to its target when
+    /// `force` is set (the view left its window, so no more frames arrive).
+    private func advanceGlide(force: Bool) {
+        guard let glide else { return stopGlide() }
+        let elapsed = CACurrentMediaTime() - glideStart
+        let finished = force || glide.isFinished(at: elapsed, viewportWidth: gridWidth)
+        logicalPosition = finished ? glide.target : glide.position(at: elapsed)
+        reportBoundaryIfNeeded()
+        applyHorizontalFrames()
+        guard finished else { return }
+        stopGlide()
+        guard settleArbiter.finish(glideToken) else { return }
+        resetHorizontalTracking()
+        lastReportedAnchor = Int(floor(glide.target))
+        callbacks.onPositionChanged(glide.target)
+        callbacks.onSettled(glide.target)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil, glide != nil { advanceGlide(force: true) }
+    }
+
+    private func stopGlide() {
+        glideLink?.invalidate()
+        glideLink = nil
+        glide = nil
     }
 
     private func resetHorizontalTracking() {
@@ -605,72 +636,21 @@ final class CircularWeekTimelineContainerView: NSView {
         callbacks.onPositionChanged(logicalPosition)
     }
 
-    private func applyHorizontalFrames(
-        animated: Bool,
-        completion: (() -> Void)? = nil
-    ) {
-        guard gridWidth > 0 else {
-            completion?()
-            return
+    /// Places the three pages for the current position. The release glide
+    /// calls this every frame, so the hour labels follow the page directly.
+    private func applyHorizontalFrames() {
+        guard gridWidth > 0 else { return }
+        for slot in 0..<3 {
+            guard pages.indices.contains(slot) else { continue }
+            let x = (CGFloat(pages[slot].logicalIndex) - logicalPosition) * gridWidth
+            headerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
+            headerHosts[slot].setFrameSize(NSSize(width: gridWidth, height: headerClipView.bounds.height))
+            bodyHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
+            bodyHosts[slot].setFrameSize(NSSize(width: gridWidth, height: pages[slot].bodyHeight))
+            footerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
+            footerHosts[slot].setFrameSize(NSSize(width: gridWidth, height: footerClipView.bounds.height))
         }
-        let startPosition = presentedWeekPosition
-        hourMarginAnimationTimer?.invalidate()
-        hourMarginAnimationTimer = nil
-        let updates = {
-            for slot in 0..<3 {
-                guard self.pages.indices.contains(slot) else { continue }
-                let x = (CGFloat(self.pages[slot].logicalIndex)
-                    - self.logicalPosition) * self.gridWidth
-                self.headerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
-                self.headerHosts[slot].setFrameSize(NSSize(
-                    width: self.gridWidth,
-                    height: self.headerClipView.bounds.height
-                ))
-                self.bodyHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
-                self.bodyHosts[slot].setFrameSize(NSSize(
-                    width: self.gridWidth,
-                    height: self.pages[slot].bodyHeight
-                ))
-                self.footerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
-                self.footerHosts[slot].setFrameSize(NSSize(
-                    width: self.gridWidth,
-                    height: self.footerClipView.bounds.height
-                ))
-            }
-        }
-
-        guard animated else {
-            updates()
-            updateHourLabels()
-            completion?()
-            return
-        }
-        // Only the existing 0.20-second snap needs presentation sampling.
-        // The background view is rebuilt only on crossing a day, not per frame.
-        updateHourLabels(at: startPosition)
-        let marginTimer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            self?.updateHourLabels()
-        }
-        hourMarginAnimationTimer = marginTimer
-        RunLoop.main.add(marginTimer, forMode: .common)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.20
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            for slot in 0..<3 where pages.indices.contains(slot) {
-                let x = (CGFloat(pages[slot].logicalIndex) - logicalPosition)
-                    * gridWidth
-                headerHosts[slot].animator().setFrameOrigin(NSPoint(x: x, y: 0))
-                bodyHosts[slot].animator().setFrameOrigin(NSPoint(x: x, y: 0))
-                footerHosts[slot].animator().setFrameOrigin(NSPoint(x: x, y: 0))
-            }
-        } completionHandler: { [weak self] in
-            marginTimer.invalidate()
-            if let self, self.hourMarginAnimationTimer === marginTimer {
-                self.hourMarginAnimationTimer = nil
-                self.updateHourLabels()
-            }
-            completion?()
-        }
+        updateHourLabels()
     }
 
     private func makeHost() -> NSHostingView<AnyView> {
@@ -683,7 +663,7 @@ final class CircularWeekTimelineContainerView: NSView {
     }
 
     deinit {
-        hourMarginAnimationTimer?.invalidate()
+        glideLink?.invalidate()
         finishWorkItem?.cancel()
         if let verticalObserver {
             NotificationCenter.default.removeObserver(verticalObserver)

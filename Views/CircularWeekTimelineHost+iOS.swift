@@ -68,6 +68,10 @@ final class CircularWeekTimelineContainerView: UIView,
     private var appliedVerticalRequestID: UUID?
     private var isTrackingHorizontally = false
     private var settleArbiter = CircularWeekSettleArbiter()
+    private var glide: CircularWeekGlide?
+    private var glideStart: CFTimeInterval = 0
+    private var glideToken = 0
+    private var glideLink: CADisplayLink?
     private lazy var horizontalPan = UIPanGestureRecognizer(
         target: self,
         action: #selector(handleHorizontalPan(_:))
@@ -270,9 +274,11 @@ final class CircularWeekTimelineContainerView: UIView,
         guard bounds.width > 0 else { return }
         switch recognizer.state {
         case .began:
-            // This swipe takes over from a snap still in flight, so that
-            // snap's completion must not reset it or report its target.
+            // This swipe takes over from a glide still in flight: it starts
+            // from where the page is on screen, and that glide's completion
+            // must not reset it or report its target.
             settleArbiter.interrupt()
+            stopGlide()
             isTrackingHorizontally = true
             gestureStartPosition = logicalPosition
             lastIntentDirection = nil
@@ -308,6 +314,7 @@ final class CircularWeekTimelineContainerView: UIView,
             )
 
         case .cancelled, .failed:
+            _ = settleArbiter.takeInterruptedTarget()
             bodyScrollView.isScrollEnabled = true
             isTrackingHorizontally = false
             callbacks.onPositionChanged(logicalPosition)
@@ -330,35 +337,60 @@ final class CircularWeekTimelineContainerView: UIView,
             direction: lastIntentDirection
         )
         bodyScrollView.isScrollEnabled = true
-
-        switch decision {
-        case let .settle(position):
-            animateHorizontalSettlement(to: position, duration: 0.16)
-
-        case let .snapWeek(target):
-            animateHorizontalSettlement(to: CGFloat(target), duration: 0.20)
-        }
+        let target = CircularWeekCarouselPolicy.releaseTarget(
+            decision,
+            startPosition: gestureStartPosition,
+            interruptedTarget: settleArbiter.takeInterruptedTarget()
+        )
+        settleHorizontalPosition(target, velocity: velocityX)
     }
 
-    private func animateHorizontalSettlement(
-        to targetPosition: CGFloat,
-        duration: TimeInterval
-    ) {
-        logicalPosition = targetPosition
-        let token = settleArbiter.begin()
-        UIView.animate(
-            withDuration: duration,
-            delay: 0,
-            options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]
-        ) {
-            self.applyHorizontalFrames()
-        } completion: { _ in
-            guard self.settleArbiter.finish(token) else { return }
-            self.isTrackingHorizontally = false
-            self.lastReportedAnchor = Int(floor(targetPosition))
-            self.callbacks.onPositionChanged(targetPosition)
-            self.callbacks.onSettled(targetPosition)
-        }
+    /// Glides from the current position to `targetPosition`, starting at the
+    /// release speed and slowing into place.
+    private func settleHorizontalPosition(_ targetPosition: CGFloat, velocity: CGFloat) {
+        stopGlide()
+        glideToken = settleArbiter.begin(target: targetPosition)
+        glide = CircularWeekGlide(from: logicalPosition, to: targetPosition, velocity: velocity)
+        glideStart = CACurrentMediaTime()
+        let link = CADisplayLink(target: self, selector: #selector(stepGlide(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        glideLink = link
+        stepGlide(link)
+    }
+
+    @objc
+    private func stepGlide(_ link: CADisplayLink) {
+        advanceGlide(force: false)
+    }
+
+    /// Moves the glide to the current frame, or straight to its target when
+    /// `force` is set (the view left its window, so no more frames arrive).
+    private func advanceGlide(force: Bool) {
+        guard let glide else { return stopGlide() }
+        let elapsed = CACurrentMediaTime() - glideStart
+        let finished = force || glide.isFinished(at: elapsed, viewportWidth: bounds.width)
+        logicalPosition = finished ? glide.target : glide.position(at: elapsed)
+        reportBoundaryIfNeeded()
+        applyHorizontalFrames()
+        guard finished else { return }
+        stopGlide()
+        guard settleArbiter.finish(glideToken) else { return }
+        isTrackingHorizontally = false
+        lastReportedAnchor = Int(floor(glide.target))
+        callbacks.onPositionChanged(glide.target)
+        callbacks.onSettled(glide.target)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil, glide != nil { advanceGlide(force: true) }
+    }
+
+    private func stopGlide() {
+        glideLink?.invalidate()
+        glideLink = nil
+        glide = nil
     }
 
     private func reportIntent(forLogicalVelocity value: CGFloat) {

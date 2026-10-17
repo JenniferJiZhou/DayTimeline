@@ -121,20 +121,24 @@ enum CircularWeekSlotAssignment {
     }
 }
 
-/// Keeps a snap animation's completion from acting after a newer swipe took
-/// over. Without it, a swipe started during the 0.2-second snap was reset by
-/// the old completion (and, on the Mac, had to travel the intent distance
-/// again), which reads as a stutter when flicking through weeks quickly.
+/// Keeps a snap's completion from acting after a newer swipe took over.
+/// Without it, a swipe started during the snap was reset by the old
+/// completion (and, on the Mac, had to travel the intent distance again),
+/// which reads as a stutter when flicking through weeks quickly.
 struct CircularWeekSettleArbiter {
     private var generation = 0
     private var settlingGeneration: Int?
+    private var settlingTarget: CGFloat?
+    private var interruptedTarget: CGFloat?
 
     var isSettling: Bool { settlingGeneration != nil }
 
-    /// Starts a snap; pass the token to `finish(_:)` from its completion.
-    mutating func begin() -> Int {
+    /// Starts a snap to `target`; pass the token to `finish(_:)` when it lands.
+    mutating func begin(target: CGFloat) -> Int {
         generation &+= 1
         settlingGeneration = generation
+        settlingTarget = target
+        interruptedTarget = nil
         return generation
     }
 
@@ -142,12 +146,86 @@ struct CircularWeekSettleArbiter {
     mutating func finish(_ token: Int) -> Bool {
         guard settlingGeneration == token else { return false }
         settlingGeneration = nil
+        settlingTarget = nil
         return true
     }
 
     /// A new horizontal swipe took over; the in-flight snap's completion is
-    /// ignored from now on.
+    /// ignored from now on, and its target is kept for that swipe's release.
     mutating func interrupt() {
+        guard settlingGeneration != nil else { return }
+        interruptedTarget = settlingTarget
         settlingGeneration = nil
+        settlingTarget = nil
+    }
+
+    /// The target of the snap the current swipe interrupted, once.
+    mutating func takeInterruptedTarget() -> CGFloat? {
+        defer { interruptedTarget = nil }
+        return interruptedTarget
+    }
+}
+
+/// The motion after release: it starts at the finger's speed and slows
+/// smoothly into the target (a critically damped spring), so the page glides
+/// instead of snapping in a fixed time. Positions are in weeks.
+struct CircularWeekGlide: Equatable {
+    /// How quickly the glide closes in; about 0.35-0.45 s for a week.
+    static let stiffness: CGFloat = 16
+    static let maximumDuration: CFTimeInterval = 0.8
+
+    let start: CGFloat
+    let target: CGFloat
+    /// Starting speed in weeks per second, limited so the page never passes
+    /// the target or first moves away from it.
+    let initialVelocity: CGFloat
+
+    init(from start: CGFloat, to target: CGFloat, velocity: CGFloat) {
+        self.start = start
+        self.target = target
+        let distance = target - start
+        let limit = abs(distance) * Self.stiffness
+        let towardTarget = distance == 0 ? 0 : velocity * (distance > 0 ? 1 : -1)
+        initialVelocity = min(max(towardTarget, 0), limit) * (distance >= 0 ? 1 : -1)
+    }
+
+    func position(at elapsed: CFTimeInterval) -> CGFloat {
+        let t = CGFloat(max(elapsed, 0))
+        let offset = start - target
+        let k = Self.stiffness
+        return target + (offset + (initialVelocity + k * offset) * t) * exp(-k * t)
+    }
+
+    /// Done once the page is within half a point of the target.
+    func isFinished(at elapsed: CFTimeInterval, viewportWidth: CGFloat) -> Bool {
+        guard elapsed < Self.maximumDuration, viewportWidth > 0 else { return true }
+        return abs(position(at: elapsed) - target) * viewportWidth < 0.5
+    }
+}
+
+extension CircularWeekCarouselPolicy {
+    /// Where a release goes. When its swipe interrupted a snap that was still
+    /// heading the same way, a week flick goes one week past that snap's
+    /// target instead of stopping on it, so a quick second flick always
+    /// advances. Slow drags, and swipes the other way, keep their decision.
+    static func releaseTarget(
+        _ decision: CircularWeekSnapDecision,
+        startPosition: CGFloat,
+        interruptedTarget: CGFloat?
+    ) -> CGFloat {
+        switch decision {
+        case let .settle(position):
+            return position
+        case let .snapWeek(target):
+            let own = CGFloat(target)
+            guard let interruptedTarget else { return own }
+            if own > startPosition, interruptedTarget > startPosition {
+                return max(own, interruptedTarget.rounded(.down) + 1)
+            }
+            if own < startPosition, interruptedTarget < startPosition {
+                return min(own, interruptedTarget.rounded(.up) - 1)
+            }
+            return own
+        }
     }
 }
