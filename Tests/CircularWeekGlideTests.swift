@@ -2,7 +2,7 @@ import CoreGraphics
 import QuartzCore
 
 // The release glide starts at the finger's speed, never passes or backs away
-// from its target, lands within a frame budget, and a quick second flick goes
+// from its target, settles in under a second, and a quick second flick goes
 // one week further than the snap it interrupted.
 
 @main
@@ -26,12 +26,22 @@ enum CircularWeekGlideTests {
             previous = x
             if landedAt == nil, flick.isFinished(at: t, viewportWidth: width) { landedAt = t }
         }
-        precondition((0.25...0.6).contains(landedAt ?? 9), "a week glide lands in about 0.3-0.5 s, got \(String(describing: landedAt))")
+        precondition((0.6...1.0).contains(landedAt ?? 9), "a week glide settles in about 0.6-0.9 s, got \(String(describing: landedAt))")
+        let mostOfTheWay = flick.position(at: 0.35)
+        precondition(mostOfTheWay > 0.4 + 0.6 * 0.85, "most of the motion happens in the first third of a second")
 
-        // A very fast flick is limited so it cannot overshoot.
+        // A very fast flick keeps its speed and stiffens its own glide, so
+        // it still cannot overshoot.
         let fast = CircularWeekGlide(from: 0.8, to: 1, velocity: 40)
-        precondition(abs(fast.initialVelocity - 0.2 * CircularWeekGlide.stiffness) < 0.0001)
-        for frame in 0...120 { precondition(fast.position(at: Double(frame) / 120) <= 1 + 0.000001) }
+        precondition(fast.initialVelocity == 40)
+        precondition(abs(fast.stiffness - 200) < 0.001)
+        var lastFast = fast.position(at: 0)
+        for frame in 0...240 {
+            let x = fast.position(at: Double(frame) / 240)
+            precondition(x <= 1 + 0.000001 && x >= lastFast - 0.000001)
+            lastFast = x
+        }
+        precondition(CircularWeekGlide(from: 0.4, to: 1, velocity: 3).stiffness == CircularWeekGlide.baseStiffness)
 
         // Speed pointing away from the target is dropped, so the page does
         // not first move the wrong way. Backward glides mirror forward ones.

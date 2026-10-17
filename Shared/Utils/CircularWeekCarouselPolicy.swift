@@ -170,29 +170,36 @@ struct CircularWeekSettleArbiter {
 /// smoothly into the target (a critically damped spring), so the page glides
 /// instead of snapping in a fixed time. Positions are in weeks.
 struct CircularWeekGlide: Equatable {
-    /// How quickly the glide closes in; about 0.35-0.45 s for a week.
-    static let stiffness: CGFloat = 16
-    static let maximumDuration: CFTimeInterval = 0.8
+    /// How quickly an ordinary glide closes in: most of the way in about a
+    /// third of a second, fully settled in about 0.6-0.9 s.
+    static let baseStiffness: CGFloat = 10
+    static let maximumDuration: CFTimeInterval = 1.2
 
     let start: CGFloat
     let target: CGFloat
-    /// Starting speed in weeks per second, limited so the page never passes
-    /// the target or first moves away from it.
+    /// Starting speed in weeks per second; speed pointing away from the
+    /// target is dropped so the page never first moves the wrong way.
     let initialVelocity: CGFloat
+    /// A flick faster than the base spring could absorb without passing the
+    /// target stiffens its own glide instead of losing speed at release.
+    let stiffness: CGFloat
 
     init(from start: CGFloat, to target: CGFloat, velocity: CGFloat) {
         self.start = start
         self.target = target
         let distance = target - start
-        let limit = abs(distance) * Self.stiffness
-        let towardTarget = distance == 0 ? 0 : velocity * (distance > 0 ? 1 : -1)
-        initialVelocity = min(max(towardTarget, 0), limit) * (distance >= 0 ? 1 : -1)
+        let sign: CGFloat = distance >= 0 ? 1 : -1
+        let towardTarget = distance == 0 ? 0 : max(velocity * sign, 0)
+        initialVelocity = towardTarget * sign
+        stiffness = distance == 0
+            ? Self.baseStiffness
+            : max(Self.baseStiffness, towardTarget / abs(distance))
     }
 
     func position(at elapsed: CFTimeInterval) -> CGFloat {
         let t = CGFloat(max(elapsed, 0))
         let offset = start - target
-        let k = Self.stiffness
+        let k = stiffness
         return target + (offset + (initialVelocity + k * offset) * t) * exp(-k * t)
     }
 
