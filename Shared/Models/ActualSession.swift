@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct ActualSession: Identifiable, Codable, Hashable {
@@ -120,6 +121,21 @@ enum TimelineSessionInteractionError: LocalizedError {
         case let .alreadyLinked(title): "\(title) is already linked to another plan."
         case .saveFailed: "The change could not be saved. Please try again."
         }
+    }
+}
+
+/// One draggable session inside a day column: where it sits in the column's
+/// coordinate space, and the part of it visible on that day.
+struct TimelineSessionTarget: Equatable {
+    var reference: TimelineSessionReference
+    var frame: CGRect
+    var visibleStart: Date
+}
+
+enum TimelineSessionTargetLookup {
+    /// The topmost session under `point`: later targets are drawn on top.
+    static func target(at point: CGPoint, in targets: [TimelineSessionTarget]) -> TimelineSessionTarget? {
+        targets.last { $0.frame.contains(point) }
     }
 }
 

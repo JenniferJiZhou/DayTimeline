@@ -1681,7 +1681,11 @@ private struct WeekTimelinePage: View {
         currentTime: Date,
         width: CGFloat
     ) -> some View {
-        ZStack(alignment: .topLeading) {
+        let items = positionedItems(for: day)
+        #if os(macOS)
+        let targets = sessionTargets(for: items, dayColumnWidth: width)
+        #endif
+        return ZStack(alignment: .topLeading) {
             TimelineTemporalBackgroundLayer(
                 choice: selectedTemporalBackgroundChoice,
                 pastFraction: TimelineTemporalBackgroundPolicy.pastFraction(
@@ -1713,7 +1717,7 @@ private struct WeekTimelinePage: View {
             dragSelectionPreview(for: day.date, width: width)
                 .allowsHitTesting(false)
 
-            ForEach(positionedItems(for: day)) { positionedItem in
+            ForEach(items) { positionedItem in
                 let blockWidth = blockWidth(for: positionedItem, dayColumnWidth: width)
                 let visualHeight = weekTimelineVisualHeight(for: positionedItem)
                 let hitTargetHeight = positionedItem.item.kind == .actual
@@ -1764,9 +1768,16 @@ private struct WeekTimelinePage: View {
                     height: hitTargetHeight,
                     alignment: .topLeading
                 )
+                #if os(iOS)
+                // iOS keeps one native view per session; macOS uses one per
+                // day column (timelineSessionDragLayer below).
                 .timelineSessionDrag(positionedItem.item.sessionReference, interaction: sessionInteraction, day: day.date, originY: positionedItem.y, visibleStart: positionedItem.visibleStart, hourHeight: hourHeight, calendar: calendar, isEnabled: actualSelection == nil, onTap: { onSelectItem(positionedItem.item.selection) })
+                #endif
                 .overlay { ActualSelectionMark(selection: actualSelection, actualID: positionedItem.item.sessionReference.sourceID) }
                 .accessibilityElement(children: .ignore)
+                #if os(macOS)
+                .accessibilityHint(actualSelection == nil ? "Drag to move; drop onto a different session type to link" : "")
+                #endif
                 .accessibilityLabel("\(positionedItem.item.title), \(DateFormatting.clockTime24Hour(positionedItem.item.startTime, calendar: calendar))–\(DateFormatting.clockTime24Hour(positionedItem.item.endTime, calendar: calendar))")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onSelectItem(positionedItem.item.selection) }
@@ -1779,17 +1790,61 @@ private struct WeekTimelinePage: View {
                 )
             }
 
+            #if os(macOS)
+            TimelineSessionLayerHighlight(interaction: sessionInteraction, targets: targets)
+            #endif
+
             nowIndicator(for: day.date, currentTime: currentTime, width: width)
                 .allowsHitTesting(false)
             TimelineSessionDragPreview(interaction: sessionInteraction, day: day.date, width: width, hourHeight: hourHeight, calendar: calendar)
         }
         .frame(width: width, height: totalHeight, alignment: .topLeading)
+        #if os(macOS)
+        .timelineSessionDragLayer(
+            targets,
+            interaction: sessionInteraction,
+            day: day.date,
+            hourHeight: hourHeight,
+            calendar: calendar,
+            isEnabled: actualSelection == nil,
+            onTap: { reference in
+                if let item = items.first(where: { $0.item.sessionReference.id == reference.id }) {
+                    onSelectItem(item.item.selection)
+                }
+            }
+        )
+        #else
         .timelineSessionDrop(interaction: sessionInteraction, day: day.date, hourHeight: hourHeight, calendar: calendar)
+        #endif
         .overlay(alignment: .trailing) {
             timelineVerticalGridLine(for: day.date, currentTime: currentTime)
                 .frame(width: 1.25, height: totalHeight)
         }
     }
+
+    #if os(macOS)
+    /// Where each session's hit area sits in the day column, matching the
+    /// frames and offsets the blocks are drawn with.
+    private func sessionTargets(
+        for items: [WeekColumnPositionedItem],
+        dayColumnWidth width: CGFloat
+    ) -> [TimelineSessionTarget] {
+        items.map { positionedItem in
+            let visualHeight = weekTimelineVisualHeight(for: positionedItem)
+            let hitTargetHeight = positionedItem.item.kind == .actual ? max(visualHeight, 32) : visualHeight
+            return TimelineSessionTarget(
+                reference: positionedItem.item.sessionReference,
+                frame: CGRect(
+                    x: blockXOffset(for: positionedItem, dayColumnWidth: width),
+                    y: positionedItem.y,
+                    width: blockWidth(for: positionedItem, dayColumnWidth: width),
+                    height: hitTargetHeight
+                ),
+                visibleStart: positionedItem.visibleStart
+            )
+        }
+    }
+    #endif
 
     private var selectedTemporalBackgroundChoice: TimelineTemporalBackgroundChoice {
         selectedBackgroundChoice == .system

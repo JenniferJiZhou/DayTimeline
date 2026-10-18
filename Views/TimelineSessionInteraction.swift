@@ -140,8 +140,20 @@ extension View {
         modifier(TimelineSessionDragModifier(reference: reference, interaction: interaction, day: day, originY: originY, visibleStart: visibleStart, hourHeight: hourHeight, calendar: calendar, isEnabled: isEnabled, onTap: onTap))
     }
 
+    #if os(macOS)
+    /// Drag, drop and tap for every session in one day column, through a
+    /// single native view and a single drop target. Giving each session its
+    /// own native view and drop target made weeks with many sessions slow to
+    /// draw. Apply it to the column, in the coordinate space of `targets`.
+    /// macOS only: on iOS 17 a column-wide platform view can swallow taps on
+    /// empty time, and its default lift preview would be the whole column.
+    func timelineSessionDragLayer(_ targets: [TimelineSessionTarget], interaction: TimelineSessionInteraction, day: Date, hourHeight: CGFloat, calendar: Calendar, isEnabled: Bool = true, onTap: @escaping (TimelineSessionReference) -> Void) -> some View {
+        modifier(TimelineSessionDragLayerModifier(targets: targets, interaction: interaction, day: day, hourHeight: hourHeight, calendar: calendar, isEnabled: isEnabled, onTap: onTap))
+    }
+    #endif
+
     func timelineSessionDrop(interaction: TimelineSessionInteraction, day: Date, hourHeight: CGFloat, calendar: Calendar, originY: CGFloat = 0) -> some View {
-        onDrop(of: [TimelineSessionInteraction.dragType], delegate: TimelineSessionDropDelegate(interaction: interaction, day: day, originY: originY, hourHeight: hourHeight, calendar: calendar, target: nil))
+        onDrop(of: [TimelineSessionInteraction.dragType], delegate: TimelineSessionDropDelegate(interaction: interaction, day: day, originY: originY, hourHeight: hourHeight, calendar: calendar, target: { _ in nil }, owns: { $0 == nil }))
     }
 }
 
@@ -161,18 +173,16 @@ private struct TimelineSessionDragModifier: ViewModifier {
             content
                 .contentShape(Rectangle())
                 .overlay {
-                    TimelineNativeDragSource(interaction: interaction, reference: reference, onPrepare: { location in
+                    TimelineNativeDragSource(interaction: interaction, targets: [], fallback: reference, hourHeight: hourHeight, onPrepare: { _, location in
                         interaction.preparedSourceID = reference.id
                         interaction.preparedGrabOffset = max(0, visibleStart.timeIntervalSince(reference.start)) + max(0, location.y) / max(hourHeight, 1) * 3600
-                    }, onTap: onTap)
+                    }, onTap: { _ in onTap?() })
                     .accessibilityHidden(true)
                 }
-                .onDrop(of: [TimelineSessionInteraction.dragType], delegate: TimelineSessionDropDelegate(interaction: interaction, day: day, originY: originY, hourHeight: hourHeight, calendar: calendar, target: reference))
+                .onDrop(of: [TimelineSessionInteraction.dragType], delegate: TimelineSessionDropDelegate(interaction: interaction, day: day, originY: originY, hourHeight: hourHeight, calendar: calendar, target: { _ in reference }, owns: { $0?.id == reference.id }))
                 .overlay {
                     if interaction.preview?.target?.id == reference.id {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(interaction.preview?.isLink == true ? Color.blue : Color.orange, lineWidth: 3)
-                            .allowsHitTesting(false)
+                        TimelineSessionTargetHighlight(isLink: interaction.preview?.isLink == true)
                     }
                 }
                 .accessibilityHint("Drag to move; drop onto a different session type to link")
@@ -180,91 +190,182 @@ private struct TimelineSessionDragModifier: ViewModifier {
     }
 }
 
+#if os(macOS)
+private struct TimelineSessionDragLayerModifier: ViewModifier {
+    var targets: [TimelineSessionTarget]
+    var interaction: TimelineSessionInteraction
+    var day: Date
+    var hourHeight: CGFloat
+    var calendar: Calendar
+    var isEnabled: Bool
+    var onTap: (TimelineSessionReference) -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isEnabled {
+            let targets = targets
+            content
+                .overlay {
+                    TimelineNativeDragSource(interaction: interaction, targets: targets, fallback: nil, hourHeight: hourHeight, onPrepare: { target, location in
+                        interaction.preparedSourceID = target.reference.id
+                        interaction.preparedGrabOffset = max(0, target.visibleStart.timeIntervalSince(target.reference.start)) + max(0, location.y) / max(hourHeight, 1) * 3600
+                    }, onTap: { target in onTap(target.reference) })
+                    .accessibilityHidden(true)
+                }
+                .onDrop(of: [TimelineSessionInteraction.dragType], delegate: TimelineSessionDropDelegate(interaction: interaction, day: day, originY: 0, hourHeight: hourHeight, calendar: calendar, target: { TimelineSessionTargetLookup.target(at: $0, in: targets)?.reference }, owns: { reference in reference.map { reference in targets.contains { $0.reference.id == reference.id } } ?? true }))
+        } else {
+            content.timelineSessionDrop(interaction: interaction, day: day, hourHeight: hourHeight, calendar: calendar)
+        }
+    }
+}
+#endif
+
+private struct TimelineSessionTargetHighlight: View {
+    var isLink: Bool
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .stroke(isLink ? Color.blue : Color.orange, lineWidth: 3)
+            .allowsHitTesting(false)
+    }
+}
+
+#if os(macOS)
+/// Outlines the session a drag is over, for a column using
+/// timelineSessionDragLayer. Only this view reads the drag preview, so moving
+/// a drag does not re-evaluate every session block. Place it in the column
+/// after the blocks and before the drag label and now line.
+struct TimelineSessionLayerHighlight: View {
+    var interaction: TimelineSessionInteraction
+    var targets: [TimelineSessionTarget]
+    @ViewBuilder var body: some View {
+        if let preview = interaction.preview, let targetID = preview.target?.id,
+           let target = targets.last(where: { $0.reference.id == targetID }) {
+            TimelineSessionTargetHighlight(isLink: preview.isLink)
+                .frame(width: target.frame.width, height: target.frame.height)
+                .offset(x: target.frame.minX, y: target.frame.minY)
+        }
+    }
+}
+#endif
+
 // Native source callbacks guarantee cleanup even if a drag never enters a drop target.
+// With `fallback` set, the whole view is one session; otherwise only the
+// target frames take events and the rest passes through to the views below.
 #if os(macOS)
 private struct TimelineNativeDragSource: NSViewRepresentable {
     var interaction: TimelineSessionInteraction
-    var reference: TimelineSessionReference
-    var onPrepare: (CGPoint) -> Void
-    var onTap: (() -> Void)?
+    var targets: [TimelineSessionTarget]
+    var fallback: TimelineSessionReference?
+    var hourHeight: CGFloat
+    var onPrepare: (TimelineSessionTarget, CGPoint) -> Void
+    var onTap: (TimelineSessionTarget) -> Void
     func makeNSView(context: Context) -> SourceView { SourceView() }
     func updateNSView(_ view: SourceView, context: Context) { view.configuration = self }
 
     final class SourceView: NSView, NSDraggingSource {
         var configuration: TimelineNativeDragSource?
         private var downPoint: CGPoint?
+        private var downTarget: TimelineSessionTarget?
         private var activeToken: UUID?
         private var hasDragged = false
         override var isFlipped: Bool { true }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard let configuration, configuration.fallback == nil else { return super.hitTest(point) }
+            let local = convert(point, from: superview)
+            return TimelineSessionTargetLookup.target(at: local, in: configuration.targets) == nil ? nil : self
+        }
+        private func target(at point: CGPoint) -> (TimelineSessionTarget, CGPoint)? {
+            guard let configuration else { return nil }
+            if let fallback = configuration.fallback {
+                return (TimelineSessionTarget(reference: fallback, frame: bounds, visibleStart: fallback.start), point)
+            }
+            guard let target = TimelineSessionTargetLookup.target(at: point, in: configuration.targets) else { return nil }
+            return (target, CGPoint(x: point.x - target.frame.minX, y: point.y - target.frame.minY))
+        }
         override func mouseDown(with event: NSEvent) {
-            downPoint = convert(event.locationInWindow, from: nil)
+            let point = convert(event.locationInWindow, from: nil)
+            downPoint = point
+            downTarget = target(at: point)?.0
             activeToken = nil
             hasDragged = false
         }
         override func mouseDragged(with event: NSEvent) {
-            guard let configuration, let downPoint, activeToken == nil else { return }
+            guard let configuration, let downPoint, let downTarget, activeToken == nil else { return }
             let point = convert(event.locationInWindow, from: nil)
             guard hypot(point.x - downPoint.x, point.y - downPoint.y) >= 5 else { return }
-            configuration.onPrepare(downPoint)
-            _ = configuration.interaction.begin(configuration.reference)
+            configuration.onPrepare(downTarget, CGPoint(x: downPoint.x - downTarget.frame.minX, y: downPoint.y - downTarget.frame.minY))
+            _ = configuration.interaction.begin(downTarget.reference)
             let token = configuration.interaction.dragToken
             activeToken = token
             hasDragged = true
             let pasteboard = NSPasteboardItem()
             pasteboard.setData(Data(token.uuidString.utf8), forType: .init(TimelineSessionInteraction.dragType.identifier))
             let item = NSDraggingItem(pasteboardWriter: pasteboard)
-            let size = CGSize(width: min(max(bounds.width, 100), 240), height: 44)
+            let size = CGSize(width: min(max(downTarget.frame.width, 100), 240), height: 44)
             let image = NSImage(size: size)
             image.lockFocus()
             NSColor.controlBackgroundColor.withAlphaComponent(0.9).setFill()
             NSBezierPath(roundedRect: CGRect(origin: .zero, size: size), xRadius: 8, yRadius: 8).fill()
-            (configuration.reference.title as NSString).draw(in: CGRect(x: 10, y: 12, width: size.width - 20, height: 22), withAttributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.labelColor])
+            (downTarget.reference.title as NSString).draw(in: CGRect(x: 10, y: 12, width: size.width - 20, height: 22), withAttributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.labelColor])
             image.unlockFocus()
             item.setDraggingFrame(CGRect(x: downPoint.x - 20, y: downPoint.y - 22, width: size.width, height: size.height), contents: image)
             let session = beginDraggingSession(with: [item], event: event, source: self)
             session.animatesToStartingPositionsOnCancelOrFail = true
         }
         override func mouseUp(with event: NSEvent) {
-            if !hasDragged { configuration?.onTap?() }
+            if !hasDragged, let downTarget { configuration?.onTap(downTarget) }
             downPoint = nil
+            downTarget = nil
         }
         func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { context == .withinApplication ? .move : [] }
         func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
             if let activeToken { configuration?.interaction.finishDrag(token: activeToken) }
             activeToken = nil
             downPoint = nil
+            downTarget = nil
         }
     }
 }
 #else
 private struct TimelineNativeDragSource: UIViewRepresentable {
     var interaction: TimelineSessionInteraction
-    var reference: TimelineSessionReference
-    var onPrepare: (CGPoint) -> Void
-    var onTap: (() -> Void)?
+    var targets: [TimelineSessionTarget]
+    var fallback: TimelineSessionReference?
+    var hourHeight: CGFloat
+    var onPrepare: (TimelineSessionTarget, CGPoint) -> Void
+    var onTap: (TimelineSessionTarget) -> Void
     func makeCoordinator() -> Coordinator { Coordinator(configuration: self) }
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         let drag = UIDragInteraction(delegate: context.coordinator)
         drag.isEnabled = true
         view.addInteraction(drag)
-        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:))))
         return view
     }
     func updateUIView(_ view: UIView, context: Context) { context.coordinator.configuration = self }
+
+    // On iOS every session keeps its own view (see timelineSessionDragLayer).
     final class Coordinator: NSObject, UIDragInteractionDelegate {
         var configuration: TimelineNativeDragSource
         private var activeToken: UUID?
         init(configuration: TimelineNativeDragSource) { self.configuration = configuration }
-        @objc func tap() { configuration.onTap?() }
+
+        private func target(in view: UIView) -> TimelineSessionTarget? {
+            configuration.fallback.map { TimelineSessionTarget(reference: $0, frame: view.bounds, visibleStart: $0.start) }
+        }
+
+        @objc func tap(_ recognizer: UITapGestureRecognizer) {
+            guard let view = recognizer.view, let target = target(in: view) else { return }
+            configuration.onTap(target)
+        }
         func dragInteraction(_ drag: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
-            guard let view = drag.view else { return [] }
-            configuration.onPrepare(session.location(in: view))
-            let provider = configuration.interaction.begin(configuration.reference)
+            guard let view = drag.view, let target = target(in: view) else { return [] }
+            configuration.onPrepare(target, session.location(in: view))
+            let provider = configuration.interaction.begin(target.reference)
             activeToken = configuration.interaction.dragToken
             let item = UIDragItem(itemProvider: provider)
-            let title = configuration.reference.title
+            let title = target.reference.title
             item.previewProvider = {
                 let label = UILabel(frame: CGRect(x: 0, y: 0, width: 220, height: 44))
                 label.text = title
@@ -293,7 +394,10 @@ private struct TimelineSessionDropDelegate: DropDelegate {
     var originY: CGFloat
     var hourHeight: CGFloat
     var calendar: Calendar
-    var target: TimelineSessionReference?
+    /// The session under a drop location, if any; nil means empty time.
+    var target: (CGPoint) -> TimelineSessionReference?
+    /// Whether a preview over `target` belongs to this drop area.
+    var owns: (TimelineSessionReference?) -> Bool
 
     func validateDrop(info: DropInfo) -> Bool {
         interaction.source != nil && info.hasItemsConforming(to: [TimelineSessionInteraction.dragType])
@@ -302,12 +406,13 @@ private struct TimelineSessionDropDelegate: DropDelegate {
     func dropEntered(info: DropInfo) { update(info) }
     func dropUpdated(info: DropInfo) -> DropProposal? { update(info); return DropProposal(operation: .move) }
     func dropExited(info: DropInfo) {
-        if let preview = interaction.preview, calendar.isDate(preview.day, inSameDayAs: day), preview.target?.id == target?.id { interaction.preview = nil }
+        if let preview = interaction.preview, calendar.isDate(preview.day, inSameDayAs: day), owns(preview.target) { interaction.preview = nil }
     }
 
     private func update(_ info: DropInfo) {
         guard let source = interaction.source else { return }
         interaction.isActivelyDragging = true
+        let target = target(info.location)
         let isLink = target.map { $0.kind != source.kind } ?? false
         let start = isLink ? source.start : TimelineSessionDragPolicy.snappedStart(on: day, y: Double(info.location.y + originY), hourHeight: Double(hourHeight), grabOffset: interaction.grabOffset, calendar: calendar)
         let preview = TimelineSessionInteraction.Preview(day: calendar.startOfDay(for: day), start: start, end: start.addingTimeInterval(source.duration), target: target, isLink: isLink)
@@ -318,6 +423,7 @@ private struct TimelineSessionDropDelegate: DropDelegate {
         guard let source = interaction.source, let provider = info.itemProviders(for: [TimelineSessionInteraction.dragType]).first else { return false }
         update(info)
         guard let preview = interaction.preview else { return false }
+        let target = preview.target
         let token = interaction.dragToken
         provider.loadDataRepresentation(forTypeIdentifier: TimelineSessionInteraction.dragType.identifier) { data, _ in
             Task { @MainActor in
