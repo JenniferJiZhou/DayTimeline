@@ -953,6 +953,7 @@ private enum DayTimelinePersistence {
             )
             recoveredMatrix.periodGenerationModeRawValue = value.periodGenerationModeRawValue
             recoveredMatrix.periodFixedDayCount = value.periodFixedDayCount
+            recoveredMatrix.showPeriodDateRanges = value.showPeriodDateRanges
             destination.insert(recoveredMatrix)
             seenMatrixIDs.insert(value.id)
             report.insertedMatrices += 1

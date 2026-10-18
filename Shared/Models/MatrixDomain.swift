@@ -81,6 +81,7 @@ struct MatrixConfigurationDraft: Identifiable, Hashable, Sendable {
     var periodGenerationMode: MatrixPeriodGenerationMode
     var rows: [MatrixRowSnapshot]
     var periods: [MatrixPeriodSnapshot]
+    var showPeriodDateRanges: Bool
 
     var id: UUID { matrixID }
 
@@ -91,7 +92,8 @@ struct MatrixConfigurationDraft: Identifiable, Hashable, Sendable {
         endDateExclusive: Date = .now,
         periodGenerationMode: MatrixPeriodGenerationMode = .weekly,
         rows: [MatrixRowSnapshot] = [],
-        periods: [MatrixPeriodSnapshot] = []
+        periods: [MatrixPeriodSnapshot] = [],
+        showPeriodDateRanges: Bool = false
     ) {
         self.matrixID = matrixID
         self.name = name
@@ -100,6 +102,7 @@ struct MatrixConfigurationDraft: Identifiable, Hashable, Sendable {
         self.periodGenerationMode = periodGenerationMode
         self.rows = rows
         self.periods = periods
+        self.showPeriodDateRanges = showPeriodDateRanges
     }
 }
 

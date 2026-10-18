@@ -480,6 +480,7 @@ struct MatrixGridView: View {
 
     private let rows: [MatrixRowSnapshot]
     private let periods: [MatrixPeriodSnapshot]
+    private let showPeriodDateRanges: Bool
     private let pendingCompletions: [MatrixCellDescriptor.ID: PendingMatrixCompletion]
     private let onAddItem: (UUID, UUID) -> Void
     private let onSelectMatrixItem: (MatrixItemSnapshot) -> Void
@@ -498,7 +499,7 @@ struct MatrixGridView: View {
 
     private let rowHeaderWidth: CGFloat = 156
     private let columnWidth: CGFloat = 168
-    private let columnHeaderHeight: CGFloat = 52
+    private var columnHeaderHeight: CGFloat { showPeriodDateRanges ? 68 : 52 }
     private let coordinateSpaceName = "MatrixGridScrollSpace"
 
     init(
@@ -506,6 +507,7 @@ struct MatrixGridView: View {
         projectionModel: MatrixGridProjectionModel,
         rows: [MatrixRowSnapshot],
         periods: [MatrixPeriodSnapshot],
+        showPeriodDateRanges: Bool = false,
         pendingCompletions: [MatrixCellDescriptor.ID: PendingMatrixCompletion] = [:],
         onAddItem: @escaping (UUID, UUID) -> Void = { _, _ in },
         onSelectMatrixItem: @escaping (MatrixItemSnapshot) -> Void = { _ in },
@@ -520,6 +522,7 @@ struct MatrixGridView: View {
         _projectionModel = ObservedObject(wrappedValue: projectionModel)
         self.rows = rows
         self.periods = periods
+        self.showPeriodDateRanges = showPeriodDateRanges
         self.pendingCompletions = pendingCompletions
         self.onAddItem = onAddItem
         self.onSelectMatrixItem = onSelectMatrixItem
@@ -670,10 +673,24 @@ struct MatrixGridView: View {
         LazyHStack(spacing: 0) {
             Color.clear.frame(width: rowHeaderWidth)
             ForEach(periods) { period in
-                Text(period.title)
-                    .font(AppTypography.text(.caption, weight: .semibold))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
+                let presentation = MatrixPeriodHeaderPolicy.presentation(
+                    for: period,
+                    showDateRanges: showPeriodDateRanges
+                )
+                VStack(spacing: 3) {
+                    if let dateRange = presentation.dateRange {
+                        Text(dateRange)
+                            .font(AppTypography.number(.caption2))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .padding(.horizontal, 6)
+                    }
+                    Text(presentation.title)
+                        .font(AppTypography.text(.caption, weight: .semibold))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
                     .frame(width: columnWidth, height: columnHeaderHeight, alignment: .center)
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) { onEditPeriod(period.id) }

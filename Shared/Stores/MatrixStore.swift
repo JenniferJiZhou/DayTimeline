@@ -217,6 +217,7 @@ final class MatrixStore {
                 startDate: resolved.startDate,
                 endDateExclusive: resolved.endDateExclusive,
                 periodGenerationMode: draft.periodGenerationMode,
+                showPeriodDateRanges: draft.showPeriodDateRanges,
                 createdAt: now,
                 updatedAt: now
             ))
@@ -287,6 +288,7 @@ final class MatrixStore {
             persistedMatrix.startDate = resolved.startDate
             persistedMatrix.endDateExclusive = resolved.endDateExclusive
             persistedMatrix.periodGenerationMode = draft.periodGenerationMode
+            persistedMatrix.showPeriodDateRanges = draft.showPeriodDateRanges
             persistedMatrix.updatedAt = now
 
             let existingPeriodsByID = existingPeriods.reduce(
@@ -1368,7 +1370,8 @@ final class MatrixStore {
             endDateExclusive: persistedMatrix.endDateExclusive,
             periodGenerationMode: persistedMatrix.periodGenerationMode,
             rows: rowValues,
-            periods: periodValues
+            periods: periodValues,
+            showPeriodDateRanges: persistedMatrix.showPeriodDateRanges
         )
         if matrix != matrixValue || periods != periodValues || rows != rowValues {
             configurationRevision &+= 1

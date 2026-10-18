@@ -235,6 +235,7 @@ struct MatrixView: View {
                     projectionModel: gridProjectionModel,
                     rows: matrixStore.rows,
                     periods: matrixStore.periods,
+                    showPeriodDateRanges: matrix.showPeriodDateRanges,
                     pendingCompletions: pendingCompletions,
                     onAddItem: { rowID, periodID in
                         selectedMatrixItemTarget = .create(rowID: rowID, periodID: periodID)

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        AC1800000000000000000001 /* MatrixPeriodHeaderPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1800000000000000000002 /* MatrixPeriodHeaderPolicy.swift */; };
         AC1700000000000000000001 /* MacTimelineCreationSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000002 /* MacTimelineCreationSurface.swift */; };
         AC1700000000000000000003 /* TimelineCreationAutoscrollPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */; };
         AC1700000000000000000005 /* SessionCreationTitlePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000006 /* SessionCreationTitlePolicy.swift */; };
@@ -229,6 +230,7 @@
         AC1700000000000000000006 /* SessionCreationTitlePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCreationTitlePolicy.swift; sourceTree = "<group>"; };
         AC1500000000000000000002 /* MacTimelineHourLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTimelineHourLabels.swift; sourceTree = "<group>"; };
         AC1500000000000000000004 /* TimelineHourLabelLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineHourLabelLayout.swift; sourceTree = "<group>"; };
+        AC1800000000000000000002 /* MatrixPeriodHeaderPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixPeriodHeaderPolicy.swift; sourceTree = "<group>"; };
         AB7100000000000000000002 /* TimelineSessionInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSessionInteraction.swift; sourceTree = "<group>"; };
 		EAB200000000000000000006 /* AppearanceLabPrintTexture.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppearanceLabPrintTexture.png; sourceTree = "<group>"; };
 		EAB200000000000000000007 /* VintagePrintField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VintagePrintField.swift; sourceTree = "<group>"; };
@@ -509,6 +511,7 @@
 				B10000000000000000000006 /* DateFormatting.swift */,
 				B10000000000000000000007 /* TimelineLayout.swift */,
                 AC1500000000000000000004 /* TimelineHourLabelLayout.swift */,
+                AC1800000000000000000002 /* MatrixPeriodHeaderPolicy.swift */,
                 AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */,
 				CWP000000000000000000002 /* CircularWeekCarouselPolicy.swift */,
 				CWW000000000000000000002 /* CircularWeekWorkingSet.swift */,
@@ -908,6 +911,7 @@
 				A10000000000000000000006 /* DateFormatting.swift in Sources */,
 				A10000000000000000000007 /* TimelineLayout.swift in Sources */,
                 AC1500000000000000000003 /* TimelineHourLabelLayout.swift in Sources */,
+                AC1800000000000000000001 /* MatrixPeriodHeaderPolicy.swift in Sources */,
                 AC1700000000000000000003 /* TimelineCreationAutoscrollPolicy.swift in Sources */,
                 AC1700000000000000000005 /* SessionCreationTitlePolicy.swift in Sources */,
 				WTM000000000000000000001 /* WeekTimelineSnapshot.swift in Sources */,

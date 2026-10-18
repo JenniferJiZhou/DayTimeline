@@ -93,6 +93,8 @@ struct MatrixSetupView: View {
                         .font(AppTypography.text(.caption))
                         .foregroundStyle(.secondary)
 
+                    Toggle("Show date ranges", isOn: $workingDraft.showPeriodDateRanges)
+
                     Picker("Period mode", selection: $workingDraft.periodGenerationMode) {
                         Text("Weekly").tag(MatrixPeriodGenerationMode.weekly)
                         Text("Every N Days").tag(MatrixPeriodGenerationMode.fixedDays(fixedDayCount))

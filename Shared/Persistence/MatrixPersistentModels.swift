@@ -9,6 +9,7 @@ final class PersistedMatrix {
     var endDateExclusive: Date = Date.now
     var periodGenerationModeRawValue: String = "weekly"
     var periodFixedDayCount: Int = 7
+    var showPeriodDateRanges: Bool = false
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
 
@@ -44,6 +45,7 @@ final class PersistedMatrix {
         startDate: Date = .now,
         endDateExclusive: Date = .now,
         periodGenerationMode: MatrixPeriodGenerationMode = .weekly,
+        showPeriodDateRanges: Bool = false,
         createdAt: Date = .now,
         updatedAt: Date = .now
     ) {
@@ -52,6 +54,7 @@ final class PersistedMatrix {
         self.startDate = startDate
         self.endDateExclusive = endDateExclusive
         self.periodGenerationMode = periodGenerationMode
+        self.showPeriodDateRanges = showPeriodDateRanges
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
