@@ -3,6 +3,7 @@ import SwiftUI
 enum TasksSurfaceMode: String {
     case doList
     case matrix
+    case habits
 }
 
 struct TasksView: View {
@@ -25,6 +26,7 @@ struct TasksView: View {
             )) {
                 Text("DO").tag(TasksSurfaceMode.doList)
                 Text("Matrix").tag(TasksSurfaceMode.matrix)
+                Text("Habits").tag(TasksSurfaceMode.habits)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 22)
@@ -39,6 +41,8 @@ struct TasksView: View {
                     matrixStore: matrixStore,
                     onFirstRunCancel: { surfaceMode = .doList }
                 )
+            case .habits:
+                HabitsView(timeContext: store.timeContext)
             }
         }
     }

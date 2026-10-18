@@ -14,6 +14,8 @@ struct HabitsView: View {
     @State private var scrollToTodayToken = 0
     @State private var yearTitle = ""
     @State private var remoteRefreshTask: Task<Void, Never>?
+    @State private var isShowingManager = false
+    @State private var newHabitForm: HabitFormTarget?
 
     private var today: HabitDay {
         HabitDatePolicy.day(
@@ -56,7 +58,46 @@ struct HabitsView: View {
         }
     }
 
+    @ViewBuilder
     private func content(_ store: HabitStore) -> some View {
+        Group {
+            if store.hasLoaded && store.activeHabits.isEmpty {
+                emptyState(store)
+            } else {
+                table(store)
+            }
+        }
+        .sheet(isPresented: $isShowingManager) {
+            HabitEditor(store: store)
+        }
+        .sheet(item: $newHabitForm) { target in
+            HabitFormView(store: store, target: target)
+        }
+    }
+
+    /// No habits yet: one line on what this is for and a way to start. No samples are created.
+    private func emptyState(_ store: HabitStore) -> some View {
+        VStack(spacing: 14) {
+            Text("Track daily habits: add one, then tap a day to check it in.")
+                .font(AppTypography.text(.body))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button {
+                newHabitForm = .create
+            } label: {
+                Label("New Habit", systemImage: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            if !store.archivedHabits.isEmpty {
+                Button("Manage") { isShowingManager = true }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func table(_ store: HabitStore) -> some View {
         VStack(spacing: 0) {
             toolbar(store)
             HabitGridView(
@@ -88,6 +129,16 @@ struct HabitsView: View {
                 .accessibilityLabel(yearTitle.isEmpty ? "" : "Showing \(yearTitle)")
             Spacer()
             Button("Today", action: returnToToday)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            Button {
+                newHabitForm = .create
+            } label: {
+                Label("New Habit", systemImage: "plus")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            Button("Manage") { isShowingManager = true }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         }
