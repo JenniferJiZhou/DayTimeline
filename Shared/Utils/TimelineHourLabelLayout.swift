@@ -19,6 +19,11 @@ enum TimelineHourLabelLayout {
         (0..<24).contains(hour) ? String(hour) : nil
     }
 
+    static func visibleGuideWidth(columnFrame: CGRect, calendarWidth: CGFloat) -> CGFloat {
+        guard columnFrame.minX.isFinite, columnFrame.width.isFinite, calendarWidth.isFinite else { return 0 }
+        return min(max(0, columnFrame.width), max(0, calendarWidth - gutterWidth - columnFrame.minX))
+    }
+
     static func rightmostDayOffset(at weekPosition: Double, trailingInset: Double = 0,
                                    viewportWidth: Double = 1) -> Int? {
         guard weekPosition.isFinite, trailingInset.isFinite, trailingInset >= 0,

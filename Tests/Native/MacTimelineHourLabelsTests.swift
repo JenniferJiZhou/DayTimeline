@@ -74,14 +74,14 @@ import SwiftUI
         container.layout()
         let overlay = container.subviews.compactMap { $0 as? MacTimelineHourLabelsView }.only
         let scroll = container.subviews.compactMap { $0 as? NSScrollView }.only
-        precondition(scroll.frame.width == 678, "Week must leave only 22 points outside the seven-day grid")
-        precondition(scroll.layer?.mask?.frame.width == 676,
-                     "The viewport must omit its outer vertical separator, without removing internal day lines")
-        precondition(overlay.frame.minX == scroll.frame.maxX && overlay.frame.width == 22,
-                     "Hour numbers must sit outside the grid, not over the final day")
+        precondition(scroll.frame.width == 700, "The viewport must allow sessions to slide underneath the numbers")
+        precondition(scroll.layer?.mask?.frame.width == 700,
+                     "The body must not clip sessions at the former hour rail")
+        precondition(overlay.frame.minX == 678 && overlay.frame.width == 22,
+                     "Hour numbers retain their position without an opaque side rail")
         let pageHosts = scroll.documentView!.subviews.compactMap { $0 as? NSHostingView<AnyView> }
-        precondition(pageHosts.map { $0.frame.width }.allSatisfy { $0 == 678 })
-        precondition(pageHosts.map { $0.frame.minX }.sorted() == [-678, 0, 678])
+        precondition(pageHosts.map { $0.frame.width }.allSatisfy { $0 == 700 })
+        precondition(pageHosts.map { $0.frame.minX }.sorted() == [-700, 0, 700])
         let margin = container.subviews.first { $0.identifier?.rawValue == "timelineHourMargin" }
         precondition(margin != nil, "The Week margin must continue the adjacent day's background")
         let marginHost = margin!.subviews.compactMap { $0 as? NSHostingView<AnyView> }.only
@@ -94,8 +94,8 @@ import SwiftUI
         for hour in pinnedHours { assertColor(hour, equals: ContinuousNowIndicator.orange) }
         container.setExternalPosition(0.5)
         container.layout()
-        precondition(pageHosts.map { $0.frame.minX }.sorted() == [-1017, -339, 339],
-                     "Paging must use the reduced grid width so adjacent weeks do not leave gaps")
+        precondition(pageHosts.map { $0.frame.minX }.sorted() == [-1050, -350, 350],
+                     "Paging must use the whole canvas width so adjacent weeks do not leave gaps")
         precondition(overlay.frame == frameBefore && pinnedHours[16].frame == hourFrameBefore,
                      "A partial week must not translate the right-hand numbers horizontally")
         container.setExternalPosition(-1)
@@ -123,20 +123,58 @@ import SwiftUI
                      "The hour numbers must not paint behind navigation buttons or weekday titles")
         precondition(abs(overlay.frame.minY + pinnedGroup.position.y - (-318)) < 0.001,
                      "A transparent calendar-header inset must not desynchronize the hour numbers")
+        precondition(margin!.frame.minY == scroll.frame.minY && margin!.frame.maxY == scroll.frame.maxY,
+                     "The rightmost day's background must extend underneath the entire top overlay")
+        precondition(abs(marginHost.frame.minY + scroll.contentView.bounds.minY) < 0.001,
+                     "Extending the margin upwards must not shift its past/future split")
+        let marginHeader = container.subviews.first { $0.identifier?.rawValue == "timelineHourMarginHeader" }
+        precondition(marginHeader != nil && marginHeader!.isHidden,
+                     "The full-width weekday header already covers the numbers; do not tint it twice")
+        precondition(marginHeader!.frame == CGRect(x: 676, y: 92, width: 24, height: 38),
+                     "Tint only the missing weekday strip; do not double-tint the native or month header")
+        precondition(marginHeader!.hitTest(CGPoint(x: 688, y: 100)) == nil)
+        let marginHeaderHost = marginHeader!.subviews.compactMap { $0 as? NSHostingView<AnyView> }.only
+        precondition(marginHeaderHost.safeAreaRegions.isEmpty)
+        assertRenderedBackground(AnyView(marginHeaderHost.rootView.environment(\.colorScheme, .dark)
+            .background(AppBackgroundChoice.beige.rgb!.color)),
+            equals: RGBColor(red: 32.0 / 255, green: 97.0 / 255, blue: 110.0 / 255))
+        container.hourLabelConfiguration = MacWeekHourLabelConfiguration(weekZeroStart: day, calendar: calendar,
+            background: .system, temporalBackground: .seaBlueBeige)
+        container.layout()
+        assertRenderedBackground(AnyView(marginHeaderHost.rootView.environment(\.colorScheme, .dark)
+            .background(AppBackgroundChoice.beige.rgb!.color)),
+            equals: RGBColor(red: 75.0 / 255, green: 110.0 / 255, blue: 150.0 / 255))
+        assertRenderedBackground(AnyView(marginHeaderHost.rootView.environment(\.colorScheme, .light)
+            .background(AppBackgroundChoice.seaBlue.rgb!.color)),
+            equals: RGBColor(red: 234.0 / 255, green: 234.0 / 255, blue: 208.0 / 255))
+        container.hourLabelConfiguration = MacWeekHourLabelConfiguration(weekZeroStart: day, calendar: calendar,
+            background: .navyBlue, temporalBackground: .seaBlueBeige)
+        container.layout()
+        assertRenderedBackground(marginHost.rootView, equals: AppBackgroundChoice.navyBlue.rgb!)
+        assertRenderedBackground(AnyView(marginHeaderHost.rootView.environment(\.colorScheme, .light)
+            .background(AppBackgroundChoice.navyBlue.rgb!.color)), equals: AppBackgroundChoice.navyBlue.rgb!)
+        container.topOverlayInset = nil
+        container.layout()
+        precondition(marginHeader!.isHidden && margin!.frame.minY == overlay.frame.minY,
+                     "Non-overlay calendars must retain their original margin and header layout")
+        container.topOverlayInset = 92
+        container.layout()
         container.setFrameSize(CGSize(width: 420, height: 700))
         container.layout()
         overlay.layout()
-        precondition(scroll.frame.width == 398 && overlay.frame.minX == 398 && overlay.frame.width == 22)
-        precondition(scroll.layer?.mask?.frame.width == 396)
-        precondition(pageHosts.allSatisfy { $0.frame.width == 398 })
-        precondition(overlay.frame.minX + pinnedHours[16].frame.minX >= scroll.frame.maxX,
-                     "After resizing, no hour glyph may return to the event grid")
+        precondition(scroll.frame.width == 420 && overlay.frame.minX == 398 && overlay.frame.width == 22)
+        precondition(scroll.layer?.mask?.frame.width == 420)
+        precondition(pageHosts.allSatisfy { $0.frame.width == 420 })
+        precondition(marginHeader!.frame == CGRect(x: 396, y: 92, width: 24, height: 38))
+        precondition(overlay.frame.minX + pinnedHours[16].frame.minX == 400,
+                     "After resizing, digits retain the same inset while sessions can pass underneath")
         container.hourLabelConfiguration = nil
         container.layout()
         precondition(scroll.frame.width == 420 && overlay.isHidden,
                      "No gutter should remain when hour labels are disabled")
         precondition(scroll.layer?.mask?.frame.width == 420)
         precondition(margin!.isHidden)
+        precondition(marginHeader!.isHidden)
         print("PASS: native no-background numbers, right-edge placement, vertical tracking, partial-week pinning, shared Nowline color across backgrounds, and click-through")
     }
 

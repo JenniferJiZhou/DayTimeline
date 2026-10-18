@@ -27,6 +27,144 @@ struct MacWeekHourLabelConfiguration: Equatable {
     var temporalBackground: TimelineTemporalBackgroundChoice
 }
 
+/// Only the guide lines stop at the number margin. Sessions and their
+/// backgrounds stay full-width in their original SwiftUI layer order.
+struct MacWeekHourGuideLines: NSViewRepresentable {
+    var day: Date
+    var calendar: Calendar
+    var currentTime: Date
+    var hourHeight: CGFloat
+    var background: AppBackgroundChoice
+    var temporalBackground: TimelineTemporalBackgroundChoice
+
+    func makeNSView(context: Context) -> MacWeekHourGuideLinesView { MacWeekHourGuideLinesView() }
+    func updateNSView(_ view: MacWeekHourGuideLinesView, context: Context) {
+        view.configure(day: day, calendar: calendar, currentTime: currentTime, hourHeight: hourHeight,
+            background: background, temporalBackground: temporalBackground)
+    }
+}
+
+final class MacWeekHourGuideLinesView: NSView {
+    private struct Configuration: Equatable {
+        var day: Date
+        var calendar: Calendar
+        var currentTime: Date
+        var hourHeight: CGFloat
+        var background: AppBackgroundChoice
+        var temporalBackground: TimelineTemporalBackgroundChoice
+    }
+    private var configuration: Configuration?
+    private let guides = (0...24).map { _ in CALayer() }
+    private let guideMask = CALayer()
+    private weak var calendarContainer: CircularWeekTimelineContainerView?
+    private var lastGuideSize: CGSize?
+    private var lastHourHeight: CGFloat?
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        guideMask.backgroundColor = NSColor.black.cgColor
+        layer?.mask = guideMask
+        for (hour, guide) in guides.enumerated() {
+            guide.opacity = hour == 0 || hour == 24 ? 0.3 : 0.12
+            layer?.addSublayer(guide)
+        }
+        setAccessibilityElement(false)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func configure(day: Date, calendar: Calendar, currentTime: Date, hourHeight: CGFloat,
+                   background: AppBackgroundChoice, temporalBackground: TimelineTemporalBackgroundChoice) {
+        let value = Configuration(day: day, calendar: calendar, currentTime: currentTime,
+            hourHeight: hourHeight, background: background, temporalBackground: temporalBackground)
+        guard value != configuration else { return }
+        configuration = value
+        updateFrames()
+        refreshColors()
+    }
+
+    override func layout() {
+        super.layout()
+        connectToCalendar()
+        updateFrames()
+    }
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        connectToCalendar()
+        updateFrames()
+    }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        connectToCalendar()
+        updateFrames()
+        refreshColors()
+    }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshColors()
+    }
+
+    private func connectToCalendar() {
+        var ancestor = superview
+        while let view = ancestor, !(view is CircularWeekTimelineContainerView) { ancestor = view.superview }
+        let container = ancestor as? CircularWeekTimelineContainerView
+        guard container !== calendarContainer else { return }
+        calendarContainer?.unregisterHourGuides(self)
+        calendarContainer = container
+        container?.registerHourGuides(self)
+    }
+
+    private func updateFrames() {
+        let hourHeight = configuration?.hourHeight ?? 56
+        if lastGuideSize != bounds.size || lastHourHeight != hourHeight {
+            lastGuideSize = bounds.size
+            lastHourHeight = hourHeight
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for (hour, guide) in guides.enumerated() {
+                guide.frame = CGRect(x: 0, y: CGFloat(hour) * hourHeight,
+                    width: bounds.width, height: hour == 0 || hour == 24 ? 1.25 : 0.75)
+            }
+            CATransaction.commit()
+        }
+        updateCalendarClip()
+    }
+
+    func updateCalendarClip() {
+        var width = bounds.width
+        if let container = calendarContainer, container.hourLabelConfiguration != nil {
+            width = TimelineHourLabelLayout.visibleGuideWidth(
+                columnFrame: convert(bounds, to: container), calendarWidth: container.bounds.width)
+        }
+        let frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
+        guard guideMask.frame != frame else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        guideMask.frame = frame
+        CATransaction.commit()
+    }
+
+    private func refreshColors() {
+        guard let value = configuration else { return }
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for (hour, guide) in guides.enumerated() {
+                let moment = value.calendar.date(byAdding: .hour, value: hour,
+                    to: value.calendar.startOfDay(for: value.day)) ?? value.day
+                let foreground = CalendarBackgroundPolicy.foregroundRGB(at: moment,
+                    comparedTo: value.currentTime, selectedBackground: value.background,
+                    temporalBackground: value.temporalBackground)?.color ?? Color.secondary
+                guide.backgroundColor = NSColor(foreground).cgColor
+            }
+            CATransaction.commit()
+        }
+    }
+}
+
 /// Decorative numbers only: no background, tracking areas, hit targets or
 /// per-pointer work. A layer translation keeps Week labels on the native grid
 /// without publishing scroll offsets through SwiftUI.

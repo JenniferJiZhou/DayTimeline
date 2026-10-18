@@ -1699,8 +1699,16 @@ private struct WeekTimelinePage: View {
             scrollAnchorMarkers(for: day.date, width: width)
                 .allowsHitTesting(false)
 
+            #if os(macOS)
+            MacWeekHourGuideLines(day: day.date, calendar: calendar, currentTime: currentTime,
+                hourHeight: hourHeight, background: selectedBackgroundChoice,
+                temporalBackground: selectedTemporalBackgroundChoice)
+                .frame(width: width, height: totalHeight + 1.25)
+                .allowsHitTesting(false)
+            #else
             hourGuideLines(for: day.date, currentTime: currentTime, width: width)
                 .allowsHitTesting(false)
+            #endif
 
             dragSelectionPreview(for: day.date, width: width)
                 .allowsHitTesting(false)

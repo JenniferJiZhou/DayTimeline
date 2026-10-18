@@ -11,6 +11,26 @@ private final class CircularWeekHourMarginView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
+private struct CircularWeekHourMarginHeader: View {
+    var configuration: MacWeekHourLabelConfiguration
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let choice = CalendarBackgroundPolicy.effectiveBackground(
+            selectedBackground: configuration.background,
+            temporalBackground: configuration.temporalBackground,
+            systemColorScheme: colorScheme
+        )
+        switch choice.calendarHeaderSurfaceStyle {
+        case .systemSecondary:
+            Color.clear
+        case let .solid(rgb):
+            rgb.color.opacity(CalendarBackgroundPolicy.headerOpacity(reduceTransparency: reduceTransparency))
+        }
+    }
+}
+
 private final class CircularWeekHeaderClipView: NSView {
     var acceptsPoint: ((CGPoint) -> Bool)?
     override var isFlipped: Bool { true }
@@ -101,7 +121,10 @@ final class CircularWeekTimelineContainerView: NSView {
     }
 
     private var gridWidth: CGFloat {
-        TimelineHourLabelLayout.gridWidth(in: bounds.width, reservingHourLabels: hourLabelConfiguration != nil)
+        // Numbers float over the same seven-day canvas instead of reserving a
+        // separate column. Keep page stride and visible width identical so a
+        // week boundary cannot expose an unrendered sliver beyond the buffer.
+        TimelineHourLabelLayout.gridWidth(in: bounds.width, reservingHourLabels: false)
     }
     private var outerEdgeTrim: CGFloat {
         hourLabelConfiguration == nil ? 0 : min(2, gridWidth)
@@ -114,8 +137,11 @@ final class CircularWeekTimelineContainerView: NSView {
     private let footerClipView = FlippedCircularWeekView()
     private let outerEdgeMasks = (0..<3).map { _ in CALayer() }
     private let hourLabels = MacTimelineHourLabelsView()
+    private let hourGuideViews = NSHashTable<MacWeekHourGuideLinesView>.weakObjects()
     private let hourMarginClipView = CircularWeekHourMarginView()
     private let hourMarginBackground = NSHostingView(rootView: AnyView(EmptyView()))
+    private let hourMarginHeaderClipView = CircularWeekHourMarginView()
+    private let hourMarginHeader = NSHostingView(rootView: AnyView(EmptyView()))
     private var appliedHourMarginDay: Date?
     private var appliedHourMarginConfiguration: MacWeekHourLabelConfiguration?
     private var headerHosts: [NSHostingView<AnyView>] = []
@@ -183,6 +209,11 @@ final class CircularWeekTimelineContainerView: NSView {
         hourMarginClipView.layer?.masksToBounds = true
         hourMarginBackground.safeAreaRegions = []
         hourMarginClipView.addSubview(hourMarginBackground)
+        hourMarginHeaderClipView.identifier = NSUserInterfaceItemIdentifier("timelineHourMarginHeader")
+        hourMarginHeaderClipView.wantsLayer = true
+        hourMarginHeaderClipView.layer?.masksToBounds = true
+        hourMarginHeader.safeAreaRegions = []
+        hourMarginHeaderClipView.addSubview(hourMarginHeader)
 
         bodyScrollView.documentView = bodyDocumentView
         bodyScrollView.automaticallyAdjustsContentInsets = false
@@ -196,8 +227,9 @@ final class CircularWeekTimelineContainerView: NSView {
             self?.handleHorizontalScroll(event)
         }
 
-        addSubview(bodyScrollView)
         addSubview(hourMarginClipView)
+        addSubview(bodyScrollView)
+        addSubview(hourMarginHeaderClipView)
         addSubview(hourLabels)
         addSubview(headerClipView)
         addSubview(footerClipView)
@@ -266,17 +298,27 @@ final class CircularWeekTimelineContainerView: NSView {
         bodyScrollView.frame = CGRect(
             x: 0,
             y: overlayLayout.bodyOriginY,
-            width: gridWidth,
+            width: bounds.width,
             height: overlayLayout.bodyHeight
         )
         let hourLabelTop = max(bodyScrollView.frame.minY, overlayLayout.headerOriginY + headerSurfaceHeight)
-        // Digits stay outside the grid; the margin underneath continues the
-        // rightmost visible day's existing past/future background.
-        hourLabels.frame = CGRect(x: gridWidth, y: hourLabelTop,
-            width: max(0, bounds.width - gridWidth), height: max(0, bodyScrollView.frame.maxY - hourLabelTop))
+        // Keep the digits pinned without making their margin a clipping rail.
+        // Sliding sessions may paint beneath them; only the fallback background
+        // sits behind the full-width body viewport.
+        let hourLabelX = hourLabelConfiguration == nil ? bounds.width
+            : max(0, bounds.width - TimelineHourLabelLayout.gutterWidth)
+        hourLabels.frame = CGRect(x: hourLabelX, y: hourLabelTop,
+            width: max(0, bounds.width - hourLabelX), height: max(0, bodyScrollView.frame.maxY - hourLabelTop))
         let edgeTrim = outerEdgeTrim
-        hourMarginClipView.frame = CGRect(x: gridWidth - edgeTrim, y: hourLabels.frame.minY,
-            width: hourLabels.frame.width + edgeTrim, height: hourLabels.frame.height)
+        let marginTop = topOverlayInset == nil ? hourLabels.frame.minY : bodyScrollView.frame.minY
+        hourMarginClipView.frame = CGRect(x: hourLabelX - edgeTrim, y: marginTop,
+            width: hourLabels.frame.width + edgeTrim, height: max(0, bodyScrollView.frame.maxY - marginTop))
+        // Native/month chrome already spans the full window. Fill only the
+        // weekday strip here, so its translucency is never applied twice.
+        hourMarginHeaderClipView.frame = CGRect(x: hourLabelX - edgeTrim,
+            y: overlayLayout.headerOriginY, width: hourLabels.frame.width + edgeTrim,
+            height: max(0, headerSurfaceHeight))
+        hourMarginHeader.frame = hourMarginHeaderClipView.bounds
         footerClipView.frame = CGRect(
             x: 0,
             y: overlayLayout.footerOriginY,
@@ -287,15 +329,16 @@ final class CircularWeekTimelineContainerView: NSView {
         bodyDocumentView.frame = CGRect(
             x: 0,
             y: 0,
-            width: gridWidth,
+            width: bounds.width,
             height: bodyHeight
         )
-        // Clip only the outermost separator. The already-matching margin
-        // extends underneath it, so this leaves no differently colored seam.
+        // Only the footer retains the old edge trim. The full-width header
+        // must cover its edge too, or the light body shows as a bright seam.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (view, edgeMask) in zip([headerClipView, bodyScrollView, footerClipView], outerEdgeMasks) {
-            edgeMask.frame = CGRect(x: 0, y: 0, width: max(0, view.bounds.width - edgeTrim),
+            let trim = view === footerClipView ? edgeTrim : 0
+            edgeMask.frame = CGRect(x: 0, y: 0, width: max(0, view.bounds.width - trim),
                                     height: view.bounds.height)
         }
         CATransaction.commit()
@@ -325,22 +368,29 @@ final class CircularWeekTimelineContainerView: NSView {
                                                      to: configuration.weekZeroStart) else {
             hourLabels.isHidden = true
             hourMarginClipView.isHidden = true
+            hourMarginHeaderClipView.isHidden = true
             return
         }
         hourLabels.isHidden = false
         hourMarginClipView.isHidden = false
+        // The weekday band now spans the full canvas too. Its former margin
+        // filler must stay hidden or the last 22 points would be tinted twice.
+        hourMarginHeaderClipView.isHidden = true
         hourLabels.configure(day: day, calendar: configuration.calendar, hourHeight: 56,
             background: configuration.background, temporalBackground: configuration.temporalBackground)
         if appliedHourMarginDay != day || appliedHourMarginConfiguration != configuration {
             appliedHourMarginDay = day
             appliedHourMarginConfiguration = configuration
+            hourMarginHeader.rootView = AnyView(CircularWeekHourMarginHeader(configuration: configuration))
             let choice = configuration.background == .system ? configuration.temporalBackground : .off
             hourMarginBackground.rootView = AnyView(TimelineView(.periodic(from: .now, by: 60)) { context in
-                TimelineTemporalBackgroundLayer(choice: choice,
-                    pastFraction: TimelineTemporalBackgroundPolicy.pastFraction(
-                        for: day, comparedTo: context.date, calendar: configuration.calendar),
-                    height: 24 * 56)
-                    .frame(height: 24 * 56)
+                ZStack {
+                    if let rgb = configuration.background.rgb { rgb.color }
+                    TimelineTemporalBackgroundLayer(choice: choice,
+                        pastFraction: TimelineTemporalBackgroundPolicy.pastFraction(
+                            for: day, comparedTo: context.date, calendar: configuration.calendar),
+                        height: 24 * 56)
+                }.frame(height: 24 * 56)
             })
         }
         synchronizeHourLabelOffset()
@@ -352,7 +402,9 @@ final class CircularWeekTimelineContainerView: NSView {
         hourLabels.setVerticalOffset(offset)
         let size = CGSize(width: hourMarginClipView.bounds.width, height: 24 * 56)
         if hourMarginBackground.frame.size != size { hourMarginBackground.setFrameSize(size) }
-        let origin = CGPoint(x: 0, y: -offset)
+        let marginOffset = bodyScrollView.contentView.bounds.origin.y
+            + hourMarginClipView.frame.minY - bodyScrollView.frame.minY
+        let origin = CGPoint(x: 0, y: -marginOffset)
         if hourMarginBackground.frame.origin != origin { hourMarginBackground.setFrameOrigin(origin) }
     }
 
@@ -650,7 +702,17 @@ final class CircularWeekTimelineContainerView: NSView {
             footerHosts[slot].setFrameOrigin(NSPoint(x: x, y: 0))
             footerHosts[slot].setFrameSize(NSSize(width: gridWidth, height: footerClipView.bounds.height))
         }
+        for guides in hourGuideViews.allObjects { guides.updateCalendarClip() }
         updateHourLabels()
+    }
+
+    func registerHourGuides(_ view: MacWeekHourGuideLinesView) {
+        hourGuideViews.add(view)
+        view.updateCalendarClip()
+    }
+
+    func unregisterHourGuides(_ view: MacWeekHourGuideLinesView) {
+        hourGuideViews.remove(view)
     }
 
     private func makeHost() -> NSHostingView<AnyView> {
