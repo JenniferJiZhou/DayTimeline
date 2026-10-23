@@ -74,9 +74,9 @@ import SwiftUI
         container.layout()
         let overlay = container.subviews.compactMap { $0 as? MacTimelineHourLabelsView }.only
         let scroll = container.subviews.compactMap { $0 as? NSScrollView }.only
-        precondition(scroll.frame.width == 700, "The viewport must allow sessions to slide underneath the numbers")
-        precondition(scroll.layer?.mask?.frame.width == 700,
-                     "The body must not clip sessions at the former hour rail")
+        precondition(scroll.frame.width == 700, "The paging canvas keeps its full width")
+        precondition(scroll.layer?.mask?.frame.width == 678,
+                     "Sessions stop where the hour guides end, before the number area")
         precondition(overlay.frame.minX == 678 && overlay.frame.width == 22,
                      "Hour numbers retain their position without an opaque side rail")
         let pageHosts = scroll.documentView!.subviews.compactMap { $0 as? NSHostingView<AnyView> }
@@ -86,6 +86,31 @@ import SwiftUI
         precondition(margin != nil, "The Week margin must continue the adjacent day's background")
         let marginHost = margin!.subviews.compactMap { $0 as? NSHostingView<AnyView> }.only
         assertRenderedBackground(marginHost.rootView, equals: AppBackgroundChoice.beige.rgb!)
+        // Just after a week boundary, the clipped endpoint is still Sunday,
+        // even though Monday has entered the last 14pt of the canvas.
+        // The exposed number area must match the day beside x678, not x698.
+        // Choose a sample at least six hours from now, not a partial pixel
+        // at midnight's moving split: yesterday/today in the morning,
+        // today/tomorrow in the afternoon.
+        let isAfternoon = Date().timeIntervalSince(day) >= 12 * 3600
+        let sunday = isAfternoon ? day : calendar.date(byAdding: .day, value: -1, to: day)!
+        let monday = calendar.date(byAdding: .day, value: -6, to: sunday)!
+        container.hourLabelConfiguration = MacWeekHourLabelConfiguration(weekZeroStart: monday,
+            calendar: calendar, background: .system, temporalBackground: .seaBlueBeige)
+        container.setExternalPosition(0.02)
+        container.layout()
+        let pastSampleY = (isAfternoon ? 6 : 18) * 56
+        assertRenderedPixel(marginHost.rootView, y: pastSampleY, equals: AppBackgroundChoice.seaBlue.rgb!)
+        container.setExternalPosition(0.04)
+        container.layout()
+        assertRenderedPixel(marginHost.rootView, y: pastSampleY, equals: AppBackgroundChoice.beige.rgb!)
+        container.setExternalPosition(0.02)
+        container.layout()
+        assertRenderedPixel(marginHost.rootView, y: pastSampleY, equals: AppBackgroundChoice.seaBlue.rgb!)
+        container.hourLabelConfiguration = MacWeekHourLabelConfiguration(weekZeroStart: day,
+            calendar: calendar, background: .system, temporalBackground: .midnightGreenBeige)
+        container.setExternalPosition(0)
+        container.layout()
         overlay.layout()
         let pinnedGroup = overlay.layer!.sublayers!.only
         let pinnedHours = pinnedGroup.sublayers!.map { $0 as! CATextLayer }
@@ -163,11 +188,11 @@ import SwiftUI
         container.layout()
         overlay.layout()
         precondition(scroll.frame.width == 420 && overlay.frame.minX == 398 && overlay.frame.width == 22)
-        precondition(scroll.layer?.mask?.frame.width == 420)
+        precondition(scroll.layer?.mask?.frame.width == 398)
         precondition(pageHosts.allSatisfy { $0.frame.width == 420 })
         precondition(marginHeader!.frame == CGRect(x: 396, y: 92, width: 24, height: 38))
         precondition(overlay.frame.minX + pinnedHours[16].frame.minX == 400,
-                     "After resizing, digits retain the same inset while sessions can pass underneath")
+                     "After resizing, digits retain their inset beyond the session endpoint")
         container.hourLabelConfiguration = nil
         container.layout()
         precondition(scroll.frame.width == 420 && overlay.isHidden,
@@ -193,6 +218,23 @@ import SwiftUI
             && abs(Double(pixel[1]) / 255 - expected.green) < 0.01
             && abs(Double(pixel[2]) / 255 - expected.blue) < 0.01 && pixel[3] == 255,
             "The rendered margin must match the adjacent calendar color, not the outer app color")
+    }
+
+    @MainActor private static func assertRenderedPixel(_ view: AnyView, y: Int, equals expected: DayTimeline.RGBColor) {
+        let renderer = ImageRenderer(content: view.frame(width: 30, height: 1344))
+        renderer.scale = 1
+        let sample = renderer.cgImage!.cropping(to: CGRect(x: 15, y: y, width: 1, height: 1))!
+        var pixel = [UInt8](repeating: 0, count: 4)
+        pixel.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
+                bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.draw(sample, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        precondition(abs(Double(pixel[0]) / 255 - expected.red) < 0.01
+            && abs(Double(pixel[1]) / 255 - expected.green) < 0.01
+            && abs(Double(pixel[2]) / 255 - expected.blue) < 0.01,
+            "The exposed number area must match the day adjacent to the guide/session endpoint; actual=\(pixel), expected=\(expected)")
     }
 
     @MainActor private static func assertColor(_ label: CATextLayer, equals expected: Color) {

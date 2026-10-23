@@ -131,6 +131,14 @@ struct DayTimelineView: View {
                 #endif
             } canvas: { topInset in
                 timelineScrollArea(scrollProxy: scrollProxy, topOverlayInset: topInset)
+                    .overlay(alignment: .topLeading) {
+                        if !displayedAllDayOccurrences.isEmpty {
+                            floatingAllDayEventsSection
+                                .padding(.horizontal)
+                                .padding(.vertical, 7)
+                                .padding(.top, topInset)
+                        }
+                    }
             }
             .overlay(alignment: .bottomTrailing) {
                 if actualSelection == nil {
@@ -470,7 +478,7 @@ struct DayTimelineView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .tint(isShowingScreenTimeRail ? .blue : nil)
+                .foregroundStyle(isShowingScreenTimeRail ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .accessibilityLabel(isShowingScreenTimeRail ? "Hide Screen Time" : "Show Screen Time")
             }
             #endif
@@ -934,12 +942,7 @@ struct DayTimelineView: View {
 
     private var hasTopSummaryContent: Bool {
         !displayedHighImportanceMemos.isEmpty
-            || !displayedAllDayOccurrences.isEmpty
             || !displayedIncompleteDeadlines.isEmpty
-    }
-
-    private var hasEventOrDeadlineSummaryContent: Bool {
-        !displayedAllDayOccurrences.isEmpty || !displayedIncompleteDeadlines.isEmpty
     }
 
     private var topSummaryCard: some View {
@@ -948,29 +951,16 @@ struct DayTimelineView: View {
                 highImportanceMemoSection
             }
 
-            if hasEventOrDeadlineSummaryContent {
-                eventAndDeadlineSummaryCard
+            if !displayedIncompleteDeadlines.isEmpty {
+                deadlineSummaryCard
             }
         }
         .padding(.horizontal)
         .padding(.vertical, 7)
     }
 
-    private var eventAndDeadlineSummaryCard: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            if !displayedAllDayOccurrences.isEmpty {
-                allDayEventsSection
-            }
-
-            if !displayedAllDayOccurrences.isEmpty && !displayedIncompleteDeadlines.isEmpty {
-                Divider()
-                    .opacity(0.55)
-            }
-
-            if !displayedIncompleteDeadlines.isEmpty {
-                deadlineSummarySection
-            }
-        }
+    private var deadlineSummaryCard: some View {
+        deadlineSummarySection
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -1042,6 +1032,22 @@ struct DayTimelineView: View {
                 )
             }
         }
+    }
+
+    @ViewBuilder
+    private var floatingAllDayEventsSection: some View {
+        #if os(macOS)
+        // A SwiftUI gesture painted over an AppKit creation surface otherwise
+        // loses native mouse hits to that surface. Keep a real hosting view
+        // above the scroll view, sized only to the labels (not the clear gaps).
+        allDayEventsSection.hidden()
+            .overlay {
+                DayAllDayFloatingHost(content: allDayEventsSection
+                    .environment(\.colorScheme, systemColorScheme))
+            }
+        #else
+        allDayEventsSection
+        #endif
     }
 
     private var deadlineSummarySection: some View {
@@ -1238,7 +1244,9 @@ struct DayTimelineView: View {
             let usesCompactActualGeometry = isRunningTimer
                 || layoutItem.displayItem.kind == .actualSession
             let blockHeight = timelineVisualHeight(for: layoutItem)
-            let hitTargetHeight = usesCompactActualGeometry ? max(blockHeight, 32) : blockHeight
+            let hitTargetHeight = usesCompactActualGeometry
+                ? TimelineSessionHitArea.height(visualHeight: blockHeight, hourHeight: TimelineLayout.hourHeight)
+                : blockHeight
             let tapAction = timelineBlockTapAction(for: layoutItem.displayItem)
             let surfaceBackgrounds = timelineBackgroundChoices(
                 from: layoutItem.displayItem.startTime,
@@ -1274,6 +1282,7 @@ struct DayTimelineView: View {
                             contentStyle: contentStyle(for: layoutItem),
                             availableHeight: blockHeight,
                             showsStartMarker: isRunningTimer,
+                            offTaskBands: layoutItem.displayItem.offTaskBands(on: displayedDate, calendar: calendar),
                             onTap: nil
                         )
                         .frame(width: columnWidth, height: blockHeight)
@@ -1337,7 +1346,7 @@ struct DayTimelineView: View {
             let comparisonItem = itemsByID[layoutItem.displayItem.id]
             let blockHeight = timelineVisualHeight(for: layoutItem)
             let hitTargetHeight = layoutItem.displayItem.kind == .actualSession
-                ? max(blockHeight, 32)
+                ? TimelineSessionHitArea.height(visualHeight: blockHeight, hourHeight: TimelineLayout.hourHeight)
                 : blockHeight
             let surfaceBackgrounds = timelineBackgroundChoices(
                 from: layoutItem.displayItem.startTime,
@@ -1372,6 +1381,7 @@ struct DayTimelineView: View {
                     sessionForegroundRGBOverride: sessionForegroundRGB,
                     contentStyle: contentStyle(for: layoutItem),
                     availableHeight: blockHeight,
+                    offTaskBands: layoutItem.displayItem.offTaskBands(on: displayedDate, calendar: calendar),
                     onTap: nil
                 )
                 .frame(width: blockWidth, height: blockHeight)
@@ -1749,7 +1759,8 @@ struct DayTimelineView: View {
                 linkedKind: LinkedTimeBlockItemKind(rawValue: session.linkedTaskKindRaw ?? ""),
                 linkedTaskId: session.linkedTaskId,
                 linkedTaskTitleSnapshot: session.linkedTaskTitleSnapshot,
-                linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot
+                linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
+                    offTask: session.offTask
             )
         }
 
@@ -1841,7 +1852,8 @@ struct DayTimelineView: View {
                     linkedKind: LinkedTimeBlockItemKind(rawValue: session.linkedTaskKindRaw ?? ""),
                     linkedTaskId: session.linkedTaskId,
                     linkedTaskTitleSnapshot: session.linkedTaskTitleSnapshot,
-                    linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot
+                    linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
+                    offTask: session.offTask
                 ),
                 selection: .actualSession(session.id)
             )
@@ -2293,7 +2305,7 @@ private struct RunningTimerQuickActionsSheet: View {
                         dismiss()
                         onFinish(timerID)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .calendarProminentButtonStyle()
                 }
             }
             .padding(.horizontal, 10)
@@ -2626,6 +2638,18 @@ private struct DayTinyTaskRowView: View {
 }
 
 #if os(macOS)
+private struct DayAllDayFloatingHost<Content: View>: NSViewRepresentable {
+    var content: Content
+
+    func makeNSView(context: Context) -> NSHostingView<Content> {
+        NSHostingView(rootView: content)
+    }
+
+    func updateNSView(_ view: NSHostingView<Content>, context: Context) {
+        view.rootView = content
+    }
+}
+
 extension View {
     func macHorizontalScrollNavigation(
         isEnabled: Bool = true,

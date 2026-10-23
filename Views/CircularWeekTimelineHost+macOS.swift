@@ -44,7 +44,18 @@ private final class CircularWeekHeaderClipView: NSView {
 
 private final class CircularWeekVerticalScrollView: NSScrollView {
     var onHorizontalEvent: ((NSEvent) -> Void)?
+    var interactiveContentWidth: CGFloat?
     private var isRoutingPhasedHorizontalGesture = false
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        if bounds.contains(local), let width = interactiveContentWidth, local.x >= width {
+            // Layer masks do not trim AppKit hit testing. Keep this area
+            // scrollable without activating a clipped block or creation target.
+            return self
+        }
+        return super.hitTest(point)
+    }
 
     override func scrollWheel(with event: NSEvent) {
         if isRoutingPhasedHorizontalGesture {
@@ -302,13 +313,13 @@ final class CircularWeekTimelineContainerView: NSView {
             height: overlayLayout.bodyHeight
         )
         let hourLabelTop = max(bodyScrollView.frame.minY, overlayLayout.headerOriginY + headerSurfaceHeight)
-        // Keep the digits pinned without making their margin a clipping rail.
-        // Sliding sessions may paint beneath them; only the fallback background
-        // sits behind the full-width body viewport.
+        // Keep the digits pinned and the background continuous. Sessions stop
+        // at the guide endpoint, while paging still uses the full canvas.
         let hourLabelX = hourLabelConfiguration == nil ? bounds.width
             : max(0, bounds.width - TimelineHourLabelLayout.gutterWidth)
         hourLabels.frame = CGRect(x: hourLabelX, y: hourLabelTop,
             width: max(0, bounds.width - hourLabelX), height: max(0, bodyScrollView.frame.maxY - hourLabelTop))
+        bodyScrollView.interactiveContentWidth = hourLabelX
         let edgeTrim = outerEdgeTrim
         let marginTop = topOverlayInset == nil ? hourLabels.frame.minY : bodyScrollView.frame.minY
         hourMarginClipView.frame = CGRect(x: hourLabelX - edgeTrim, y: marginTop,
@@ -332,12 +343,13 @@ final class CircularWeekTimelineContainerView: NSView {
             width: bounds.width,
             height: bodyHeight
         )
-        // Only the footer retains the old edge trim. The full-width header
-        // must cover its edge too, or the light body shows as a bright seam.
+        // Match the body/session edge to the guides, without narrowing page
+        // geometry. The full-width header must still cover the outer seam.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (view, edgeMask) in zip([headerClipView, bodyScrollView, footerClipView], outerEdgeMasks) {
-            let trim = view === footerClipView ? edgeTrim : 0
+            let trim = view === bodyScrollView ? bounds.width - hourLabelX
+                : (view === footerClipView ? edgeTrim : 0)
             edgeMask.frame = CGRect(x: 0, y: 0, width: max(0, view.bounds.width - trim),
                                     height: view.bounds.height)
         }
@@ -363,7 +375,8 @@ final class CircularWeekTimelineContainerView: NSView {
         let position = logicalPosition
         guard let configuration = hourLabelConfiguration,
               let dayOffset = TimelineHourLabelLayout.rightmostDayOffset(at: Double(position),
-                trailingInset: Double(outerEdgeTrim), viewportWidth: Double(gridWidth)),
+                trailingInset: Double(min(TimelineHourLabelLayout.gutterWidth, gridWidth)),
+                viewportWidth: Double(gridWidth)),
               let day = configuration.calendar.date(byAdding: .day, value: dayOffset,
                                                      to: configuration.weekZeroStart) else {
             hourLabels.isHidden = true

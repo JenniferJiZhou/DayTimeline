@@ -27,8 +27,8 @@ struct MacWeekHourLabelConfiguration: Equatable {
     var temporalBackground: TimelineTemporalBackgroundChoice
 }
 
-/// Only the guide lines stop at the number margin. Sessions and their
-/// backgrounds stay full-width in their original SwiftUI layer order.
+/// Guides share the container's fixed session endpoint at the number margin.
+/// Their page geometry remains full-width for continuous horizontal paging.
 struct MacWeekHourGuideLines: NSViewRepresentable {
     var day: Date
     var calendar: Calendar

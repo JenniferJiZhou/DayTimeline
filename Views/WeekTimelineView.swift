@@ -1116,7 +1116,8 @@ struct WeekTimelineView: View {
                     categoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
                     fallbackCategory: session.category
                 ),
-                selection: .actualSession(session.id)
+                selection: .actualSession(session.id),
+                offTask: session.offTask
             )
         }
 
@@ -1383,7 +1384,7 @@ private struct WeekTimelinePage: View {
         WeekHeaderBandLayoutPolicy.layout(
             dayTitleHeight: dayTitleHeaderHeight,
             highImportanceHeight: WeekHeaderFloatingItemLayoutPolicy.height(
-                rowCount: highImportanceDisplayRowCount(for: day) + day.allDayEvents.count,
+                rowCount: floatingItemRowCount(for: day),
                 rowHeight: highImportanceRowHeight,
                 rowSpacing: floatingItemRowSpacing,
                 verticalPadding: floatingItemVerticalPadding
@@ -1398,14 +1399,22 @@ private struct WeekTimelinePage: View {
     }
 
     private var maxFloatingItemHeaderRowCount: Int {
-        WeekHeaderFloatingItemLayoutPolicy.maximumRowCount(
-            across: allDays.map {
-                WeekHeaderFloatingItemCounts(
-                    highImportanceMemoCount: highImportanceDisplayRowCount(for: $0),
-                    allDayEventCount: $0.allDayEvents.count
-                )
-            }
-        )
+        weeks.flatMap { allDayLayout(for: $0).rowCounts }.max() ?? 0
+    }
+
+    private func allDayLayout(for week: WeekTimelineBufferWeek) -> WeekAllDayLayout {
+        WeekAllDayLayout.make(columns: week.days.map {
+            WeekAllDayColumn(date: $0.date, memoRowCount: highImportanceDisplayRowCount(for: $0),
+                             occurrences: $0.allDayEvents)
+        }, calendar: calendar)
+    }
+
+    private func floatingItemRowCount(for day: WeekTimelineDay) -> Int {
+        guard let week = weeks.first(where: { $0.days.contains(where: { $0.date == day.date }) }),
+              let column = week.days.firstIndex(where: { $0.date == day.date }) else {
+            return highImportanceDisplayRowCount(for: day)
+        }
+        return allDayLayout(for: week).rowCounts[column]
     }
 
     private var tinyFooterRowHeight: CGFloat {
@@ -1508,9 +1517,38 @@ private struct WeekTimelinePage: View {
                         }
                     }
                     .frame(width: renderedWeekWidth, alignment: .leading)
+                    .overlay(alignment: .topLeading) {
+                        allDayBands(for: week, dayColumnWidth: dayColumnWidth)
+                    }
                     .id(week.start)
                 }
         }
+    }
+
+    private func allDayBands(for week: WeekTimelineBufferWeek, dayColumnWidth: CGFloat) -> some View {
+        let layout = allDayLayout(for: week)
+        return ZStack(alignment: .topLeading) {
+            ForEach(layout.spans) { span in
+                let occurrence = span.occurrences[0]
+                let rect = span.frame(columnWidth: dayColumnWidth, rowHeight: allDayRowHeight,
+                    rowSpacing: floatingItemRowSpacing,
+                    topInset: dayTitleHeaderHeight + floatingItemVerticalPadding, horizontalInset: 5)
+                let background = floatingDeadlineBackgroundChoice(for: week.days[span.startColumn].date)
+                AllDayScheduledEventRowView(title: occurrence.event.title, category: occurrence.event.category,
+                    onTap: nil, onTapAtLocation: { location in
+                        guard let selected = span.occurrence(atX: rect.minX + location.x,
+                                                            columnWidth: dayColumnWidth) else { return }
+                        onSelectItem(.scheduledEvent(selected.event.id,
+                            occurrence: ScheduledOccurrenceContext(startTime: selected.occurrenceStartTime,
+                                                                  endTime: selected.occurrenceEndTime)))
+                    })
+                    .frame(width: rect.width, height: rect.height)
+                    .clipped()
+                    .environment(\.colorScheme, background.calendarColorScheme ?? systemColorScheme)
+                    .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+        .frame(width: dayColumnWidth * 7, height: stickyHeaderHeight, alignment: .topLeading)
     }
 
     private func timelineBody(
@@ -1721,7 +1759,7 @@ private struct WeekTimelinePage: View {
                 let blockWidth = blockWidth(for: positionedItem, dayColumnWidth: width)
                 let visualHeight = weekTimelineVisualHeight(for: positionedItem)
                 let hitTargetHeight = positionedItem.item.kind == .actual
-                    ? max(visualHeight, 32)
+                    ? TimelineSessionHitArea.height(visualHeight: visualHeight, hourHeight: hourHeight)
                     : visualHeight
                 let surfaceBackgrounds = timelineBackgroundChoices(
                     from: positionedItem.visibleStart,
@@ -1831,7 +1869,9 @@ private struct WeekTimelinePage: View {
     ) -> [TimelineSessionTarget] {
         items.map { positionedItem in
             let visualHeight = weekTimelineVisualHeight(for: positionedItem)
-            let hitTargetHeight = positionedItem.item.kind == .actual ? max(visualHeight, 32) : visualHeight
+            let hitTargetHeight = positionedItem.item.kind == .actual
+                ? TimelineSessionHitArea.height(visualHeight: visualHeight, hourHeight: hourHeight)
+                : visualHeight
             return TimelineSessionTarget(
                 reference: positionedItem.item.sessionReference,
                 frame: CGRect(
@@ -2279,25 +2319,6 @@ private struct WeekTimelinePage: View {
                     .frame(height: highImportanceRowHeight, alignment: .leading)
             }
 
-            ForEach(day.allDayEvents) { occurrence in
-                AllDayScheduledEventRowView(
-                    title: occurrence.event.title,
-                    category: occurrence.event.category,
-                    onTap: {
-                        onSelectItem(
-                            .scheduledEvent(
-                                occurrence.event.id,
-                                occurrence: ScheduledOccurrenceContext(
-                                    startTime: occurrence.occurrenceStartTime,
-                                    endTime: occurrence.occurrenceEndTime
-                                )
-                            )
-                        )
-                    }
-                )
-                .frame(height: allDayRowHeight)
-                .clipped()
-            }
         }
         .padding(.horizontal, 5)
         .padding(.vertical, floatingItemVerticalPadding)
@@ -2777,6 +2798,7 @@ private struct WeekColumnTimelineBlock: View, Equatable {
             && leftItem.startTime == rightItem.startTime
             && leftItem.endTime == rightItem.endTime
             && leftItem.locationName == rightItem.locationName
+            && leftItem.offTask == rightItem.offTask
             && leftItem.linkedKind == rightItem.linkedKind
             && leftItem.linkedTaskId == rightItem.linkedTaskId
             && leftItem.linkedTaskTitleSnapshot == rightItem.linkedTaskTitleSnapshot
@@ -2937,7 +2959,9 @@ private struct WeekColumnTimelineBlock: View, Equatable {
             foregroundRGBOverride: sessionForegroundRGBOverride,
             stableIdentifier: item.id,
             height: positionedItem.height,
-            cornerRadius: 7
+            cornerRadius: 7,
+            offTaskBands: item.offTask?.bands(sessionStart: item.startTime, sessionEnd: item.endTime,
+                visibleStart: positionedItem.visibleStart, visibleEnd: positionedItem.visibleEnd) ?? []
         )
     }
 

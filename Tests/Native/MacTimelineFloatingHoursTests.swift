@@ -4,8 +4,8 @@ import SwiftUI
 @testable import DayTimeline
 
 /// Exercises the real native clipping/compositing boundary, not source text.
-/// A session crossing the old right-hand gutter must remain inside the body
-/// viewport, above the background but below the click-through hour numbers.
+/// Sessions stop at the hour-guide endpoint. The background and pinned digits
+/// retain their positions without changing the full-width paging stride.
 @MainActor @main enum MacTimelineFloatingHoursTests {
     static func main() {
         _ = NSApplication.shared
@@ -31,14 +31,14 @@ import SwiftUI
         precondition(header.layer?.mask == nil || header.layer!.mask!.frame.maxX == 700,
             "The weekday header must reach the outer edge without exposing a bright two-point seam")
         precondition(scroll.frame.maxX == 700 && scroll.documentView!.frame.width == 700,
-            "Sessions must remain visible across the entire calendar, including behind the hour numbers")
-        precondition(scroll.layer?.mask == nil || scroll.layer!.mask!.frame.maxX >= 700,
-            "The body mask must not cut a session off at the old hour-gutter boundary")
+            "Keep the full-width page stride; only the displayed session boundary is inset")
+        precondition(scroll.layer?.mask?.frame.maxX == 678,
+            "Sessions must stop at the same x678 endpoint as the hour guides, before the digits")
         let backgroundIndex = container.subviews.firstIndex(of: background)!
         let sessionIndex = container.subviews.firstIndex(of: scroll)!
         let digitIndex = container.subviews.firstIndex(of: digits)!
         precondition(backgroundIndex < sessionIndex && sessionIndex < digitIndex,
-            "Only the digits belong above sessions; their background must be underneath")
+            "The margin background must remain below the session canvas, not an opaque covering rail")
         precondition(digits.frame == CGRect(x: 678, y: 38, width: 22, height: 662),
             "Only the 38-point opaque header surface is excluded; the footer remains an overlay")
         precondition(digits.hitTest(CGPoint(x: 688, y: 350)) == nil)
@@ -71,14 +71,18 @@ import SwiftUI
             container.setExternalPosition(position)
             container.layout()
             precondition(hosts.contains { $0.frame.contains(CGPoint(x: 688, y: 200)) },
-                "A neighbouring week's session must continue underneath the stationary numbers in either direction")
+                "Buffered pages retain their full-width geometry in either swipe direction")
             precondition(hosts.allSatisfy { $0.frame.width == 700 },
                 "Header, body, footer and page stride must share the whole calendar width, without a hidden extra day strip")
             precondition(digits.frame == initialDigitFrame)
             assertGuideEndpoint(guideViews, in: container, equals: 678)
-            let hit = container.hitTest(CGPoint(x: 688, y: 350))
+            precondition(scroll.layer?.mask?.frame.maxX == 678)
+            let hit = container.hitTest(CGPoint(x: 666, y: 350))
             precondition(sessionProbes.contains { hit === $0 || hit?.isDescendant(of: $0) == true },
-                "The interactive session itself must receive the hit, not an empty document view or opaque rail")
+                "Sessions must remain interactive just inside the guide endpoint")
+            let marginHit = container.hitTest(CGPoint(x: 688, y: 350))
+            precondition(marginHit === scroll,
+                "The number area may scroll, but must not select or create an invisible session")
         }
         container.apply(CircularWeekVerticalRequest(offset: 448, animated: false))
         container.layout()
@@ -90,14 +94,21 @@ import SwiftUI
         precondition(scroll.frame.maxX == 420 && scroll.documentView!.frame.width == 420)
         precondition(digits.frame.minX == 398 && digits.frame.width == 22 && digits.frame.minY == 130)
         precondition(hosts.allSatisfy { $0.frame.width == 420 })
+        precondition(scroll.layer?.mask?.frame.maxX == 398,
+            "The session endpoint must resize with the guides, not keep the previous width")
+        precondition(container.hitTest(CGPoint(x: 410, y: 350)) === scroll)
         assertGuideEndpoint(guideViews, in: container, equals: 398)
         container.hourLabelConfiguration = nil
         container.layout()
         precondition(digits.isHidden && background.isHidden && scroll.frame.width == 420)
+        precondition(scroll.layer?.mask?.frame.maxX == 420,
+            "Disabling hour numbers restores the full session width")
+        let restoredHit = container.hitTest(CGPoint(x: 410, y: 350))
+        precondition(sessionProbes.contains { restoredHit === $0 || restoredHit?.isDescendant(of: $0) == true })
         precondition(guideViews.allSatisfy { $0.layer!.mask!.frame.width == $0.bounds.width },
             "Without hour numbers, the guide-only clip must disappear too")
         verifyRepresentableMounting(day: day, noon: noon, calendar: calendar)
-        print("PASS: floating hour digits, full-width session visibility and hit testing, both swipe directions and week boundaries, aligned bands, resize and vertical tracking")
+        print("PASS: sessions and hit targets stop at the guide endpoint; digits, backgrounds, full-width paging, resize and vertical tracking are preserved")
     }
 
     private static func verifyRepresentableMounting(day: Date, noon: Date, calendar: Calendar) {

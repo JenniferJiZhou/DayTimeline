@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct ScheduledEventOccurrence: Identifiable, Hashable {
@@ -10,6 +11,98 @@ struct ScheduledEventOccurrence: Identifiable, Hashable {
     var id: String {
         let timestamp = occurrenceStartTime.timeIntervalSinceReferenceDate
         return "scheduled-\(event.id.uuidString)-\(timestamp)"
+    }
+}
+
+/// Presentation-only columns. The underlying occurrences retain their identities
+/// even when consecutive same-title/category records share one visible band.
+struct WeekAllDayColumn {
+    var date: Date
+    var memoRowCount: Int
+    var occurrences: [ScheduledEventOccurrence]
+}
+
+struct WeekAllDaySpan: Identifiable {
+    var startColumn: Int
+    var endColumnExclusive: Int
+    var row: Int = 0
+    var occurrences: [ScheduledEventOccurrence]
+
+    var id: String { "\(occurrences[0].id)-column-\(startColumn)" }
+
+    func frame(columnWidth: CGFloat, rowHeight: CGFloat, rowSpacing: CGFloat,
+               topInset: CGFloat, horizontalInset: CGFloat) -> CGRect {
+        let x = CGFloat(startColumn) * columnWidth + horizontalInset
+        let y = topInset + CGFloat(row) * (rowHeight + rowSpacing)
+        let width = CGFloat(endColumnExclusive - startColumn) * columnWidth - horizontalInset * 2
+        return CGRect(x: x, y: y, width: Swift.max(width, 0), height: rowHeight)
+    }
+
+    /// x is in the whole week's coordinate space, not the label's local space.
+    func occurrence(atX x: CGFloat, columnWidth: CGFloat) -> ScheduledEventOccurrence? {
+        guard columnWidth > 0, x.isFinite else { return nil }
+        let column = floor(x / columnWidth)
+        guard column >= CGFloat(startColumn), column < CGFloat(endColumnExclusive) else { return nil }
+        return occurrences[Int(column) - startColumn]
+    }
+}
+
+struct WeekAllDayLayout {
+    var spans: [WeekAllDaySpan]
+    var rowCounts: [Int]
+
+    private struct Key: Hashable {
+        var title: String
+        var categoryID: UUID
+    }
+
+    static func make(columns: [WeekAllDayColumn], calendar: Calendar) -> Self {
+        var spans: [WeekAllDaySpan] = []
+        var previous: [Key: [Int]] = [:]
+        for (columnIndex, column) in columns.enumerated() {
+            if columnIndex > 0,
+               let nextDay = calendar.date(byAdding: .day, value: 1, to: columns[columnIndex - 1].date),
+               !calendar.isDate(nextDay, inSameDayAs: column.date) {
+                previous = [:]
+            }
+            var current: [Key: [Int]] = [:]
+            for occurrence in column.occurrences.sorted(by: { $0.id < $1.id }) {
+                let key = Key(title: occurrence.event.title, categoryID: occurrence.event.category.id)
+                let duplicateIndex = current[key, default: []].count
+                let spanIndex: Int
+                if let prior = previous[key], duplicateIndex < prior.count {
+                    spanIndex = prior[duplicateIndex]
+                    spans[spanIndex].endColumnExclusive = columnIndex + 1
+                    spans[spanIndex].occurrences.append(occurrence)
+                } else {
+                    spanIndex = spans.count
+                    spans.append(WeekAllDaySpan(startColumn: columnIndex, endColumnExclusive: columnIndex + 1,
+                                                occurrences: [occurrence]))
+                }
+                current[key, default: []].append(spanIndex)
+            }
+            previous = current
+        }
+        spans.sort {
+            if $0.startColumn != $1.startColumn { return $0.startColumn < $1.startColumn }
+            if $0.endColumnExclusive != $1.endColumnExclusive { return $0.endColumnExclusive > $1.endColumnExclusive }
+            let lhs = $0.occurrences[0], rhs = $1.occurrences[0]
+            if lhs.event.title != rhs.event.title { return lhs.event.title < rhs.event.title }
+            return lhs.id < rhs.id
+        }
+        var rowCounts = columns.map { max($0.memoRowCount, 0) }
+        var occupied = rowCounts.map { Set(0..<$0) }
+        for index in spans.indices {
+            let range = spans[index].startColumn..<spans[index].endColumnExclusive
+            var row = range.map { max(columns[$0].memoRowCount, 0) }.max() ?? 0
+            while range.contains(where: { occupied[$0].contains(row) }) { row += 1 }
+            spans[index].row = row
+            for column in range {
+                occupied[column].insert(row)
+                rowCounts[column] = max(rowCounts[column], row + 1)
+            }
+        }
+        return Self(spans: spans, rowCounts: rowCounts)
     }
 }
 
