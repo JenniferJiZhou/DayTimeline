@@ -46,6 +46,7 @@ struct CustomSelectionView: View {
             idealHeight: 680
         )
         .presentationDetents([.large])
+        .calendarControlTint()
         .onAppear {
             normalizeSelections()
         }
@@ -97,7 +98,7 @@ struct CustomSelectionView: View {
             Button("Done") {
                 dismiss()
             }
-            .buttonStyle(.borderedProminent)
+            .calendarProminentButtonStyle()
         }
         .padding(.horizontal)
         .padding(.vertical, 10)

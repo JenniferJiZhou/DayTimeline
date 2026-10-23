@@ -26,12 +26,13 @@ private struct CalendarHeaderSurfaceModifier: ViewModifier {
         )?.color ?? Color.primary
         switch choice.calendarHeaderSurfaceStyle {
         case .systemSecondary:
-            content.foregroundStyle(foregroundColor)
+            content.foregroundStyle(foregroundColor).calendarControlTint(onCalendarSurface: true)
         case let .solid(rgb):
             content
                 .background(rgb.color.opacity(headerOpacity))
                 .environment(\.colorScheme, choice.calendarColorScheme ?? systemColorScheme)
                 .foregroundStyle(foregroundColor)
+                .calendarControlTint(onCalendarSurface: true)
         }
     }
 
@@ -87,6 +88,14 @@ struct CalendarChromeOverlay<Header: View, Canvas: View>: View {
 }
 
 extension View {
+    func calendarControlTint(onCalendarSurface: Bool = false, isEnabled: Bool = true, inheritedOnly: Bool = false) -> some View {
+        modifier(CalendarControlTintModifier(onCalendarSurface: onCalendarSurface, isEnabled: isEnabled, inheritedOnly: inheritedOnly))
+    }
+
+    func calendarProminentButtonStyle() -> some View {
+        modifier(CalendarProminentButtonModifier())
+    }
+
     @ViewBuilder
     func calendarHeaderVerticalPadding(_ originalPadding: CGFloat, macBottomPadding: CGFloat? = nil) -> some View {
         #if os(macOS)
@@ -111,6 +120,69 @@ extension View {
 
     func calendarWindowToolbarSurface(isCalendarActive: Bool) -> some View {
         modifier(CalendarWindowToolbarSurfaceModifier(isCalendarActive: isCalendarActive))
+    }
+}
+
+private struct CalendarControlPaletteKey: EnvironmentKey {
+    static let defaultValue: CalendarControlPalette? = nil
+}
+
+extension EnvironmentValues {
+    var calendarControlPalette: CalendarControlPalette? {
+        get { self[CalendarControlPaletteKey.self] }
+        set { self[CalendarControlPaletteKey.self] = newValue }
+    }
+}
+
+private struct CalendarControlTintModifier: ViewModifier {
+    let onCalendarSurface: Bool
+    let isEnabled: Bool
+    let inheritedOnly: Bool
+    @Environment(\.calendarControlPalette) private var inheritedPalette
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(CustomAppearancePreferences.backgroundChoiceKey)
+    private var background = AppBackgroundChoice.system.rawValue
+    @AppStorage(CustomAppearancePreferences.temporalBackgroundChoiceKey)
+    private var temporal = TimelineTemporalBackgroundChoice.off.rawValue
+
+    func body(content: Content) -> some View {
+        let pair = isEnabled && (!inheritedOnly || inheritedPalette != nil)
+            ? CalendarBackgroundPolicy.controlPalette(selectedBackground: .resolved(rawValue: background),
+            temporalBackground: .resolved(rawValue: temporal), systemColorScheme: colorScheme)
+            : nil
+        let palette = onCalendarSurface ? pair : pair?.onSystemSurface(colorScheme)
+        content
+            .environment(\.calendarControlPalette, palette)
+            .tint(palette?.accent.color)
+    }
+}
+
+/// Explicit label/fill colors avoid white-on-pale native prominent buttons.
+private struct CalendarProminentButtonModifier: ViewModifier {
+    @Environment(\.calendarControlPalette) private var palette
+    @ViewBuilder func body(content: Content) -> some View {
+        if palette != nil { content.buttonStyle(CalendarProminentButtonStyle()) }
+        else { content.buttonStyle(.borderedProminent) }
+    }
+}
+
+private struct CalendarProminentButtonStyle: ButtonStyle {
+    @Environment(\.calendarControlPalette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controlSize) private var controlSize
+
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if let palette, configuration.role != .destructive {
+            configuration.label
+                .padding(.horizontal, controlSize == .small ? 9 : 12)
+                .padding(.vertical, controlSize == .small ? 4 : 6)
+                .foregroundStyle(palette.onAccent.color)
+                .background(palette.accent.color, in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(RoundedRectangle(cornerRadius: 7))
+                .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.8 : 1)
+        } else {
+            configuration.label.foregroundStyle(.red)
+        }
     }
 }
 

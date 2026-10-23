@@ -41,6 +41,7 @@ struct AddItemView: View {
                 )
             }
         }
+        .calendarControlTint()
     }
 }
 

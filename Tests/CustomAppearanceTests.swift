@@ -30,6 +30,7 @@ enum CustomAppearanceTests {
         assert(CategoryColorFamily.allCases.map(\.rawValue) == [
             "gradientFamily01", "gradientFamily02", "gradientFamily03",
             "gradientFamily04", "gradientFamily05", "gradientFamily06",
+            "gradientFamily07", "gradientFamily08",
         ])
         assert(CategoryColorFamily.gradient01.swatches.map(\.hex) == [
             "#FFCEE3", "#CCB9DA", "#9AA3D2", "#678EC9",
@@ -55,17 +56,39 @@ enum CustomAppearanceTests {
             "#FEDFCB", "#BC9DAF", "#7B5C93", "#391A77",
             "#7A529E", "#BB8AC4", "#FCC2EB",
         ])
+        let warmFamilies: [(String, [String])] = [
+            ("gradientFamily07", ["#8F5B38", "#DFC05E", "#E9AF5D", "#DC9342", "#B9793C", "#9EAD90", "#73808A"]),
+            ("gradientFamily08", ["#F8DED3", "#D5CBB8", "#E39A86", "#D87868", "#A86F83", "#9B87B4", "#69717B"]),
+        ]
+        for (identifier, expectedColors) in warmFamilies {
+            guard let family = CategoryColorFamily(rawValue: identifier) else {
+                fatalError("Approved warm family is unavailable: \(identifier)")
+            }
+            assert(family.swatches.map(\.hex) == expectedColors)
+            for prefersLightBackground in [true, false] {
+                assert(family.subcategoryColorNames.compactMap {
+                    CategoryColorFamily.hex(for: $0, prefersLightBackground: prefersLightBackground)
+                } == expectedColors, "Child colors must retain the approved palette in both appearances")
+            }
+        }
         assert(CategoryTheme.gradientFamilies.swatches(prefersLightBackground: true).map(\.hex) == [
             "#9AA3D2", "#FCCC9F", "#98CCC5", "#6BBBB9", "#5F9052", "#7B5C93",
+            "#E9AF5D", "#E39A86",
         ])
         assert(CategoryTheme.gradientFamilies.swatches(prefersLightBackground: false).map(\.hex) == [
             "#678EC9", "#FAC1A8", "#67C9B5", "#21A7CF", "#106816", "#391A77",
+            "#DC9342", "#D87868",
         ])
-        assert((0..<8).map { CategoryColorFamily.assigned(toTopLevelIndex: $0).rawValue } == [
+        assert((0..<10).map { CategoryColorFamily.assigned(toTopLevelIndex: $0).rawValue } == [
             "gradientFamily01", "gradientFamily02", "gradientFamily03",
             "gradientFamily04", "gradientFamily05", "gradientFamily06",
+            "gradientFamily07", "gradientFamily08",
             "gradientFamily01", "gradientFamily02",
         ])
+        assert(CategoryTheme.presetRoles.compactMap(CategoryTheme.gradientFamilies.mappedHex(forPresetRole:)) == [
+            "#9AA3D2", "#FCCC9F", "#98CCC5", "#6BBBB9", "#5F9052", "#7B5C93",
+            "#9AA3D2", "#FCCC9F", "#98CCC5", "#6BBBB9",
+        ], "Adding families must not remap existing legacy preset colors")
 
         for family in CategoryColorFamily.allCases {
             assert(family.parentHex(prefersLightBackground: true) == family.swatches[2].hex)

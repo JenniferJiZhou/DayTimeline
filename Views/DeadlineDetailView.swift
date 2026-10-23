@@ -40,6 +40,7 @@ struct DeadlineDetailView: View {
             }
             .padding()
         }
+        .calendarControlTint(inheritedOnly: true)
         .confirmationDialog(
             deleteDialogTitle,
             isPresented: $isShowingDeleteConfirmation,

@@ -214,6 +214,7 @@ struct EditDeadlineView: View {
         } message: {
             Text("Apply this reminder to:")
         }
+        .calendarControlTint(inheritedOnly: true)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {

@@ -500,12 +500,16 @@ final class ActualCalendarSelection {
 }
 
 struct ActualSelectionMark: View {
+    @Environment(\.calendarControlPalette) private var palette
     var selection: ActualCalendarSelection?
     var actualID: UUID
     @ViewBuilder var body: some View {
         if selection?.ids.contains(actualID) == true {
-            RoundedRectangle(cornerRadius: 8).stroke(Color.blue, lineWidth: 3)
-                .overlay(alignment: .topTrailing) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, .blue).padding(4) }
+            RoundedRectangle(cornerRadius: 8).stroke(palette?.accent.color ?? .blue, lineWidth: 3)
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(palette?.onAccent.color ?? .white, palette?.accent.color ?? .blue).padding(4)
+                }
                 .allowsHitTesting(false)
         }
     }
@@ -562,19 +566,21 @@ struct ActualSessionCalendarPickerView: View {
                     Spacer()
                     Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                     Button("Link \(selection.ids.count) Sessions") { save(allowReassignment: false) }
-                        .buttonStyle(.borderedProminent)
+                        .calendarProminentButtonStyle()
                         .disabled(selection.ids.isEmpty)
                         .keyboardShortcut(.defaultAction)
                 }
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .calendarControlTint()
             .padding(12)
         }
         #if os(macOS)
         .frame(minWidth: 640, idealWidth: 920, minHeight: 560, idealHeight: 700)
         #endif
         .presentationDetents([.large])
+        .calendarControlTint(onCalendarSurface: true)
         .sheet(isPresented: $isShowingDate) { DatePicker("Choose date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).padding() }
         .alert("Could Not Link Sessions", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
         .confirmationDialog("Replace existing plan links?", isPresented: $isShowingReassignment, titleVisibility: .visible) {

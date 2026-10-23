@@ -219,8 +219,12 @@ enum CategoryTheme: String, CaseIterable, Identifiable {
            let roleIndex = Self.presetRoles.firstIndex(where: {
                $0.caseInsensitiveCompare(role) == .orderedSame
            }) {
-            return CategoryColorFamily
-                .assigned(toTopLevelIndex: roleIndex)
+            // Legacy role names keep their original mapping as new families are added.
+            let legacyFamilies: [CategoryColorFamily] = [
+                .gradient01, .gradient02, .gradient03,
+                .gradient04, .gradient05, .gradient06,
+            ]
+            return legacyFamilies[roleIndex % legacyFamilies.count]
                 .parentHex(prefersLightBackground: true)
         }
 
@@ -265,6 +269,8 @@ enum CategoryColorFamily: String, CaseIterable, Identifiable {
     case gradient04 = "gradientFamily04"
     case gradient05 = "gradientFamily05"
     case gradient06 = "gradientFamily06"
+    case gradient07 = "gradientFamily07"
+    case gradient08 = "gradientFamily08"
 
     var id: String { rawValue }
 
@@ -276,6 +282,8 @@ enum CategoryColorFamily: String, CaseIterable, Identifiable {
         case .gradient04: "Color Family 04"
         case .gradient05: "Color Family 05"
         case .gradient06: "Color Family 06"
+        case .gradient07: "Apricot & Honey"
+        case .gradient08: "Coral & Rose"
         }
     }
 
@@ -294,6 +302,10 @@ enum CategoryColorFamily: String, CaseIterable, Identifiable {
             values = ["#FEDFCB", "#AFB78F", "#5F9052", "#106816", "#5F865D", "#ADA4A4", "#FCC2EB"]
         case .gradient06:
             values = ["#FEDFCB", "#BC9DAF", "#7B5C93", "#391A77", "#7A529E", "#BB8AC4", "#FCC2EB"]
+        case .gradient07:
+            values = ["#8F5B38", "#DFC05E", "#E9AF5D", "#DC9342", "#B9793C", "#9EAD90", "#73808A"]
+        case .gradient08:
+            values = ["#F8DED3", "#D5CBB8", "#E39A86", "#D87868", "#A86F83", "#9B87B4", "#69717B"]
         }
 
         return values.enumerated().map { index, hex in
@@ -594,7 +606,32 @@ enum TimelineTemporalBackgroundPolicy {
     }
 }
 
+struct CalendarControlPalette: Equatable {
+    var accent: RGBColor
+    var onAccent: RGBColor
+
+    /// Sheets use their own system surface, not the color behind the canvas.
+    func onSystemSurface(_ scheme: ColorScheme) -> Self {
+        let accentIsLighter = accent.relativeLuminance >= onAccent.relativeLuminance
+        let needsLighter = scheme == .dark
+        return accentIsLighter == needsLighter ? self : Self(accent: onAccent, onAccent: accent)
+    }
+}
+
 enum CalendarBackgroundPolicy {
+    static func controlPalette(
+        selectedBackground: AppBackgroundChoice,
+        temporalBackground: TimelineTemporalBackgroundChoice,
+        systemColorScheme: ColorScheme
+    ) -> CalendarControlPalette? {
+        let effective = effectiveBackground(selectedBackground: selectedBackground,
+            temporalBackground: temporalBackground, systemColorScheme: systemColorScheme)
+        guard let background = effective.rgb,
+              let foreground = foregroundRGB(for: effective, selectedBackground: selectedBackground,
+                temporalBackground: temporalBackground) else { return nil }
+        return CalendarControlPalette(accent: foreground, onAccent: background)
+    }
+
     static func headerOpacity(reduceTransparency: Bool) -> Double {
         reduceTransparency ? 1 : 0.932
     }

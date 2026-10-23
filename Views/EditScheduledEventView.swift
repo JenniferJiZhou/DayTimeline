@@ -166,6 +166,7 @@ struct EditScheduledEventView: View {
                 endTime = Calendar.current.date(byAdding: .hour, value: 1, to: startTime) ?? startTime
             }
         }
+        .calendarControlTint(inheritedOnly: true)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {

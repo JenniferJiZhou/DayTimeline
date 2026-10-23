@@ -56,6 +56,7 @@ struct TimelineRootView: View {
                 isPresented: quickCalendarSheetBinding
             ) {
                 quickCalendarPanel(presentation: .sheet)
+                    .calendarControlTint()
             }
             .onAppear {
                 updateQuickCalendarPresentation(for: geometry.size.width)
@@ -65,6 +66,7 @@ struct TimelineRootView: View {
             }
         }
         .calendarCanvasBackground()
+        .calendarControlTint(onCalendarSurface: true)
         .navigationTitle(compactNavigationTitle)
         #if os(iOS)
         .navigationBarTitleDisplayMode(usesCompactHeaderLayout ? .inline : .automatic)
