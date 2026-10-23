@@ -39,6 +39,8 @@ final class PersistedHabitEntry {
     var habitID: UUID = UUID()
     var dayKey: String = ""
     var isCompleted: Bool = true
+    // Separate from cancellation: older false isCompleted values stay blank.
+    var isIncomplete: Bool = false
     var dotSizeRawValue: String = "medium"
     var note: String = ""
     var createdAt: Date = Date.now
@@ -49,6 +51,7 @@ final class PersistedHabitEntry {
         habitID: UUID = UUID(),
         dayKey: String = "",
         isCompleted: Bool = true,
+        isIncomplete: Bool = false,
         dotSizeRawValue: String = "medium",
         note: String = "",
         createdAt: Date = .now,
@@ -58,6 +61,7 @@ final class PersistedHabitEntry {
         self.habitID = habitID
         self.dayKey = dayKey
         self.isCompleted = isCompleted
+        self.isIncomplete = isIncomplete
         self.dotSizeRawValue = dotSizeRawValue
         self.note = note
         self.createdAt = createdAt

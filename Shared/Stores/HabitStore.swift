@@ -57,11 +57,18 @@ final class HabitStore {
         HabitDatePolicy.day(containing: now())
     }
 
-    /// The check-in shown in a cell, or nil when the cell is empty.
+    /// Completed records only. Use recordedEntry for visible grid/editor records.
     func completedEntry(habitID: UUID, day: HabitDay) -> HabitEntrySnapshot? {
         guard let entry = cells[HabitCellKey(habitID: habitID, day: day)], entry.isCompleted else {
             return nil
         }
+        return entry
+    }
+
+    /// A visible completed or explicitly incomplete record; removals stay blank.
+    func recordedEntry(habitID: UUID, day: HabitDay) -> HabitEntrySnapshot? {
+        guard let entry = cells[HabitCellKey(habitID: habitID, day: day)],
+              entry.isCompleted || entry.isIncomplete else { return nil }
         return entry
     }
 
@@ -181,25 +188,38 @@ final class HabitStore {
 
     // MARK: Check-ins
 
-    /// Checks in at medium size. Already checked in: nothing changes.
+    /// New check-ins use medium size; switching from incomplete retains details.
+    /// Already completed: nothing changes.
     func checkIn(habitID: UUID, day: HabitDay) throws {
         try rejectFuture(day)
         try writeCell(habitID: habitID, day: day) { resolved in
             if resolved?.isCompleted == true { return nil }
-            return (true, .medium, "")
+            if let resolved, resolved.isIncomplete {
+                return (true, false, resolved.dotSize, resolved.note)
+            }
+            return (true, false, .medium, "")
         }
     }
 
-    func saveEntry(habitID: UUID, day: HabitDay, dotSize: HabitDotSize, note: String) throws {
+    func saveEntry(habitID: UUID, day: HabitDay, dotSize: HabitDotSize, note: String, isCompleted: Bool = true) throws {
         try rejectFuture(day)
         let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        try writeCell(habitID: habitID, day: day) { _ in (true, dotSize, note) }
+        try writeCell(habitID: habitID, day: day) { _ in (isCompleted, !isCompleted, dotSize, note) }
+    }
+
+    /// Records a deliberate incomplete day, retaining any existing size and note.
+    func markIncomplete(habitID: UUID, day: HabitDay) throws {
+        try rejectFuture(day)
+        try writeCell(habitID: habitID, day: day) { resolved in
+            if let resolved, !resolved.isCompleted && resolved.isIncomplete { return nil }
+            return (false, true, resolved?.dotSize ?? .medium, resolved?.note ?? "")
+        }
     }
 
     /// Leaves an empty cell; the record stays so the cancel syncs to other devices.
     func cancelCheckIn(habitID: UUID, day: HabitDay) throws {
         try writeCell(habitID: habitID, day: day, createIfMissing: false) { resolved in
-            resolved == nil ? nil : (false, .medium, "")
+            resolved == nil ? nil : (false, false, .medium, "")
         }
     }
 
@@ -218,7 +238,7 @@ final class HabitStore {
         habitID: UUID,
         day: HabitDay,
         createIfMissing: Bool = true,
-        change: @escaping (HabitEntrySnapshot?) -> (isCompleted: Bool, dotSize: HabitDotSize, note: String)?
+        change: @escaping (HabitEntrySnapshot?) -> (isCompleted: Bool, isIncomplete: Bool, dotSize: HabitDotSize, note: String)?
     ) throws {
         let dayKey = day.key
         try writeIfChanged { context in
@@ -238,6 +258,7 @@ final class HabitStore {
                     habitID: habitID,
                     dayKey: dayKey,
                     isCompleted: content.isCompleted,
+                    isIncomplete: content.isIncomplete,
                     dotSizeRawValue: content.dotSize.rawValue,
                     note: content.note,
                     createdAt: timestamp,
@@ -246,6 +267,7 @@ final class HabitStore {
             }
             for copy in copies {
                 copy.isCompleted = content.isCompleted
+                copy.isIncomplete = content.isIncomplete
                 copy.dotSizeRawValue = content.dotSize.rawValue
                 copy.note = content.note
                 copy.updatedAt = timestamp
@@ -323,6 +345,7 @@ final class HabitStore {
             habitID: entry.habitID,
             dayKey: entry.dayKey,
             isCompleted: entry.isCompleted,
+            isIncomplete: entry.isIncomplete,
             dotSizeRawValue: entry.dotSizeRawValue,
             note: entry.note,
             createdAt: entry.createdAt,

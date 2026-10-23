@@ -34,6 +34,8 @@ struct HabitEntrySnapshot: Identifiable, Hashable, Sendable {
     let habitID: UUID
     let day: HabitDay
     var isCompleted: Bool
+    /// False on older records, including removal tombstones.
+    var isIncomplete: Bool
     var dotSize: HabitDotSize
     var note: String
     var createdAt: Date
@@ -44,6 +46,7 @@ struct HabitEntrySnapshot: Identifiable, Hashable, Sendable {
         habitID: UUID,
         day: HabitDay,
         isCompleted: Bool,
+        isIncomplete: Bool = false,
         dotSize: HabitDotSize,
         note: String,
         createdAt: Date,
@@ -53,6 +56,7 @@ struct HabitEntrySnapshot: Identifiable, Hashable, Sendable {
         self.habitID = habitID
         self.day = day
         self.isCompleted = isCompleted
+        self.isIncomplete = isIncomplete
         self.dotSize = dotSize
         self.note = note
         self.createdAt = createdAt
@@ -65,6 +69,7 @@ struct HabitEntrySnapshot: Identifiable, Hashable, Sendable {
         habitID: UUID,
         dayKey: String,
         isCompleted: Bool,
+        isIncomplete: Bool = false,
         dotSizeRawValue: String,
         note: String,
         createdAt: Date,
@@ -76,6 +81,7 @@ struct HabitEntrySnapshot: Identifiable, Hashable, Sendable {
             habitID: habitID,
             day: day,
             isCompleted: isCompleted,
+            isIncomplete: isIncomplete,
             dotSize: HabitDotSize(storedValue: dotSizeRawValue),
             note: note,
             createdAt: createdAt,

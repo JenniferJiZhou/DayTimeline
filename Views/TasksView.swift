@@ -26,7 +26,7 @@ struct TasksView: View {
             )) {
                 Text("DO").tag(TasksSurfaceMode.doList)
                 Text("Matrix").tag(TasksSurfaceMode.matrix)
-                Text("Habits").tag(TasksSurfaceMode.habits)
+                Text("Tracker").tag(TasksSurfaceMode.habits)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 22)
@@ -1076,6 +1076,7 @@ struct TinyTaskEditSheet: View {
         .padding(.vertical, 14)
         .frame(minWidth: 280, idealWidth: 360, maxWidth: 420, minHeight: 160, alignment: .topLeading)
         .navigationTitle(title)
+        .calendarControlTint(inheritedOnly: true)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
@@ -1125,7 +1126,7 @@ struct TinyTaskEditSheet: View {
             Button("Save") {
                 saveAndDismiss()
             }
-            .buttonStyle(.borderedProminent)
+            .calendarProminentButtonStyle()
             .disabled(trimmedTitle.isEmpty)
         }
         .padding(.top, 4)

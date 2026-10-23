@@ -18,6 +18,7 @@ enum HabitPersistenceTests {
         let blankEntry = PersistedHabitEntry()
         precondition(blankEntry.dayKey == "" && blankEntry.note == "")
         precondition(blankEntry.isCompleted && blankEntry.dotSizeRawValue == "medium")
+        precondition(!blankEntry.isIncomplete, "older completed/removal records must not become incomplete")
 
         let habitID = UUID(uuidString: "40000000-0000-0000-0000-000000000001")!
         let entryID = UUID(uuidString: "50000000-0000-0000-0000-000000000001")!
@@ -30,7 +31,7 @@ enum HabitPersistenceTests {
             isArchived: true, createdAt: createdAt, updatedAt: updatedAt
         ))
         writer.insert(PersistedHabitEntry(
-            id: entryID, habitID: habitID, dayKey: "2026-10-17", isCompleted: false,
+            id: entryID, habitID: habitID, dayKey: "2026-10-17", isCompleted: false, isIncomplete: true,
             dotSizeRawValue: "large", note: "20 pages", createdAt: createdAt, updatedAt: updatedAt
         ))
         try writer.save()
@@ -48,6 +49,7 @@ enum HabitPersistenceTests {
         let entry = entries[0]
         precondition(entry.id == entryID && entry.habitID == habitID && entry.dayKey == "2026-10-17")
         precondition(!entry.isCompleted && entry.dotSizeRawValue == "large" && entry.note == "20 pages")
+        precondition(entry.isIncomplete, "explicit incomplete status must survive a fresh-context read")
         precondition(entry.createdAt == createdAt && entry.updatedAt == updatedAt)
 
         // Day keys sort as dates, so a string range query selects a date window.

@@ -19,7 +19,7 @@ precondition(tasksSource.contains("@AppStorage(\"dayTimeline.tasks.surfaceMode\"
 precondition(tasksSource.contains("TasksSurfaceMode(rawValue: surfaceModeRawValue) ?? .doList"))
 for tag in ["Text(\"DO\").tag(TasksSurfaceMode.doList)",
             "Text(\"Matrix\").tag(TasksSurfaceMode.matrix)",
-            "Text(\"Habits\").tag(TasksSurfaceMode.habits)"] {
+            "Text(\"Tracker\").tag(TasksSurfaceMode.habits)"] {
     precondition(tasksSource.contains(tag), tag)
 }
 precondition(tasksSource.contains("case .habits:\n                HabitsView(timeContext: store.timeContext)"))

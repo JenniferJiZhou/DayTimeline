@@ -10,15 +10,19 @@ struct HabitEntryEditor: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var dotSize: HabitDotSize
+    @State private var isCompleted: Bool
     @State private var note: String
     @State private var errorMessage: String?
     @State private var isConfirmingRemove = false
+    @State private var isEditingNote = false
+    @FocusState private var isNoteFocused: Bool
 
     init(store: HabitStore, habit: HabitSnapshot, entry: HabitEntrySnapshot) {
         self.store = store
         self.habit = habit
         self.entry = entry
         _dotSize = State(initialValue: entry.dotSize)
+        _isCompleted = State(initialValue: entry.isCompleted)
         _note = State(initialValue: entry.note)
     }
 
@@ -33,20 +37,24 @@ struct HabitEntryEditor: View {
                     .foregroundStyle(.secondary)
             }
 
-            sizePicker
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Note")
-                    .font(AppTypography.text(.caption))
-                    .foregroundStyle(.secondary)
-                TextEditor(text: $note)
-                    .font(AppTypography.text(.body))
-                    .frame(minHeight: 72, maxHeight: 140)
-                    .padding(4)
-                    .scrollContentBackground(.hidden)
-                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel("Note")
+            Picker("Status", selection: $isCompleted) {
+                Text("Completed").tag(true)
+                Text("Not completed").tag(false)
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel("Completion status")
+
+            Group {
+                if isCompleted {
+                    sizePicker
+                } else {
+                    HabitIncompleteMark(hasNote: !trimmedNote.isEmpty)
+                }
+            }
+            .frame(height: 48)
+
+            noteInput
 
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
@@ -74,22 +82,55 @@ struct HabitEntryEditor: View {
         }
     }
 
+    private var noteInput: some View {
+        Group {
+            if isEditingNote {
+                // Match the multiline note field in EditActualSessionView.
+                TextField(isNoteFocused ? "" : "Note", text: $note, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(3...6)
+                    .focused($isNoteFocused)
+            } else {
+                Button {
+                    isEditingNote = true
+                } label: {
+                    Text(note.isEmpty ? "Note" : note)
+                        .foregroundStyle(note.isEmpty ? .tertiary : .primary)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.secondary.opacity(0.2))
+                                .allowsHitTesting(false)
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(note)
+            }
+        }
+        .frame(minHeight: 72, maxHeight: 140)
+        .accessibilityLabel("Note")
+        .task(id: isEditingNote) {
+            guard isEditingNote else { return }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            isNoteFocused = true
+        }
+    }
+
     private var sizePicker: some View {
         HStack(spacing: 8) {
             ForEach(HabitDotSize.allCases, id: \.self) { size in
                 Button {
                     dotSize = size
                 } label: {
-                    VStack(spacing: 2) {
-                        HabitDotView(
-                            size: size,
-                            color: Color(habitHex: habit.colorHex),
-                            hasNote: !trimmedNote.isEmpty
-                        )
-                        Text(size.title)
-                            .font(AppTypography.text(.caption2))
-                            .foregroundStyle(size == dotSize ? .primary : .secondary)
-                    }
+                    HabitDotView(
+                        size: size,
+                        color: Color(habitHex: habit.colorHex),
+                        hasNote: !trimmedNote.isEmpty
+                    )
                     .padding(.horizontal, 6)
                     .padding(.bottom, 4)
                     .background {
@@ -113,7 +154,7 @@ struct HabitEntryEditor: View {
 
     private func save() {
         do {
-            try store.saveEntry(habitID: habit.id, day: entry.day, dotSize: dotSize, note: note)
+            try store.saveEntry(habitID: habit.id, day: entry.day, dotSize: dotSize, note: note, isCompleted: isCompleted)
             dismiss()
         } catch {
             errorMessage = error.localizedDescription

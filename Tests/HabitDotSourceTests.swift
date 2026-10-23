@@ -52,7 +52,7 @@ precondition(block(editorSource, from: "private func remove()", to: "extension H
 precondition(editorSource.contains("Button(\"Cancel\") { dismiss() }"))
 precondition(editorSource.contains("@State private var dotSize: HabitDotSize") && editorSource.contains("@State private var note: String"))
 precondition(editorSource.contains("Text(HabitDatePolicy.fullTitle(entry.day))"))
-precondition(editorSource.contains("TextEditor(text: $note)"))
+precondition(editorSource.contains("TextField(isNoteFocused ? \"\" : \"Note\", text: $note, axis: .vertical)"))
 
 // Sheet on compact width, popover elsewhere.
 precondition(editorSource.contains(".presentationDetents([.medium])"))

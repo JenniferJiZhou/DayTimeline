@@ -69,11 +69,16 @@ struct HabitGridView: View {
 
     private func scrollContent(days: [HabitDay], viewport: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            // Keep the differently sized header out of the lazy row estimator.
+            // The pinned dates use exact 44pt rows; mixed lazy child heights
+            // otherwise shift cells after scrollToToday or window expansion.
+            VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: Self.headerHeight)
-                ForEach(days, id: \.key) { day in
-                    row(for: day)
-                        .id(day.key)
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(days, id: \.key) { day in
+                        row(for: day)
+                            .id(day.key)
+                    }
                 }
             }
             scrollMarkers
@@ -90,7 +95,7 @@ struct HabitGridView: View {
                     store: store,
                     habit: habit,
                     day: day,
-                    entry: store.completedEntry(habitID: habit.id, day: day),
+                    entry: store.recordedEntry(habitID: habit.id, day: day),
                     isFuture: isFuture,
                     editingCell: $editingCell
                 )
@@ -252,11 +257,15 @@ private struct HabitGridCell: View {
         Button(action: activate) {
             ZStack {
                 if let entry {
-                    HabitDotView(
-                        size: entry.dotSize,
-                        color: Color(habitHex: habit.colorHex),
-                        hasNote: entry.hasNote
-                    )
+                    if entry.isCompleted {
+                        HabitDotView(
+                            size: entry.dotSize,
+                            color: Color(habitHex: habit.colorHex),
+                            hasNote: entry.hasNote
+                        )
+                    } else {
+                        HabitIncompleteMark(hasNote: entry.hasNote)
+                    }
                 }
             }
             .frame(width: HabitDotView.cellSide, height: HabitDotView.cellSide)
@@ -265,6 +274,20 @@ private struct HabitGridCell: View {
         }
         .buttonStyle(.plain)
         .disabled(isFuture)
+        .contextMenu {
+            if !isFuture {
+                Button("Mark Completed", systemImage: "checkmark.circle") {
+                    try? store.checkIn(habitID: habit.id, day: day)
+                }
+                Button("Mark Incomplete", systemImage: "circle.circle") {
+                    try? store.markIncomplete(habitID: habit.id, day: day)
+                }
+                if entry != nil {
+                    Divider()
+                    Button("Edit…", systemImage: "pencil") { editingCell = key }
+                }
+            }
+        }
         .accessibilityLabel(HabitCellAccessibility.label(habitTitle: habit.title, day: day))
         .accessibilityValue(HabitCellAccessibility.value(for: entry, isFuture: isFuture))
         .habitEntryEditor(isPresented: Binding(
@@ -277,7 +300,7 @@ private struct HabitGridCell: View {
         }
     }
 
-    /// An empty cell checks in; a dot opens its editor. Future days do nothing.
+    /// An empty cell checks in; either recorded mark opens its editor.
     private func activate() {
         guard !isFuture else { return }
         if entry == nil {
@@ -455,10 +478,16 @@ private struct HabitGridScrollBridge: NSViewRepresentable {
 
         private func publish() {
             guard let scrollView, let contentOriginMarker else { return }
-            offset.wrappedValue = MatrixGridPinnedHeaderOffset.offset(
+            let value = MatrixGridPinnedHeaderOffset.offset(
                 contentOriginMarker: contentOriginMarker,
                 in: scrollView
             )
+            // Bounds notifications can arrive during SwiftUI's layout pass.
+            // Publish afterwards so the initial scrollTo update is not lost.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.offset.wrappedValue != value else { return }
+                self.offset.wrappedValue = value
+            }
         }
     }
 }

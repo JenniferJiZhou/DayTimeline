@@ -58,14 +58,38 @@ struct HabitNotePetals: View {
     }
 }
 
+/// Two dark-gray rings distinguish an explicit incomplete day from a blank cell.
+struct HabitIncompleteMark: View {
+    let hasNote: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var color: Color { Color(white: colorScheme == .dark ? 0.48 : 0.32) }
+
+    var body: some View {
+        ZStack {
+            if hasNote {
+                HabitNotePetals(diameter: 14, color: color)
+            }
+            Circle().stroke(color, lineWidth: 1.5).frame(width: 14, height: 14)
+            Circle().stroke(color, lineWidth: 1.5).frame(width: 6, height: 6)
+        }
+        .frame(width: HabitDotView.cellSide, height: HabitDotView.cellSide)
+        .accessibilityHidden(true)
+    }
+}
+
 enum HabitCellAccessibility {
     static func label(habitTitle: String, day: HabitDay) -> String {
         "\(habitTitle), \(HabitDatePolicy.fullTitle(day))"
     }
 
     static func value(for entry: HabitEntrySnapshot?, isFuture: Bool) -> String {
-        guard let entry, entry.isCompleted else {
+        guard let entry else {
             return isFuture ? "Future day, not available" : "Not checked in"
+        }
+        if !entry.isCompleted {
+            guard entry.isIncomplete else { return "Not checked in" }
+            return entry.hasNote ? "Not completed, with note" : "Not completed"
         }
         let size = sizeName(entry.dotSize)
         return entry.hasNote ? "Checked in, \(size), with note" : "Checked in, \(size)"
@@ -97,6 +121,10 @@ extension Color {
                         .border(.quaternary, width: 0.5)
                 }
             }
+        }
+        HStack(spacing: 0) {
+            HabitIncompleteMark(hasNote: false)
+            HabitIncompleteMark(hasNote: true)
         }
     }
     .padding()

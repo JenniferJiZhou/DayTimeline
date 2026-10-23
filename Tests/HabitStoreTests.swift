@@ -17,6 +17,7 @@ enum HabitStoreTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let storeURL = directory.appendingPathComponent("Habits.store")
+        try testIncompleteRecords(at: directory.appendingPathComponent("Incomplete.store"))
 
         var container = try makeContainer(storeURL)
         var store = makeStore(container)
@@ -177,6 +178,63 @@ enum HabitStoreTests {
         precondition(store.activeHabits.first { $0.id == read.id }?.colorHex == HabitPalette.swatches[5].hex)
 
         print("HabitStoreTests passed")
+    }
+
+    // Catches confusing a removed record with an explicit incomplete one,
+    // losing notes on status changes, and stale duplicate copies reappearing.
+    static func testIncompleteRecords(at url: URL) throws {
+        var container = try makeContainer(url)
+        var store = makeStore(container)
+        let today = store.today
+        let window = HabitDatePolicy.initialWindow(today: today)
+        store.load(window: window)
+        let habit = try store.createHabit(title: "Read")
+        let key = HabitCellKey(habitID: habit.id, day: today)
+        precondition(store.recordedEntry(habitID: habit.id, day: today) == nil)
+
+        try store.markIncomplete(habitID: habit.id, day: today)
+        precondition(store.recordedEntry(habitID: habit.id, day: today)?.isIncomplete == true)
+        precondition(store.completedEntry(habitID: habit.id, day: today) == nil)
+        try store.saveEntry(habitID: habit.id, day: today, dotSize: .large,
+                            note: "  Too tired today \n", isCompleted: false)
+        container = try makeContainer(url)
+        store = makeStore(container)
+        store.load(window: window)
+        let saved = store.recordedEntry(habitID: habit.id, day: today)!
+        precondition(!saved.isCompleted && saved.isIncomplete && saved.note == "Too tired today")
+
+        try store.checkIn(habitID: habit.id, day: today)
+        let completed = store.completedEntry(habitID: habit.id, day: today)!
+        precondition(completed.id == saved.id && !completed.isIncomplete)
+        precondition(completed.note == "Too tired today" && completed.dotSize == .large)
+
+        failNextSave = true
+        expectError(.saveFailed("Disk is full.")) { try store.markIncomplete(habitID: habit.id, day: today) }
+        precondition(store.cells[key] == completed, "failed status change must not publish")
+
+        let other = ModelContext(container)
+        other.insert(PersistedHabitEntry(habitID: habit.id, dayKey: today.key,
+            note: "remote note", createdAt: clock, updatedAt: clock.addingTimeInterval(600)))
+        try other.save()
+        try store.markIncomplete(habitID: habit.id, day: today)
+        let copies = try entries(container, habit.id, today)
+        precondition(copies.count == 2 && copies.allSatisfy { !$0.isCompleted && $0.isIncomplete })
+        precondition(copies.allSatisfy { $0.note == "remote note" && $0.updatedAt > clock.addingTimeInterval(600) })
+        store.refresh()
+        precondition(store.recordedEntry(habitID: habit.id, day: today)?.note == "remote note")
+
+        try store.cancelCheckIn(habitID: habit.id, day: today)
+        precondition(store.recordedEntry(habitID: habit.id, day: today) == nil)
+        precondition(store.cells[key]?.isIncomplete == false, "clear must not leave an incomplete marker")
+        try store.checkIn(habitID: habit.id, day: today)
+        precondition(store.completedEntry(habitID: habit.id, day: today)?.note == "")
+
+        let tomorrow = HabitDatePolicy.day(today, adding: 1)
+        expectError(.futureDay) { try store.markIncomplete(habitID: habit.id, day: tomorrow) }
+        expectError(.futureDay) {
+            try store.saveEntry(habitID: habit.id, day: tomorrow, dotSize: .small, note: "", isCompleted: false)
+        }
+        precondition(try! entries(container, habit.id, tomorrow).isEmpty)
     }
 
     static func makeContainer(_ url: URL) throws -> ModelContainer {
