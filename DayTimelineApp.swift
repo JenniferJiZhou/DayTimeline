@@ -57,7 +57,9 @@ struct DayTimelineApp: App {
     init() {
         let container: ModelContainer
         do {
-            container = try DayTimelinePersistence.makeContainer()
+            container = try StartupPerformance.measure("Persistence.open") {
+                try DayTimelinePersistence.makeContainer()
+            }
             persistenceFailure = nil
         } catch {
             // The on-disk stores could not be opened. Start on an empty in-memory
@@ -92,11 +94,17 @@ struct DayTimelineApp: App {
             containerIdentifier: DayTimelinePersistence.syncContainerIdentifier,
             isCloudSyncEnabled: persistenceFailure == nil && DayTimelinePersistence.isCloudSyncEnabled
         ))
-        let initialCalendarStore = CalendarStore(modelContext: container.mainContext)
-        let initialMatrixStore = MatrixStore(modelContext: container.mainContext)
+        let initialCalendarStore = StartupPerformance.measure("CalendarStore.init") {
+            CalendarStore(modelContext: container.mainContext)
+        }
+        let initialMatrixStore = StartupPerformance.measure("MatrixStore.init") {
+            MatrixStore(modelContext: container.mainContext)
+        }
         _calendarStore = State(initialValue: initialCalendarStore)
         _matrixStore = State(initialValue: initialMatrixStore)
-        _sharedFocusSyncMonitor = State(initialValue: SharedFocusSyncMonitor(container: container))
+        _sharedFocusSyncMonitor = State(initialValue: StartupPerformance.measure("SharedFocusMonitor.init") {
+            SharedFocusSyncMonitor(container: container)
+        })
         #if os(macOS)
         MacCommandInboxMonitor.onCommandsProcessed = {
             initialCalendarStore.refreshFromPersistentStore()
@@ -121,11 +129,15 @@ struct DayTimelineApp: App {
                 .preferredColorScheme(selectedAppearance.preferredColorScheme)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
-                        sharedFocusSyncMonitor.refresh()
+                        StartupPerformance.measure("Foreground.sharedFocus") {
+                            sharedFocusSyncMonitor.refresh()
+                        }
                     }
                     #if os(iOS)
                     if phase == .active {
-                        _ = ScreenTimeContinuousUseCoordinator.reconcile()
+                        StartupPerformance.measure("Foreground.continuousUse") {
+                            _ = ScreenTimeContinuousUseCoordinator.reconcile()
+                        }
                     }
                     #endif
                 }
@@ -177,6 +189,30 @@ struct DayTimelineApp: App {
                     ))
                 }
                 try context.save()
+            }
+            // A separate opt-in adds capture history plus a ready inbox, to
+            // exercise a restored timer card while accumulated records exist.
+            // The enclosing stress flag already disables simulator CloudKit.
+            if ProcessInfo.processInfo.environment["DAYTIMELINE_CAPTURE_BACKLOG_STRESS"] == "1" {
+                let existing = try context.fetchCount(FetchDescriptor<PersistedPendingAppSession>(
+                    predicate: #Predicate { $0.templateId == fixtureID }
+                ))
+                if existing == 0 {
+                    let now = Date.now
+                    for index in 0..<10_000 {
+                        let start = now.addingTimeInterval(-Double(index + 1) * 120)
+                        context.insert(PersistedPendingAppSession(
+                            templateId: fixtureID, titleSnapshot: "Synthetic captured app",
+                            symbolNameSnapshot: "app.fill", colorNameSnapshot: "blue",
+                            categoryIdSnapshot: fixtureID, startAt: start,
+                            endAt: start.addingTimeInterval(60),
+                            state: index < 1_000 ? .ready : .confirmed,
+                            createdAt: start, updatedAt: start
+                        ))
+                    }
+                    try context.save()
+                }
+                DayTimelinePersistence.logger.info("Capture backlog fixture ready: 1000 ready, 9000 confirmed")
             }
             // Recreate only the fixture timer, so repeated launches can test
             // restoring a completed session without duplicating the history.

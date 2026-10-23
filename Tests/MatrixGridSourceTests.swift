@@ -171,6 +171,11 @@ precondition(
     rootViewSource.components(separatedBy: "matrixStore.refresh()").count == 6,
     "RootView must refresh Matrix on appearance, command completion, active scene, successful Cloud import, and time-zone change"
 )
+// Diagnostic timing statements do not change which lifecycle boundary refreshes
+// the stores. Keep this assertion about those calls rather than adjacent logs.
+let refreshIntegrationSource = rootViewSource.split(separator: "\n", omittingEmptySubsequences: false)
+    .filter { !$0.contains("StartupPerformance.") }
+    .joined(separator: "\n")
 for requiredRefreshLiteral in [
     ".onAppear {\n            store.refreshFromPersistentStoreIfStale()\n            matrixStore.refresh()",
     "if phase == .active {\n                store.refreshFromPersistentStoreIfStale()\n                matrixStore.refresh()",
@@ -179,7 +184,7 @@ for requiredRefreshLiteral in [
     "event.succeeded",
 ] {
     precondition(
-        rootViewSource.contains(requiredRefreshLiteral),
+        refreshIntegrationSource.contains(requiredRefreshLiteral),
         "RootView refresh integration must contain \(requiredRefreshLiteral)"
     )
 }

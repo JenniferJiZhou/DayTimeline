@@ -276,6 +276,8 @@ final class AppCaptureDeviceLockMonitor: NSObject {
 
     @objc
     private func protectedDataDidBecomeAvailable() {
+        let start = StartupPerformance.begin("AppCapture.unlockReconcile")
+        defer { StartupPerformance.end("AppCapture.unlockReconcile", since: start) }
         guard let context = modelContainer?.mainContext else {
             return
         }

@@ -35,10 +35,16 @@ struct AppCaptureInboxView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Not Now", action: onClose)
+                Button("Not Now") {
+                    StartupPerformance.measure("AppCaptureInbox.close") { onClose() }
+                }
             }
         }
-        .onAppear(perform: chooseInitialCategoryIfNeeded)
+        .onAppear {
+            StartupPerformance.measure("AppCaptureInbox.appear") {
+                chooseInitialCategoryIfNeeded()
+            }
+        }
         .onChange(of: confirmableStateKey) { _, _ in
             if confirmableSessions.isEmpty {
                 onClose()

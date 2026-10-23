@@ -185,12 +185,12 @@ enum AppCaptureReconciler {
     static func shouldEndLiveActivitiesAfterDeviceUnlock(
         in context: ModelContext
     ) throws -> Bool {
-        let sessions = try context.fetch(
-            FetchDescriptor<PersistedPendingAppSession>()
+        let openState = PendingAppCaptureState.open.rawValue
+        var descriptor = FetchDescriptor<PersistedPendingAppSession>(
+            predicate: #Predicate { $0.stateRawValue == openState && $0.endAt == nil }
         )
-        return !sessions.contains {
-            $0.state == .open && $0.endAt == nil
-        }
+        descriptor.fetchLimit = 1
+        return try context.fetchCount(descriptor) == 0
     }
 
     @discardableResult
@@ -214,13 +214,18 @@ enum AppCaptureReconciler {
         in context: ModelContext,
         at date: Date = .now
     ) throws -> Int {
-        let sessions = try context.fetch(
-            FetchDescriptor<PersistedPendingAppSession>()
+        let cutoff = date.addingTimeInterval(-reviewRetentionDuration)
+        // Unknown legacy states are interpreted as needsReview by the model.
+        // Exclude the other known states to preserve that fallback in SQL.
+        let nonReviewStates = [PendingAppCaptureState.open.rawValue,
+                               PendingAppCaptureState.ready.rawValue,
+                               PendingAppCaptureState.discarded.rawValue,
+                               PendingAppCaptureState.confirmed.rawValue]
+        let expiredReviews = try context.fetch(
+            FetchDescriptor<PersistedPendingAppSession>(predicate: #Predicate {
+                !nonReviewStates.contains($0.stateRawValue) && $0.updatedAt <= cutoff
+            })
         )
-        let expiredReviews = sessions.filter {
-            $0.state == .needsReview
-                && date.timeIntervalSince($0.updatedAt) >= reviewRetentionDuration
-        }
         return try permanentlyDelete(expiredReviews, in: context)
     }
 

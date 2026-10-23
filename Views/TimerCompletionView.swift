@@ -459,6 +459,8 @@ struct TimerCompletionView: View {
     }
 
     private func removeTimerAndDismiss() {
+        let diagnosticStart = StartupPerformance.begin("TimerCompletion.discard")
+        defer { StartupPerformance.end("TimerCompletion.discard", since: diagnosticStart) }
         let startedAt = ContinuousClock.now
         discardStartedAt = startedAt
         Self.performanceLog.info("Discard tapped; context has pending changes: \(modelContext.hasChanges)")

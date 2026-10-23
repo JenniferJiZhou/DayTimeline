@@ -1,7 +1,9 @@
 #if os(iOS)
 import ActivityKit
 import Foundation
+import OSLog
 import SwiftData
+import UIKit
 
 @MainActor
 enum TimerLiveActivityCommandCenter {
@@ -70,6 +72,8 @@ enum TimerLiveActivityCommandCenter {
 
 @MainActor
 enum TimerLiveActivityManager {
+    private static let log = Logger(subsystem: "DayTimeline", category: "TimerLiveActivity")
+
     static func reconcile(
         timer: PersistedActiveTimer?,
         title: String? = nil,
@@ -86,13 +90,16 @@ enum TimerLiveActivityManager {
             return
         }
 
-        let matchingActivity = Activity<TimerActivityAttributes>.activities.first {
-            $0.attributes.timerID == timer.idValue
-        }
-
         for activity in Activity<TimerActivityAttributes>.activities
         where activity.attributes.timerID != timer.idValue {
             await activity.end(nil, dismissalPolicy: .immediate)
+        }
+
+        // Ending another activity can suspend this task. Recheck both timer
+        // state and current activities after that suspension before creating.
+        guard timer.focusState == .running || timer.focusState == .paused else { return }
+        let matchingActivity = Activity<TimerActivityAttributes>.activities.first {
+            $0.attributes.timerID == timer.idValue
         }
 
         let content = ActivityContent(
@@ -114,14 +121,17 @@ enum TimerLiveActivityManager {
             accentColorName: timer.categoryColorName
         )
 
-        do {
-            _ = try Activity.request(
-                attributes: attributes,
-                content: content,
-                pushType: nil
-            )
-        } catch {
-            assertionFailure("Unable to start timer Live Activity: \(error)")
+        let isActive = UIApplication.shared.applicationState == .active
+        _ = StartupPerformance.measure("LiveActivity.creation.active=\(isActive)") {
+            LiveActivityRequestGate.attempt(isApplicationActive: isActive) {
+                try Activity.request(
+                    attributes: attributes,
+                    content: content,
+                    pushType: nil
+                )
+            } onFailure: { error in
+                log.notice("Timer Live Activity request refused: \(String(describing: error), privacy: .private)")
+            }
         }
     }
 
