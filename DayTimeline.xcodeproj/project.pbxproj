@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        OFT000000000000000000001 /* ActualOffTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = OFT000000000000000000011 /* ActualOffTask.swift */; };
+        OFT000000000000000000002 /* OffTaskEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = OFT000000000000000000012 /* OffTaskEditor.swift */; };
         AC1800000000000000000001 /* MatrixPeriodHeaderPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1800000000000000000002 /* MatrixPeriodHeaderPolicy.swift */; };
         AC1700000000000000000001 /* MacTimelineCreationSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000002 /* MacTimelineCreationSurface.swift */; };
         AC1700000000000000000003 /* TimelineCreationAutoscrollPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */; };
@@ -151,6 +153,8 @@
 		A10000000000000000000049 /* LinkTaskProjectChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000049 /* LinkTaskProjectChooserView.swift */; };
 		A1000000000000000000004A /* LocalNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000004A /* LocalNotificationService.swift */; };
 		FCB000000000000000000001 /* FocusAppBlockingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB000000000000000000002 /* FocusAppBlockingCoordinator.swift */; };
+		AFA220000000000000000001 /* StartupPerformance.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFA220000000000000000002 /* StartupPerformance.swift */; };
+		AFA220000000000000000003 /* LiveActivityRequestGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFA220000000000000000004 /* LiveActivityRequestGate.swift */; };
 		A1000000000000000000004B /* ScreenTimeLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000004B /* ScreenTimeLabView.swift */; };
 		AA2000000000000000000001 /* ScreenTimeReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2000000000000000000001 /* ScreenTimeReportExtension.swift */; };
 		AA2000000000000000000002 /* ScreenTimeLabTotalReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2000000000000000000002 /* ScreenTimeLabTotalReport.swift */; };
@@ -234,6 +238,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        OFT000000000000000000011 /* ActualOffTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActualOffTask.swift; sourceTree = "<group>"; };
+        OFT000000000000000000012 /* OffTaskEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffTaskEditor.swift; sourceTree = "<group>"; };
         AC1700000000000000000002 /* MacTimelineCreationSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTimelineCreationSurface.swift; sourceTree = "<group>"; };
         AC1700000000000000000004 /* TimelineCreationAutoscrollPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCreationAutoscrollPolicy.swift; sourceTree = "<group>"; };
         AC1700000000000000000006 /* SessionCreationTitlePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCreationTitlePolicy.swift; sourceTree = "<group>"; };
@@ -378,6 +384,8 @@
 		B10000000000000000000049 /* LinkTaskProjectChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkTaskProjectChooserView.swift; sourceTree = "<group>"; };
 		B1000000000000000000004A /* LocalNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalNotificationService.swift; sourceTree = "<group>"; };
 		FCB000000000000000000002 /* FocusAppBlockingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusAppBlockingCoordinator.swift; sourceTree = "<group>"; };
+		AFA220000000000000000002 /* StartupPerformance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupPerformance.swift; sourceTree = "<group>"; };
+		AFA220000000000000000004 /* LiveActivityRequestGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityRequestGate.swift; sourceTree = "<group>"; };
 		B1000000000000000000004B /* ScreenTimeLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeLabView.swift; sourceTree = "<group>"; };
 		BB2000000000000000000001 /* ScreenTimeReportExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeReportExtension.swift; sourceTree = "<group>"; };
 		BB2000000000000000000002 /* ScreenTimeLabTotalReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeLabTotalReport.swift; sourceTree = "<group>"; };
@@ -486,6 +494,7 @@
 				WTM000000000000000000002 /* WeekTimelineSnapshot.swift */,
 				B10000000000000000000003 /* ScheduledEvent.swift */,
 				B10000000000000000000004 /* ActualSession.swift */,
+                OFT000000000000000000011 /* ActualOffTask.swift */,
 				B10000000000000000000017 /* CalendarViewMode.swift */,
 				B1000000000000000000001F /* CustomSelectionMode.swift */,
 				B10000000000000000000022 /* DeadlineCategory.swift */,
@@ -542,6 +551,8 @@
 				B1000000000000000000002C /* DeadlineOccurrence.swift */,
 				B1000000000000000000004A /* LocalNotificationService.swift */,
 				FCB000000000000000000002 /* FocusAppBlockingCoordinator.swift */,
+				AFA220000000000000000002 /* StartupPerformance.swift */,
+				AFA220000000000000000004 /* LiveActivityRequestGate.swift */,
 				STF000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift */,
 				LBB000000000000000000001 /* TimerActivityAttributes.swift */,
 				LBB000000000000000000002 /* TimerLiveActivityIntents.swift */,
@@ -608,6 +619,7 @@
 				B10000000000000000000016 /* StatsView.swift */,
 				B1000000000000000000000A /* TimelineBlockView.swift */,
 				SSB000000000000000000001 /* SessionBlockSurface.swift */,
+                OFT000000000000000000012 /* OffTaskEditor.swift */,
 				B10000000000000000000024 /* AddItemView.swift */,
 				B10000000000000000000027 /* CompactDeadlineListView.swift */,
 				B10000000000000000000025 /* DeadlineListSectionView.swift */,
@@ -936,6 +948,8 @@
 				STM000000000000000000001 /* ScreenTimeContinuousUsePolicy.swift in Sources */,
 				A10000000000000000000003 /* ScheduledEvent.swift in Sources */,
 				A10000000000000000000004 /* ActualSession.swift in Sources */,
+                OFT000000000000000000001 /* ActualOffTask.swift in Sources */,
+                OFT000000000000000000002 /* OffTaskEditor.swift in Sources */,
 				A10000000000000000000005 /* CalendarStore.swift in Sources */,
 				SFC000000000000000000001 /* SharedFocusCoordinator.swift in Sources */,
 				SSM000000000000000000001 /* SyncStatusMonitor.swift in Sources */,
@@ -1020,6 +1034,8 @@
 				A10000000000000000000049 /* LinkTaskProjectChooserView.swift in Sources */,
 				A1000000000000000000004A /* LocalNotificationService.swift in Sources */,
 				FCB000000000000000000001 /* FocusAppBlockingCoordinator.swift in Sources */,
+				AFA220000000000000000001 /* StartupPerformance.swift in Sources */,
+				AFA220000000000000000003 /* LiveActivityRequestGate.swift in Sources */,
 				STM000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift in Sources */,
 				A1000000000000000000004B /* ScreenTimeLabView.swift in Sources */,
 				A1000000000000000000000B /* SettingsView.swift in Sources */,

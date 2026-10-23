@@ -28,6 +28,7 @@ struct WeekTimelineItem: Identifiable {
     var linkedTaskCategoryNameSnapshot: String?
     var linkedDisplayMetadata: LinkedTaskDisplayMetadata?
     var selection: SelectedTimelineItem
+    var offTask: ActualOffTask? = nil
 }
 
 struct WeekTimelineDay: Identifiable {

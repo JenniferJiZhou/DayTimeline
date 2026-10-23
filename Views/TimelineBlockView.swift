@@ -61,6 +61,7 @@ struct TimelineBlockView: View {
     var contentStyle: TimelineBlockContentStyle = .full
     var availableHeight: CGFloat? = nil
     var showsStartMarker = false
+    var offTaskBands: [OffTaskBand] = []
     var onTap: (() -> Void)?
 
     @AppStorage(CustomAppearancePreferences.sessionSurfaceStyleKey)
@@ -202,7 +203,8 @@ struct TimelineBlockView: View {
             foregroundRGBOverride: sessionForegroundRGBOverride,
             stableIdentifier: stableIdentifier,
             height: resolvedHeight,
-            cornerRadius: 8
+            cornerRadius: 8,
+            offTaskBands: offTaskBands
         )
     }
 }
@@ -211,6 +213,7 @@ struct AllDayScheduledEventRowView: View {
     let title: String
     let category: LifeCategory
     var onTap: (() -> Void)?
+    var onTapAtLocation: ((CGPoint) -> Void)? = nil
 
     @AppStorage(CustomAppearancePreferences.backgroundChoiceKey)
     private var backgroundChoiceRawValue = AppBackgroundChoice.system.rawValue
@@ -242,9 +245,13 @@ struct AllDayScheduledEventRowView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(categoryColor, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .onTapGesture {
-            onTap?()
-        }
+        .gesture(SpatialTapGesture().onEnded { value in
+            if let onTapAtLocation {
+                onTapAtLocation(value.location)
+            } else {
+                onTap?()
+            }
+        })
         .accessibilityLabel("All-day event \(title)")
     }
 }

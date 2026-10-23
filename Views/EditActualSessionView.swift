@@ -7,6 +7,7 @@ struct EditActualSessionView: View {
 
     private let sessionID: UUID
     private let createsDuplicate: Bool
+    private let originRawValue: String?
     private let linkedScheduledEventId: UUID?
     private let plannedOccurrenceStartTime: Date?
     private let plannedOccurrenceEndTime: Date?
@@ -23,6 +24,7 @@ struct EditActualSessionView: View {
     @State private var endTime: Date
     @State private var locationName: String
     @State private var note: String
+    @State private var offTask: ActualOffTask?
     @State private var isShowingDeleteConfirmation = false
 
     init(
@@ -32,6 +34,7 @@ struct EditActualSessionView: View {
     ) {
         self.store = store
         self.createsDuplicate = createsDuplicate
+        originRawValue = session.originRawValue
         sessionID = createsDuplicate ? UUID() : session.id
         linkedScheduledEventId = session.linkedScheduledEventId
         plannedOccurrenceStartTime = session.plannedOccurrenceStartTime
@@ -62,6 +65,7 @@ struct EditActualSessionView: View {
         _endTime = State(initialValue: session.endTime)
         _locationName = State(initialValue: session.locationName ?? "")
         _note = State(initialValue: session.note ?? "")
+        _offTask = State(initialValue: session.offTask)
     }
 
     var body: some View {
@@ -97,6 +101,9 @@ struct EditActualSessionView: View {
                         .foregroundStyle(.red)
                 }
 
+                OffTaskEditor(configuration: $offTask, startTime: startTime, endTime: endTime,
+                    color: selectedCategory.map { CategoryColor.color(for: $0.colorName) } ?? .gray)
+
                 TextField("Location", text: $locationName)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Location")
@@ -108,6 +115,7 @@ struct EditActualSessionView: View {
             }
             .padding()
         }
+        .calendarControlTint()
         .onAppear {
             focusedField = .title
         }
@@ -211,6 +219,7 @@ struct EditActualSessionView: View {
 
     private var canSave: Bool {
         !trimmedTitle.isEmpty && isTimeRangeValid && selectedCategory != nil
+            && offTask?.isValid(duration: endTime.timeIntervalSince(startTime)) != false
     }
 
     private func save() {
@@ -238,7 +247,9 @@ struct EditActualSessionView: View {
             linkedTaskTitleSnapshot: linkedItemSelection?.title,
             linkedTaskCategoryNameSnapshot: linkedItemSelection?.categoryName,
             linkedTaskDateSnapshot: linkedItemSelection?.date,
-            linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate
+            linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate,
+            originRawValue: originRawValue,
+            offTask: offTask?.normalized(duration: endTime.timeIntervalSince(startTime))
         )
 
         if createsDuplicate {

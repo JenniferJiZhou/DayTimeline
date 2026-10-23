@@ -134,6 +134,7 @@ final class PersistedScheduledEvent {
 
 @Model
 final class PersistedActualSession {
+    var offTaskJSON: String? = nil
     var id: UUID = UUID()
     var title: String = ""
     var categoryId: UUID = UUID()
@@ -177,7 +178,8 @@ final class PersistedActualSession {
         linkedTaskCategoryNameSnapshot: String? = nil,
         linkedTaskDateSnapshot: Date? = nil,
         linkedDeadlineOccurrenceDueDate: Date? = nil,
-        originRawValue: String? = nil
+        originRawValue: String? = nil,
+        offTaskJSON: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -200,6 +202,7 @@ final class PersistedActualSession {
         self.linkedTaskDateSnapshot = linkedTaskDateSnapshot
         self.linkedDeadlineOccurrenceDueDate = linkedDeadlineOccurrenceDueDate
         self.originRawValue = originRawValue
+        self.offTaskJSON = offTaskJSON
     }
 }
 

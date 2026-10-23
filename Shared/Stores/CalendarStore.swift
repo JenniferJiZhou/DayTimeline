@@ -247,7 +247,8 @@ final class CalendarStore {
             linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
             linkedTaskDateSnapshot: session.linkedTaskDateSnapshot,
             linkedDeadlineOccurrenceDueDate: session.linkedDeadlineOccurrenceDueDate,
-            originRawValue: session.originRawValue
+            originRawValue: session.originRawValue,
+            offTask: ActualOffTask.decode(session.offTaskJSON)?.normalized(duration: session.endTime.timeIntervalSince(session.startTime))
         )
     }
 
@@ -1239,7 +1240,24 @@ final class CalendarStore {
         storedSession.linkedTaskDateSnapshot = session.linkedTaskDateSnapshot
         storedSession.linkedDeadlineOccurrenceDueDate = session.linkedDeadlineOccurrenceDueDate
         storedSession.originRawValue = session.originRawValue
+        storedSession.offTaskJSON = session.offTask?.normalized(duration: session.endTime.timeIntervalSince(session.startTime))?.storedValue
         saveAndReload()
+    }
+
+    /// Updates just this annotation, preserving details that may have changed
+    /// since the detail page was opened.
+    func setActualOffTask(id: UUID, configuration: ActualOffTask?) throws {
+        guard let stored = persistedActualSession(id: id) else { throw TimelineSessionInteractionError.missingRecord }
+        let duration = stored.endTime.timeIntervalSince(stored.startTime)
+        guard configuration?.isValid(duration: duration) != false else { throw TimelineSessionInteractionError.invalidTime }
+        let previous = stored.offTaskJSON
+        stored.offTaskJSON = configuration?.normalized(duration: duration)?.storedValue
+        do { try modelContext.save() }
+        catch {
+            stored.offTaskJSON = previous
+            throw TimelineSessionInteractionError.saveFailed
+        }
+        reload()
     }
 
     func updateDeadline(_ deadline: DeadlineItem) {
@@ -1735,7 +1753,8 @@ final class CalendarStore {
                 linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
                 linkedTaskDateSnapshot: session.linkedTaskDateSnapshot,
                 linkedDeadlineOccurrenceDueDate: session.linkedDeadlineOccurrenceDueDate,
-                originRawValue: session.originRawValue
+                originRawValue: session.originRawValue,
+                offTaskJSON: session.offTask?.normalized(duration: session.endTime.timeIntervalSince(session.startTime))?.storedValue
             )
         )
     }
@@ -2282,16 +2301,27 @@ final class CalendarStore {
             return $0.startTime < $1.startTime
         }) {
             actualSession = canonical
+            let mergedStart = min(startTime, mergeCandidates.map(\.startTime).min() ?? startTime)
+            let mergedEnd = max(endTime, mergeCandidates.map(\.endTime).max() ?? endTime)
+            // Capture confirmation can extend the canonical start and delete
+            // other candidates. Preserve each source's absolute drifting time.
+            let driftingRanges = mergeCandidates.flatMap { source -> [ActualOffTaskRange] in
+                let duration = source.endTime.timeIntervalSince(source.startTime)
+                let shift = source.startTime.timeIntervalSince(mergedStart)
+                return (ActualOffTask.decode(source.offTaskJSON)?.bands(
+                    sessionStart: source.startTime, sessionEnd: source.endTime,
+                    visibleStart: source.startTime, visibleEnd: source.endTime) ?? []).map {
+                    ActualOffTaskRange(start: shift + $0.start * duration, end: shift + $0.end * duration,
+                        intensity: $0.intensity == ActualOffTask.legacyIntensity ? nil : $0.intensity)
+                }
+            }
+            let mergedAnnotation = ActualOffTask(mode: .partial, ranges: driftingRanges)
+                .normalized(duration: mergedEnd.timeIntervalSince(mergedStart))
+            actualSession.offTaskJSON = mergedAnnotation?.storedValue
             actualSession.title = title
             actualSession.categoryId = category.id
-            actualSession.startTime = min(
-                startTime,
-                mergeCandidates.map(\.startTime).min() ?? startTime
-            )
-            actualSession.endTime = max(
-                endTime,
-                mergeCandidates.map(\.endTime).max() ?? endTime
-            )
+            actualSession.startTime = mergedStart
+            actualSession.endTime = mergedEnd
             actualSession.note = nil
             actualSession.originRawValue = ActualSessionOrigin.appCapture
 

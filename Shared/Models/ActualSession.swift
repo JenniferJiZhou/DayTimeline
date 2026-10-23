@@ -23,6 +23,7 @@ struct ActualSession: Identifiable, Codable, Hashable {
     var linkedTaskDateSnapshot: Date? = nil
     var linkedDeadlineOccurrenceDueDate: Date? = nil
     var originRawValue: String? = nil
+    var offTask: ActualOffTask? = nil
 }
 
 struct ScheduledPlanLink: Equatable, Hashable {
@@ -130,6 +131,14 @@ struct TimelineSessionTarget: Equatable {
     var reference: TimelineSessionReference
     var frame: CGRect
     var visibleStart: Date
+}
+
+enum TimelineSessionHitArea {
+    /// 16pt at Day's 72pt/hour scale: a total 13m20s target in every view.
+    /// Keep the existing top anchor, and never shrink the visible block.
+    static func height(visualHeight: CGFloat, hourHeight: CGFloat) -> CGFloat {
+        max(visualHeight, 16 * hourHeight / 72)
+    }
 }
 
 enum TimelineSessionTargetLookup {

@@ -18,9 +18,11 @@ enum PlanActualAssociationTests {
         store.addScheduledEvent(plan)
         let savedPlan = store.scheduledEvent(id: plan.id)
         let link = ScheduledPlanLink(event: plan)
-        let one = ActualSession(id: UUID(), title: "My own title", category: category, startTime: start.addingTimeInterval(10800), endTime: start.addingTimeInterval(14820), note: "Keep this", locationName: "Library")
+        let one = ActualSession(id: UUID(), title: "My own title", category: category, startTime: start.addingTimeInterval(10800), endTime: start.addingTimeInterval(14820), note: "Keep this", locationName: "Library",
+            offTask: ActualOffTask(mode: .partial, ranges: [.init(start: 600, end: 1200)]))
         let two = ActualSession(id: UUID(), title: "Second part", category: category, startTime: start.addingTimeInterval(86400), endTime: start.addingTimeInterval(88400))
         precondition(store.addActualSessions([one, two]))
+        precondition(store.actualSession(id: one.id)?.offTask == one.offTask, "saving Actual must retain partial annotations")
         let receipt = try store.associateActualSessions([one.id, two.id], with: link)
         precondition(store.actualSessionsLinked(to: link).count == 2)
         let linked = store.actualSession(id: one.id)!
@@ -111,6 +113,18 @@ enum PlanActualAssociationTests {
         precondition(store.scheduledEvent(id: plan.id)?.startTime == start)
         let snapped = TimelineSessionDragPolicy.snappedStart(on: start, y: 14.6 * 56, hourHeight: 56, grabOffset: 0, calendar: calendar)
         precondition(calendar.component(.minute, from: snapped) == 35)
+        try store.setActualOffTask(id: one.id, configuration: .init(mode: .whole))
+        let fresh = CalendarStore(modelContext: ModelContext(container))
+        precondition(fresh.actualSession(id: one.id)?.offTask == .init(mode: .whole))
+        let unchangedNote = store.actualSession(id: one.id)?.note
+        do {
+            try store.setActualOffTask(id: one.id, configuration: .init(mode: .partial, ranges: [.init(start: -10, end: 500)]))
+            preconditionFailure("An out-of-session annotation must not be saved")
+        } catch TimelineSessionInteractionError.invalidTime {}
+        precondition(store.actualSession(id: one.id)?.offTask == .init(mode: .whole))
+        try store.setActualOffTask(id: one.id, configuration: nil)
+        precondition(store.actualSession(id: one.id)?.offTask == nil)
+        precondition(store.actualSession(id: one.id)?.note == unchangedNote)
         print("PASS: existing records, atomic batches, reassign, unlink, undo, persistence, duration, single recurrence, 5-minute snap")
     }
 }

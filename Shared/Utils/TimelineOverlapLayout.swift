@@ -20,6 +20,13 @@ struct TimelineDisplayItem: Identifiable, Hashable {
     var linkedTaskId: String? = nil
     var linkedTaskTitleSnapshot: String? = nil
     var linkedTaskCategoryNameSnapshot: String? = nil
+    var offTask: ActualOffTask? = nil
+
+    func offTaskBands(on day: Date, calendar: Calendar) -> [OffTaskBand] {
+        guard kind == .actualSession, let interval = calendar.dateInterval(of: .day, for: day) else { return [] }
+        return offTask?.bands(sessionStart: startTime, sessionEnd: endTime,
+            visibleStart: interval.start, visibleEnd: interval.end) ?? []
+    }
 }
 
 struct TimelineLayoutItem: Identifiable {

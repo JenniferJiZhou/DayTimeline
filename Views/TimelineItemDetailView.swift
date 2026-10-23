@@ -61,13 +61,14 @@ struct TimelineItemDetailView: View {
                         Button("Log Actual") {
                             presentLogActualDialog()
                         }
-                        .buttonStyle(.borderedProminent)
+                        .calendarProminentButtonStyle()
                     }
                 }
             }
             .padding()
         }
         .interactiveDismissDisabled(false)
+        .calendarControlTint()
         .overlay(alignment: .bottom) { TimelineSessionUndoNotice(interaction: sessionInteraction) }
         .alert("Could Not Remove Link", isPresented: Binding(get: { unlinkError != nil }, set: { if !$0 { unlinkError = nil } })) { Button("OK") { unlinkError = nil } } message: { Text(unlinkError ?? "") }
         .alert("Could Not Save", isPresented: $isShowingArchiveError) {
@@ -107,7 +108,7 @@ struct TimelineItemDetailView: View {
                 onCancel: {
                     logActualDraft = nil
                 },
-                onLog: { title, category, startTime, endTime, locationName, note, projectProgressText, linkedItemSelection in
+                onLog: { title, category, startTime, endTime, locationName, note, projectProgressText, linkedItemSelection, offTask in
                     logActual(
                         draft: draft,
                         title: title,
@@ -117,11 +118,12 @@ struct TimelineItemDetailView: View {
                         locationName: locationName,
                         note: note,
                         projectProgressText: projectProgressText,
-                        linkedItemSelection: linkedItemSelection
+                        linkedItemSelection: linkedItemSelection,
+                        offTask: offTask
                     )
                 }
             )
-            .presentationDetents([.height(560), .medium])
+            .presentationDetents([.height(560), .large])
             .presentationDragIndicator(.visible)
         }
         .sheet(item: $duplicateActualSession) { session in
@@ -234,6 +236,11 @@ struct TimelineItemDetailView: View {
                 if let repeatSummary = detail.repeatSummary {
                     detailRow("Repeat", value: repeatSummary)
                 }
+            }
+
+            if case let .actualSession(id) = item, let session = store.actualSession(id: id) {
+                ActualOffTaskDetailEditor(store: store, session: session)
+                    .id(session.id)
             }
 
             if let workingOn = detail.workingOn {
@@ -511,7 +518,8 @@ struct TimelineItemDetailView: View {
         locationName: String?,
         note: String?,
         projectProgressText: String,
-        linkedItemSelection: LinkedTimeBlockItemSelection?
+        linkedItemSelection: LinkedTimeBlockItemSelection?,
+        offTask: ActualOffTask?
     ) {
         guard endTime > startTime else {
             return
@@ -538,7 +546,8 @@ struct TimelineItemDetailView: View {
                 linkedTaskTitleSnapshot: linkedItemSelection?.title,
                 linkedTaskCategoryNameSnapshot: linkedItemSelection?.categoryName,
                 linkedTaskDateSnapshot: linkedItemSelection?.date,
-                linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate
+                linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate,
+                offTask: offTask
             )
         )
         store.addProjectProgressEntry(
@@ -940,7 +949,7 @@ struct LogActualDialogView: View {
     var categories: [LifeCategory]
     var onCancel: () -> Void
     var onSkip: (() -> Void)?
-    var onLog: (String, LifeCategory, Date, Date, String?, String?, String, LinkedTimeBlockItemSelection?) -> Void
+    var onLog: (String, LifeCategory, Date, Date, String?, String?, String, LinkedTimeBlockItemSelection?, ActualOffTask?) -> Void
 
     @State private var title: String
     @State private var lastAutoFilledLinkedTitle: String?
@@ -951,6 +960,7 @@ struct LogActualDialogView: View {
     @State private var locationName: String
     @State private var note: String
     @State private var projectProgressText = ""
+    @State private var offTask: ActualOffTask?
     @State private var isChoosingExistingActual = false
     @State private var didLinkExistingActual = false
 
@@ -960,7 +970,7 @@ struct LogActualDialogView: View {
         categories: [LifeCategory],
         onCancel: @escaping () -> Void,
         onSkip: (() -> Void)? = nil,
-        onLog: @escaping (String, LifeCategory, Date, Date, String?, String?, String, LinkedTimeBlockItemSelection?) -> Void
+        onLog: @escaping (String, LifeCategory, Date, Date, String?, String?, String, LinkedTimeBlockItemSelection?, ActualOffTask?) -> Void
     ) {
         self.store = store
         self.draft = draft
@@ -978,6 +988,7 @@ struct LogActualDialogView: View {
     }
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 16) {
             Text("Log Actual")
                 .font(AppTypography.text(.headline))
@@ -1034,6 +1045,9 @@ struct LogActualDialogView: View {
                     .foregroundStyle(.red)
             }
 
+            OffTaskEditor(configuration: $offTask, startTime: startTime, endTime: endTime,
+                color: CategoryColor.color(for: resolvedSelectedCategory.colorName))
+
             projectProgressEditor
 
             NoteEditorView(text: $note, placeholder: "Note")
@@ -1068,15 +1082,19 @@ struct LogActualDialogView: View {
                         normalizedLocationName,
                         normalizedNote,
                         projectProgressText,
-                        linkedItemSelection
+                        linkedItemSelection,
+                        offTask?.normalized(duration: endTime.timeIntervalSince(startTime))
                     )
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(!isValidTimeRange)
+                .calendarProminentButtonStyle()
+                .disabled(!isValidTimeRange || offTask?.isValid(duration: endTime.timeIntervalSince(startTime)) == false)
             }
         }
         .padding()
+        }
         .frame(minWidth: 360, idealWidth: 460, maxWidth: 520)
+        .frame(idealHeight: 560)
+        .calendarControlTint()
         .sheet(isPresented: $isChoosingExistingActual, onDismiss: {
             if didLinkExistingActual { onCancel() }
         }) {

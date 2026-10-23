@@ -115,6 +115,7 @@ struct RootView: View {
         .sheet(item: $activeSheet) { sheet in
             NavigationStack {
                 rootSheetView(for: sheet)
+                    .calendarControlTint(isEnabled: selectedTab == .calendar)
             }
             .environment(sessionInteraction)
         }
@@ -222,6 +223,8 @@ struct RootView: View {
             }
         }
         .onAppear {
+            let start = StartupPerformance.begin("RootView.appear")
+            defer { StartupPerformance.end("RootView.appear", since: start) }
             store.refreshFromPersistentStoreIfStale()
             matrixStore.refresh()
             scheduleMatrixBoundaryRefresh()
@@ -264,10 +267,13 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                let start = StartupPerformance.begin("RootView.foreground")
+                defer { StartupPerformance.end("RootView.foreground", since: start) }
                 store.refreshFromPersistentStoreIfStale()
                 matrixStore.refresh()
                 scheduleMatrixBoundaryRefresh()
                 reconcileFocusAppBlocking()
+                syncTimerLiveActivity()
             } else {
                 cancelMatrixBoundaryRefresh()
             }
@@ -418,7 +424,7 @@ struct RootView: View {
                 onSkip: {
                     skipPlannedEventReview(draft: draft)
                 },
-                onLog: { title, category, startTime, endTime, locationName, note, projectProgressText, linkedItemSelection in
+                onLog: { title, category, startTime, endTime, locationName, note, projectProgressText, linkedItemSelection, offTask in
                     logPlannedEventActual(
                         draft: draft,
                         title: title,
@@ -428,14 +434,15 @@ struct RootView: View {
                         locationName: locationName,
                         note: note,
                         projectProgressText: projectProgressText,
-                        linkedItemSelection: linkedItemSelection
+                        linkedItemSelection: linkedItemSelection,
+                        offTask: offTask
                     )
                 }
             )
             // The next plan's sheet can reuse this one's view while the old one
             // is still dismissing; a new identity resets the form's fields.
             .id(draft.id)
-            .presentationDetents([.height(560), .medium])
+            .presentationDetents([.height(560), .large])
             .presentationDragIndicator(.visible)
         case .appCaptureInbox:
             AppCaptureInboxView(store: store, onClose: closeActiveSheet)
@@ -616,6 +623,8 @@ struct RootView: View {
     }
 
     private func refreshPlannedEventReviewNotifications() {
+        let start = StartupPerformance.begin("ReviewNotifications.project")
+        defer { StartupPerformance.end("ReviewNotifications.project", since: start) }
         let now = Date()
         guard let horizon = Calendar.current.date(byAdding: .year, value: 1, to: now) else {
             return
@@ -673,7 +682,8 @@ struct RootView: View {
         locationName: String?,
         note: String?,
         projectProgressText: String,
-        linkedItemSelection: LinkedTimeBlockItemSelection?
+        linkedItemSelection: LinkedTimeBlockItemSelection?,
+        offTask: ActualOffTask?
     ) {
         guard endTime > startTime else {
             return
@@ -708,7 +718,8 @@ struct RootView: View {
                 linkedTaskTitleSnapshot: linkedItemSelection?.title,
                 linkedTaskCategoryNameSnapshot: linkedItemSelection?.categoryName,
                 linkedTaskDateSnapshot: linkedItemSelection?.date,
-                linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate
+                linkedDeadlineOccurrenceDueDate: linkedItemSelection?.deadlineOccurrenceDueDate,
+                offTask: offTask
             )
         )
         plannedEventReviewResolutionTracker.finish(reviewKey, didSave: didSave)
@@ -1046,10 +1057,12 @@ struct RootView: View {
             isShowingFocusTimerSheet = true
         }
 
-        FocusAppBlockingCoordinator.reconcile(
-            timer: PersistedActiveTimer.activeTimer(in: persistedTimers),
-            now: date
-        )
+        StartupPerformance.measure("FocusAppBlocking.reconcile") {
+            FocusAppBlockingCoordinator.reconcile(
+                timer: PersistedActiveTimer.activeTimer(in: persistedTimers),
+                now: date
+            )
+        }
         #endif
     }
 

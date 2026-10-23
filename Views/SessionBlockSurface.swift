@@ -11,6 +11,7 @@ struct SessionBlockSurface: View {
     let stableIdentifier: String
     let height: CGFloat
     let cornerRadius: CGFloat
+    var offTaskBands: [OffTaskBand] = []
 
     @Environment(\.accessibilityReduceTransparency)
     private var reduceTransparency
@@ -57,6 +58,10 @@ struct SessionBlockSurface: View {
                         Color.white.opacity(state == .actual ? 0.24 : 0.11),
                         lineWidth: 0.75
                     )
+                }
+
+                if state == .actual, !offTaskBands.isEmpty {
+                    OffTaskCheckerboard(color: categoryColor, bands: offTaskBands)
                 }
             }
             .clipShape(shape)
@@ -181,5 +186,38 @@ struct SessionBlockSurface: View {
         }
         .blendMode(.softLight)
         .allowsHitTesting(false)
+    }
+}
+
+/// A degree-sized grid, clipped to the annotated temporal bands. The lighter
+/// squares tint the original surface rather than replacing it with white.
+struct OffTaskCheckerboard: View {
+    let color: Color
+    var bands: [OffTaskBand] = [.init(start: 0, end: 1)]
+
+    var body: some View {
+        Canvas { context, size in
+            for band in bands {
+                guard band.start.isFinite, band.end.isFinite, band.start < band.end,
+                      band.intensity > 0 else { continue }
+                let side = CGFloat(band.cellSize)
+                let bandRect = CGRect(x: 0, y: size.height * band.start,
+                    width: size.width, height: size.height * (band.end - band.start))
+                context.drawLayer { layer in
+                    layer.clip(to: Path(bandRect))
+                    for row in Int(floor(bandRect.minY / side))..<Int(ceil(bandRect.maxY / side)) {
+                        for column in 0..<Int(ceil(size.width / side)) where (row + column).isMultiple(of: 2) {
+                            let rect = CGRect(x: CGFloat(column) * side, y: CGFloat(row) * side, width: side, height: side)
+                            layer.fill(Path(rect), with: .color(color.opacity(0.08)),
+                                style: FillStyle(antialiased: false))
+                            layer.fill(Path(rect), with: .color(.white.opacity(0.38)),
+                                style: FillStyle(antialiased: false))
+                        }
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

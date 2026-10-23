@@ -131,7 +131,7 @@ struct CustomTimelinePlaceholderView: View {
             Spacer()
 
             Button("Edit Dates", action: onEditDates)
-                .buttonStyle(.borderedProminent)
+                .calendarProminentButtonStyle()
         }
         .padding()
     }
@@ -259,7 +259,8 @@ struct CustomTimelinePlaceholderView: View {
                 linkedKind: LinkedTimeBlockItemKind(rawValue: session.linkedTaskKindRaw ?? ""),
                 linkedTaskId: session.linkedTaskId,
                 linkedTaskTitleSnapshot: session.linkedTaskTitleSnapshot,
-                linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot
+                linkedTaskCategoryNameSnapshot: session.linkedTaskCategoryNameSnapshot,
+                offTask: session.offTask
             )
         }
 
@@ -1192,7 +1193,9 @@ private struct CustomDateTimelineBlock: View {
             background: selectedBackgroundChoice,
             stableIdentifier: item.id,
             height: availableHeight,
-            cornerRadius: 7
+            cornerRadius: 7,
+            offTaskBands: item.offTask?.bands(sessionStart: item.startTime, sessionEnd: item.endTime,
+                visibleStart: visibleStart, visibleEnd: visibleEnd) ?? []
         )
     }
 }
