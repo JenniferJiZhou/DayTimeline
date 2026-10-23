@@ -42,6 +42,7 @@ struct RootView: View {
     @State private var presentedPlannedEventReviewKeys: Set<String> = []
     @State private var requestedPlannedEventReviewKey: String?
     @State private var plannedEventReviewResolutionTracker = PlannedEventReviewResolutionTracker()
+    @State private var plannedEventReviewNotificationRequestID = UUID()
     #endif
 
     init(store: CalendarStore, matrixStore: MatrixStore) {
@@ -478,12 +479,12 @@ struct RootView: View {
     #if os(iOS)
     private var plannedEventReviewCandidates: [ScheduledEventOccurrence] {
         let now = Date()
-        let interval = DateInterval(
-            start: now.addingTimeInterval(-24 * 60 * 60),
-            end: now.addingTimeInterval(1)
-        )
+        let ledger = PlannedEventReviewLedger.snapshot()
 
-        return store.scheduledEventOccurrencesForNormalTimeline(in: interval)
+        return unloggedPlannedEventOccurrences(
+            in: PlannedEventReviewSelection.candidateInterval(now: now),
+            now: now
+        )
             .filter { occurrence in
                 let reviewKey = LocalNotificationService.plannedEventReviewKey(
                     eventID: occurrence.event.id,
@@ -491,11 +492,11 @@ struct RootView: View {
                 )
                 return !occurrence.event.isAllDay
                     && occurrence.occurrenceEndTime <= now
-                    && !PlannedEventReviewLedger.isSkipped(
+                    && !ledger.isSkipped(
                         eventID: occurrence.event.id,
                         occurrenceStartTime: occurrence.occurrenceStartTime
                     )
-                    && !PlannedEventReviewLedger.isLogged(reviewKey: reviewKey)
+                    && !ledger.isLogged(reviewKey: reviewKey)
                     && !plannedEventReviewResolutionTracker.isProcessing(reviewKey)
                     && !presentedPlannedEventReviewKeys.contains(reviewKey)
             }
@@ -516,6 +517,21 @@ struct RootView: View {
                 }
                 return lhs.occurrenceEndTime > rhs.occurrenceEndTime
             }
+    }
+
+    /// What `scheduledEventOccurrencesForNormalTimeline(in: interval)` answers,
+    /// read through the day-aligned review window so the store's caches are
+    /// reused instead of missing on every call.
+    private func unloggedPlannedEventOccurrences(
+        in interval: DateInterval,
+        now: Date
+    ) -> [ScheduledEventOccurrence] {
+        let window = PlannedEventReviewSelection.storeWindow(now: now)
+        return PlannedEventReviewSelection.unloggedOccurrences(
+            in: interval,
+            occurrences: store.scheduledEventOccurrences(in: window),
+            loggedPlanSessions: store.actualSessionsLoggingPlans(startingIn: window)
+        )
     }
 
     private var plannedEventReviewStateKey: String {
@@ -622,21 +638,33 @@ struct RootView: View {
         }
     }
 
+    /// Appearing, becoming active, store reloads and review changes often arrive
+    /// together; the year of notifications is projected once, after the last.
     private func refreshPlannedEventReviewNotifications() {
+        let requestID = UUID()
+        plannedEventReviewNotificationRequestID = requestID
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard requestID == plannedEventReviewNotificationRequestID else {
+                return
+            }
+            projectPlannedEventReviewNotifications()
+        }
+    }
+
+    private func projectPlannedEventReviewNotifications() {
         let start = StartupPerformance.begin("ReviewNotifications.project")
         defer { StartupPerformance.end("ReviewNotifications.project", since: start) }
         let now = Date()
-        guard let horizon = Calendar.current.date(byAdding: .year, value: 1, to: now) else {
+        guard let interval = PlannedEventReviewSelection.notificationInterval(now: now) else {
             return
         }
 
-        let notifications = store.scheduledEventOccurrencesForNormalTimeline(
-            in: DateInterval(start: now, end: horizon)
-        )
+        let ledger = PlannedEventReviewLedger.snapshot()
+        let notifications = unloggedPlannedEventOccurrences(in: interval, now: now)
         .filter { occurrence in
             !occurrence.event.isAllDay
                 && occurrence.occurrenceEndTime > now
-                && !PlannedEventReviewLedger.isSkipped(
+                && !ledger.isSkipped(
                     eventID: occurrence.event.id,
                     occurrenceStartTime: occurrence.occurrenceStartTime
                 )

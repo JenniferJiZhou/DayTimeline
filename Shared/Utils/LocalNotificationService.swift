@@ -391,6 +391,33 @@ enum PlannedEventReviewLedger {
         return storedOccurrences()[key] != nil
     }
 
+    /// The skipped and logged occurrences as stored now. A pass over many
+    /// occurrences reads this once instead of decoding both dictionaries from
+    /// UserDefaults for every occurrence.
+    struct Snapshot {
+        fileprivate var skippedOccurrences: [String: Double]
+        fileprivate var loggedOccurrences: [String: Double]
+
+        func isSkipped(eventID: UUID, occurrenceStartTime: Date) -> Bool {
+            let key = LocalNotificationService.plannedEventReviewKey(
+                eventID: eventID,
+                occurrenceStartTime: occurrenceStartTime
+            )
+            return skippedOccurrences[key] != nil
+        }
+
+        func isLogged(reviewKey: String) -> Bool {
+            loggedOccurrences[reviewKey] != nil
+        }
+    }
+
+    static func snapshot(defaults: UserDefaults = .standard) -> Snapshot {
+        Snapshot(
+            skippedOccurrences: storedOccurrences(defaults: defaults),
+            loggedOccurrences: storedLoggedOccurrences(defaults: defaults)
+        )
+    }
+
     static func markLogged(
         reviewKey: String,
         handledAt: Date = .now,
@@ -435,8 +462,10 @@ enum PlannedEventReviewLedger {
         return key
     }
 
-    private static func storedOccurrences() -> [String: Double] {
-        let values = UserDefaults.standard.dictionary(forKey: skippedOccurrencesKey) ?? [:]
+    private static func storedOccurrences(
+        defaults: UserDefaults = .standard
+    ) -> [String: Double] {
+        let values = defaults.dictionary(forKey: skippedOccurrencesKey) ?? [:]
         return values.reduce(into: [:]) { result, pair in
             if let number = pair.value as? NSNumber {
                 result[pair.key] = number.doubleValue
@@ -452,6 +481,69 @@ enum PlannedEventReviewLedger {
             if let number = pair.value as? NSNumber {
                 result[pair.key] = number.doubleValue
             }
+        }
+    }
+}
+
+/// Which planned occurrences the review prompt (the last 24 hours) and its
+/// check-in notifications (the next year) consider. The answers are what the
+/// store's normal-timeline read of each interval gives, but the store is read
+/// through one window aligned to the day, so its occurrence and logged-plan
+/// caches are reused all day. Reading the exact intervals made a new cache key
+/// on every call, which always missed and also filled the store's session read
+/// cache, evicting the timeline's reads.
+enum PlannedEventReviewSelection {
+    static let lookback: TimeInterval = 24 * 60 * 60
+
+    static func candidateInterval(now: Date) -> DateInterval {
+        DateInterval(start: now.addingTimeInterval(-lookback), end: now.addingTimeInterval(1))
+    }
+
+    static func notificationInterval(now: Date, calendar: Calendar = .current) -> DateInterval? {
+        calendar.date(byAdding: .year, value: 1, to: now).map { DateInterval(start: now, end: $0) }
+    }
+
+    /// Covers both intervals, plus the one-second logged-link tolerance, for
+    /// any time during the day of `now`. It changes only when the day does.
+    static func storeWindow(now: Date, calendar: Calendar = .current) -> DateInterval {
+        let dayStart = calendar.startOfDay(for: now)
+        let start = calendar.date(byAdding: .day, value: -2, to: dayStart) ?? dayStart.addingTimeInterval(-2 * lookback)
+        let yearAhead = calendar.date(byAdding: .year, value: 1, to: dayStart) ?? dayStart
+        let end = calendar.date(byAdding: .day, value: 2, to: yearAhead) ?? yearAhead
+        return DateInterval(start: start, end: end)
+    }
+
+    /// The occurrences overlapping `interval` that are neither archived nor
+    /// logged, matching the store's `scheduledEventOccurrencesForNormalTimeline`.
+    /// `occurrences` and `loggedPlanSessions` are the store's reads of a window
+    /// containing `interval`.
+    static func unloggedOccurrences(
+        in interval: DateInterval,
+        occurrences: [ScheduledEventOccurrence],
+        loggedPlanSessions: [ActualSession]
+    ) -> [ScheduledEventOccurrence] {
+        // The store indexes plans logged against occurrences starting in the
+        // interval widened by a second on each side.
+        let earliestLink = interval.start.addingTimeInterval(-1)
+        let latestLink = interval.end.addingTimeInterval(1)
+        let index = LoggedOccurrenceIndex(links: loggedPlanSessions.compactMap { session -> (eventID: UUID?, occurrenceStart: Date?)? in
+            guard session.linkedScheduledEventId != nil,
+                  let start = session.plannedOccurrenceStartTime,
+                  start >= earliestLink, start <= latestLink
+            else {
+                return nil
+            }
+            return (session.linkedScheduledEventId, start)
+        })
+
+        return occurrences.filter { occurrence in
+            occurrence.occurrenceStartTime < interval.end
+                && occurrence.occurrenceEndTime > interval.start
+                && !occurrence.isArchived
+                && !index.contains(
+                    eventID: occurrence.event.id,
+                    occurrenceStart: occurrence.occurrenceStartTime
+                )
         }
     }
 }
