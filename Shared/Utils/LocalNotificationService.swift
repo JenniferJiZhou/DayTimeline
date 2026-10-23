@@ -8,6 +8,41 @@ struct PlannedEventReviewNotification {
     var occurrenceEndTime: Date
 }
 
+/// Whether the root sheet is still on screen, from its first appearance until
+/// its dismissal finishes. Automatic cards wait for this, because presenting
+/// while the previous sheet is still animating out can drop the new sheet or
+/// leave it ignoring taps.
+struct SheetHandoffGate {
+    /// Longer than a sheet's dismissal; covers a dismissal that never reports.
+    static let dismissalTimeout: TimeInterval = 1.5
+
+    private(set) var isSheetOnScreen = false
+    private var generation = 0
+
+    mutating func sheetAppeared() {
+        generation &+= 1
+        isSheetOnScreen = true
+    }
+
+    mutating func sheetDidDismiss() {
+        generation &+= 1
+        isSheetOnScreen = false
+    }
+
+    /// The sheet was asked to close; returns the token for its timeout.
+    mutating func dismissalRequested() -> Int {
+        generation &+= 1
+        return generation
+    }
+
+    mutating func dismissalTimedOut(_ token: Int) {
+        guard token == generation else {
+            return
+        }
+        isSheetOnScreen = false
+    }
+}
+
 struct PlannedEventReviewResolutionTracker {
     private var processingKeys: Set<String> = []
 

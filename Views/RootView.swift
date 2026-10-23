@@ -43,6 +43,7 @@ struct RootView: View {
     @State private var requestedPlannedEventReviewKey: String?
     @State private var plannedEventReviewResolutionTracker = PlannedEventReviewResolutionTracker()
     @State private var plannedEventReviewNotificationRequestID = UUID()
+    @State private var rootSheetHandoff = SheetHandoffGate()
     #endif
 
     init(store: CalendarStore, matrixStore: MatrixStore) {
@@ -113,11 +114,16 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.18), value: categoryThemeRawValue)
         .timelineSessionFeedback(sessionInteraction)
         .environment(sessionInteraction)
-        .sheet(item: $activeSheet) { sheet in
+        .sheet(item: $activeSheet, onDismiss: rootSheetDidDismiss) { sheet in
             NavigationStack {
                 rootSheetView(for: sheet)
             }
             .environment(sessionInteraction)
+            #if os(iOS)
+            .onAppear {
+                rootSheetHandoff.sheetAppeared()
+            }
+            #endif
         }
         .sheet(isPresented: focusTimerSheetBinding) {
             if let timer = activeFocusTimer {
@@ -348,6 +354,19 @@ struct RootView: View {
             refreshPlannedEventReviewNotifications()
             schedulePlannedEventReviewIfNeeded(delay: 0.15)
         }
+        .onChange(of: activeSheet == nil) { _, isCleared in
+            // A sheet that never finishes dismissing must not block automatic
+            // cards for good.
+            guard isCleared, rootSheetHandoff.isSheetOnScreen else {
+                return
+            }
+            let token = rootSheetHandoff.dismissalRequested()
+            DispatchQueue.main.asyncAfter(deadline: .now() + SheetHandoffGate.dismissalTimeout) {
+                rootSheetHandoff.dismissalTimedOut(token)
+            }
+        }
+        // The one path that presents the next automatic card: it runs once the
+        // previous sheet has finished dismissing, not while it animates out.
         .onChange(of: isAppCapturePresentationBlocked) { _, isBlocked in
             if !isBlocked {
                 schedulePlannedEventReviewIfNeeded(delay: 0.15)
@@ -469,6 +488,12 @@ struct RootView: View {
         activeSheet = nil
     }
 
+    private func rootSheetDidDismiss() {
+        #if os(iOS)
+        rootSheetHandoff.sheetDidDismiss()
+        #endif
+    }
+
     #if os(iOS)
     private var plannedEventReviewCandidates: [ScheduledEventOccurrence] {
         let now = Date()
@@ -587,6 +612,7 @@ struct RootView: View {
 
     private var isAppCapturePresentationBlocked: Bool {
         activeSheet != nil
+            || rootSheetHandoff.isSheetOnScreen
             || isShowingFocusTimerSheet
             || isShowingRegularTimerCompletion
     }
@@ -676,9 +702,10 @@ struct RootView: View {
         }
     }
 
+    // Closing a review sheet presents the next one through the unblocked
+    // presentation path, after the dismissal finishes.
     private func finishPlannedEventReview(draft: LogActualDraft) {
         activeSheet = nil
-        schedulePlannedEventReviewIfNeeded(delay: 0.2)
     }
 
     private func skipPlannedEventReview(draft: LogActualDraft) {
@@ -689,7 +716,6 @@ struct RootView: View {
         )
         activeSheet = nil
         refreshPlannedEventReviewNotifications()
-        schedulePlannedEventReviewIfNeeded(delay: 0.2)
     }
 
     private func logPlannedEventActual(
@@ -752,7 +778,6 @@ struct RootView: View {
 
         activeSheet = nil
         refreshPlannedEventReviewNotifications()
-        schedulePlannedEventReviewIfNeeded(delay: 0.2)
     }
 
     private func beginAppCapturePresentationCycle() {
