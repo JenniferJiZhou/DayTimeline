@@ -215,6 +215,26 @@ enum TimelineInteractionPolicyTests {
                 bodyRevealBottom: 60
             ), "The actual calendar must run behind both headers, while the footer stays fixed"
         )
+        assert(
+            CircularWeekOverlayLayoutPolicy.layout(
+                containerHeight: 700,
+                headerHeight: 150,
+                headerSurfaceHeight: 38,
+                footerHeight: 60,
+                visibleHeaderHeight: 112
+            ).bodyRevealTop == 74,
+            "Room above midnight follows the week on screen, not the tallest loaded week"
+        )
+        assert(
+            CircularWeekOverlayLayoutPolicy.layout(
+                containerHeight: 700,
+                headerHeight: 150,
+                headerSurfaceHeight: 38,
+                footerHeight: 60,
+                visibleHeaderHeight: 38
+            ).bodyRevealTop == 0,
+            "A week with nothing under its titles needs no extra room"
+        )
         assert(CalendarChromeLayoutPolicy.scrollOffset(for: 448, topInset: 148, documentHeight: 1344, viewportHeight: 700) == 300)
         assert(CalendarChromeLayoutPolicy.scrollOffset(for: 0, topInset: 148, documentHeight: 1344, viewportHeight: 700) == -148,
                "Midnight must remain reachable below the overlay")

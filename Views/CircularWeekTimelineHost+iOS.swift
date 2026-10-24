@@ -137,11 +137,13 @@ final class CircularWeekTimelineContainerView: UIView,
         let headerSurfaceHeight = pages.compactMap(\.headerSurfaceHeight).max()
             ?? headerHeight
         let footerHeight = pages.map(\.footerHeight).max() ?? 0
+        let visiblePage = pages.min { abs(CGFloat($0.logicalIndex) - logicalPosition) < abs(CGFloat($1.logicalIndex) - logicalPosition) }
         let overlayLayout = CircularWeekOverlayLayoutPolicy.layout(
             containerHeight: bounds.height,
             headerHeight: headerHeight,
             headerSurfaceHeight: headerSurfaceHeight,
-            footerHeight: footerHeight
+            footerHeight: footerHeight,
+            visibleHeaderHeight: visiblePage?.headerHitHeights.max()
         )
         headerClipView.frame = CGRect(
             x: 0,
@@ -384,6 +386,8 @@ final class CircularWeekTimelineContainerView: UIView,
         applyHorizontalFrames()
         guard finished else { return }
         stopGlide()
+        // The week now on screen sets the room above its first hour.
+        setNeedsLayout()
         guard settleArbiter.finish(glideToken) else { return }
         isTrackingHorizontally = false
         lastReportedAnchor = Int(floor(glide.target))

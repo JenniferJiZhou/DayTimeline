@@ -211,7 +211,8 @@ enum CircularWeekOverlayLayoutPolicy {
         headerHeight: CGFloat,
         headerSurfaceHeight: CGFloat,
         footerHeight: CGFloat,
-        topOverlayInset: CGFloat? = nil
+        topOverlayInset: CGFloat? = nil,
+        visibleHeaderHeight: CGFloat? = nil
     ) -> CircularWeekOverlayLayout {
         let container = max(containerHeight, 0)
         let headerOrigin = min(max(topOverlayInset ?? 0, 0), container)
@@ -228,7 +229,9 @@ enum CircularWeekOverlayLayoutPolicy {
             footerOriginY: container - resolvedFooter,
             footerHeight: resolvedFooter,
             headerOriginY: headerOrigin,
-            bodyRevealTop: max(resolvedHeader - surfaceHeight, 0),
+            // The shared header is sized for every loaded week; only the
+            // week on screen decides how far its first hour must clear.
+            bodyRevealTop: max(min(visibleHeaderHeight ?? resolvedHeader, resolvedHeader) - surfaceHeight, 0),
             bodyRevealBottom: resolvedFooter
         )
     }
@@ -264,9 +267,12 @@ enum DayHeaderLayoutPolicy {
 /// Extra scroll room at one end of the timeline so its first or last slot can
 /// scroll clear of a floating panel instead of springing back beneath it.
 enum TimelineOverlayRevealPolicy {
-    static func inset(overlayHeight: CGFloat, edgeSpacing: CGFloat) -> CGFloat {
-        guard overlayHeight > 0 else { return 0 }
-        return (overlayHeight + edgeSpacing).rounded(.up)
+    /// `overlayExtent` is how far the panel reaches in from the scroll edge,
+    /// `contentPadding` the timeline's own padding at that edge, and `gap` the
+    /// space left between the end slot and the panel.
+    static func inset(overlayExtent: CGFloat, contentPadding: CGFloat, gap: CGFloat) -> CGFloat {
+        guard overlayExtent > 0 else { return 0 }
+        return max(0, (overlayExtent + gap - contentPadding).rounded(.up))
     }
 }
 

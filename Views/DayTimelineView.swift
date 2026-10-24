@@ -581,18 +581,25 @@ struct DayTimelineView: View {
         }
     }
 
-    private var tinyPanelBottomSpacing: CGFloat { 18 }
+    private var tinyPanelBottomSpacing: CGFloat { 10 }
 
-    /// Only the scroll ends move; the panels stay where they float now. The
-    /// last slot stops a hair above the panel rather than against its edge.
+    /// Only the scroll ends move; the panels stay where they float now.
     private var tinyPanelRevealInset: CGFloat {
         guard actualSelection == nil else { return 0 }
-        return TimelineOverlayRevealPolicy.inset(overlayHeight: tinyPanelHeight, edgeSpacing: 2)
+        return TimelineOverlayRevealPolicy.inset(
+            overlayExtent: tinyPanelHeight > 0 ? tinyPanelHeight + tinyPanelBottomSpacing : 0,
+            contentPadding: verticalPadding,
+            gap: 8
+        )
     }
 
     private var floatingTopRevealInset: CGFloat {
         guard hasFloatingTopItems else { return 0 }
-        return TimelineOverlayRevealPolicy.inset(overlayHeight: floatingTopItemsHeight, edgeSpacing: 0)
+        return TimelineOverlayRevealPolicy.inset(
+            overlayExtent: floatingTopItemsHeight,
+            contentPadding: verticalPadding,
+            gap: 2
+        )
     }
 
     @ViewBuilder
