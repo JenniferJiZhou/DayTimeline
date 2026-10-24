@@ -111,9 +111,12 @@ import SwiftUI
         let metadataWithoutAllDay = try await render(dayView, name: "day-memo-ddl-without-all-day")
         let metadataLabelYs = (0..<240).filter { isYellow(pixel(metadataDay, 400, $0)) }
         precondition(!metadataLabelYs.isEmpty)
-        for y in 0..<metadataLabelYs.first! {
+        // DDL now floats below the all-day labels instead of occupying the
+        // header. Without all-day content its shadow reaches into that gap;
+        // compare the date/memo header above the shadow, not the floating band.
+        for y in 0..<max(0, metadataLabelYs.first! - 20) {
             precondition(distance(pixel(metadataDay, 600, y), pixel(metadataWithoutAllDay, 600, y)) < 0.02,
-                "All-day labels must not move or restyle the date, memo and DDL header")
+                "All-day labels must not move or restyle the date and memo header")
         }
         for y in 260..<440 {
             precondition(distance(pixel(metadataDay, 600, y), pixel(metadataWithoutAllDay, 600, y)) < 0.02,

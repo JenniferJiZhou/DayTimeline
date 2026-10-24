@@ -58,7 +58,7 @@ struct DayTimelineView: View {
     @State private var compareDragColumn: Int?
     @State private var isTinyPanelCollapsed = false
     @State private var tinyPanelHeight: CGFloat = 0
-    @State private var allDayStripHeight: CGFloat = 0
+    @State private var floatingTopItemsHeight: CGFloat = 0
     @State private var isShowingNewTinyTask = false
     @State private var editingTinyTask: TinyTaskEditTarget?
     @State private var duplicatingTinyTask: TinyTaskEditTarget?
@@ -134,12 +134,19 @@ struct DayTimelineView: View {
             } canvas: { topInset in
                 timelineScrollArea(scrollProxy: scrollProxy, topOverlayInset: topInset)
                     .overlay(alignment: .topLeading) {
-                        if !displayedAllDayOccurrences.isEmpty {
-                            floatingAllDayEventsSection
-                                .padding(.horizontal)
-                                .padding(.vertical, 7)
-                                .reportsHeight(to: $allDayStripHeight)
-                                .padding(.top, topInset)
+                        if hasFloatingTopItems {
+                            VStack(alignment: .leading, spacing: 7) {
+                                if !displayedAllDayOccurrences.isEmpty {
+                                    floatingAllDayEventsSection
+                                }
+                                if !displayedIncompleteDeadlines.isEmpty {
+                                    floatingDeadlineSummaryCard
+                                }
+                            }
+                            .padding(.horizontal)
+                            .padding(.vertical, 7)
+                            .reportsHeight(to: $floatingTopItemsHeight)
+                            .padding(.top, topInset)
                         }
                     }
             }
@@ -550,7 +557,7 @@ struct DayTimelineView: View {
                     }
                     .frame(height: TimelineLayout.totalHeight + 2 * verticalPadding)
                 }
-                .overlayRevealMargins(top: allDayRevealInset, bottom: tinyPanelRevealInset, chromeInset: topOverlayInset)
+                .overlayRevealMargins(top: floatingTopRevealInset, bottom: tinyPanelRevealInset, chromeInset: topOverlayInset)
                 .scrollIndicators(.visible),
                 scrollProxy: scrollProxy
             )
@@ -565,7 +572,7 @@ struct DayTimelineView: View {
                         compareTimelineCanvas(width: canvasWidth)
                             .frame(width: canvasWidth, height: compareCanvasHeight)
                     }
-                    .overlayRevealMargins(top: allDayRevealInset, bottom: tinyPanelRevealInset, chromeInset: topOverlayInset)
+                    .overlayRevealMargins(top: floatingTopRevealInset, bottom: tinyPanelRevealInset, chromeInset: topOverlayInset)
                     .scrollIndicators(.visible),
                     scrollProxy: scrollProxy,
                     isEnabled: allowsDateSwipe
@@ -583,9 +590,9 @@ struct DayTimelineView: View {
         return TimelineOverlayRevealPolicy.inset(overlayHeight: tinyPanelHeight, edgeSpacing: 2)
     }
 
-    private var allDayRevealInset: CGFloat {
-        guard !displayedAllDayOccurrences.isEmpty else { return 0 }
-        return TimelineOverlayRevealPolicy.inset(overlayHeight: allDayStripHeight, edgeSpacing: 0)
+    private var floatingTopRevealInset: CGFloat {
+        guard hasFloatingTopItems else { return 0 }
+        return TimelineOverlayRevealPolicy.inset(overlayHeight: floatingTopItemsHeight, edgeSpacing: 0)
     }
 
     @ViewBuilder
@@ -960,17 +967,16 @@ struct DayTimelineView: View {
 
     private var hasTopSummaryContent: Bool {
         !displayedHighImportanceMemos.isEmpty
-            || !displayedIncompleteDeadlines.isEmpty
+    }
+
+    private var hasFloatingTopItems: Bool {
+        !displayedAllDayOccurrences.isEmpty || !displayedIncompleteDeadlines.isEmpty
     }
 
     private var topSummaryCard: some View {
         VStack(alignment: .leading, spacing: 7) {
             if !displayedHighImportanceMemos.isEmpty {
                 highImportanceMemoSection
-            }
-
-            if !displayedIncompleteDeadlines.isEmpty {
-                deadlineSummaryCard
             }
         }
         .padding(.horizontal)
@@ -981,11 +987,38 @@ struct DayTimelineView: View {
         deadlineSummarySection
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
                 .stroke(.quaternary.opacity(0.7))
         }
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        .environment(\.colorScheme, floatingDeadlineBackground.calendarColorScheme ?? systemColorScheme)
+        .foregroundStyle(timelineForegroundColor(at: calendar.startOfDay(for: displayedDate)))
+    }
+
+    private var floatingDeadlineBackground: AppBackgroundChoice {
+        CalendarBackgroundPolicy.background(
+            at: calendar.startOfDay(for: displayedDate),
+            comparedTo: .now,
+            selectedBackground: selectedBackgroundChoice,
+            temporalBackground: selectedTemporalBackgroundChoice
+        )
+    }
+
+    @ViewBuilder
+    private var floatingDeadlineSummaryCard: some View {
+        #if os(macOS)
+        // Like the all-day labels, DDL controls need native mouse hits above
+        // the AppKit timeline creation surface, not only a painted overlay.
+        deadlineSummaryCard.hidden()
+            .overlay {
+                DayAllDayFloatingHost(content: deadlineSummaryCard
+                    .environment(\.colorScheme, floatingDeadlineBackground.calendarColorScheme ?? systemColorScheme))
+            }
+        #else
+        deadlineSummaryCard
+        #endif
     }
 
     private var highImportanceMemoSection: some View {
