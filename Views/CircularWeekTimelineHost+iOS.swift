@@ -103,6 +103,7 @@ final class CircularWeekTimelineContainerView: UIView,
         bodyScrollView.showsHorizontalScrollIndicator = false
         bodyScrollView.showsVerticalScrollIndicator = false
         bodyScrollView.isDirectionalLockEnabled = true
+        bodyScrollView.contentInsetAdjustmentBehavior = .never
         bodyScrollView.delegate = self
 
         addSubview(bodyScrollView)
@@ -159,6 +160,13 @@ final class CircularWeekTimelineContainerView: UIView,
             y: overlayLayout.bodyOriginY,
             width: bounds.width,
             height: overlayLayout.bodyHeight
+        )
+        // Room to scroll the first and last hour clear of the floating bands.
+        bodyScrollView.contentInset = UIEdgeInsets(
+            top: overlayLayout.bodyRevealTop,
+            left: 0,
+            bottom: overlayLayout.bodyRevealBottom,
+            right: 0
         )
         let bodyHeight = pages.map(\.bodyHeight).max() ?? 0
         bodyScrollView.contentSize = CGSize(
@@ -237,7 +245,8 @@ final class CircularWeekTimelineContainerView: UIView,
               request.id != appliedVerticalRequestID else { return }
         appliedVerticalRequestID = request.id
         let maximum = max(
-            bodyScrollView.contentSize.height - bodyScrollView.bounds.height,
+            bodyScrollView.contentSize.height - bodyScrollView.bounds.height
+                + bodyScrollView.contentInset.bottom,
             0
         )
         let target = CGPoint(

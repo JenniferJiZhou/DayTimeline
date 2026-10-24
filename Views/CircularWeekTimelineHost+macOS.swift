@@ -354,7 +354,11 @@ final class CircularWeekTimelineContainerView: NSView {
                                     height: view.bounds.height)
         }
         CATransaction.commit()
-        let newInset = topOverlayInset.map { max($0, 0) + max(headerSurfaceHeight, 0) } ?? 0
+        // The chrome inset and the room for the floating header rows share one
+        // top inset; the footer gets matching room at the bottom.
+        bodyScrollView.contentInsets.bottom = overlayLayout.bodyRevealBottom
+        let newInset = (topOverlayInset.map { max($0, 0) + max(headerSurfaceHeight, 0) } ?? 0)
+            + overlayLayout.bodyRevealTop
         if abs(newInset - bodyHeaderInset) > 0.5 {
             let logicalOffset = bodyScrollView.contentView.bounds.origin.y + bodyHeaderInset
             bodyHeaderInset = newInset

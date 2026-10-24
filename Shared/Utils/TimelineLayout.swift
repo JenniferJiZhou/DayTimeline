@@ -193,6 +193,9 @@ struct CircularWeekOverlayLayout: Equatable {
     var footerOriginY: CGFloat
     var footerHeight: CGFloat
     var headerOriginY: CGFloat = 0
+    /// Scroll room matching the header rows and footer that float over the body.
+    var bodyRevealTop: CGFloat = 0
+    var bodyRevealBottom: CGFloat = 0
 }
 
 enum CalendarChromeLayoutPolicy {
@@ -216,6 +219,7 @@ enum CircularWeekOverlayLayoutPolicy {
         let resolvedHeader = min(max(headerHeight, 0), max(container - headerOrigin, 0))
         let availableOverlayHeight = max(container - surface, 0)
         let resolvedFooter = min(max(footerHeight, 0), availableOverlayHeight)
+        let surfaceHeight = min(max(headerSurfaceHeight, 0), container)
 
         return CircularWeekOverlayLayout(
             headerHeight: resolvedHeader,
@@ -223,7 +227,9 @@ enum CircularWeekOverlayLayoutPolicy {
             bodyHeight: availableOverlayHeight,
             footerOriginY: container - resolvedFooter,
             footerHeight: resolvedFooter,
-            headerOriginY: headerOrigin
+            headerOriginY: headerOrigin,
+            bodyRevealTop: max(resolvedHeader - surfaceHeight, 0),
+            bodyRevealBottom: resolvedFooter
         )
     }
 }

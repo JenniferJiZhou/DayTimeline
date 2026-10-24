@@ -192,8 +192,10 @@ enum TimelineInteractionPolicyTests {
                 bodyOriginY: 92,
                 bodyHeight: 608,
                 footerOriginY: 640,
-                footerHeight: 60
-            )
+                footerHeight: 60,
+                bodyRevealTop: 58,
+                bodyRevealBottom: 60
+            ), "The all-day rows below the 92pt title strip and the footer both need scroll room"
         )
         assert(
             CircularWeekOverlayLayoutPolicy.layout(
@@ -208,7 +210,9 @@ enum TimelineInteractionPolicyTests {
                 bodyHeight: 700,
                 footerOriginY: 640,
                 footerHeight: 60,
-                headerOriginY: 110
+                headerOriginY: 110,
+                bodyRevealTop: 112,
+                bodyRevealBottom: 60
             ), "The actual calendar must run behind both headers, while the footer stays fixed"
         )
         assert(CalendarChromeLayoutPolicy.scrollOffset(for: 448, topInset: 148, documentHeight: 1344, viewportHeight: 700) == 300)
@@ -226,7 +230,7 @@ enum TimelineInteractionPolicyTests {
                 bodyHeight: 0,
                 footerOriginY: 40,
                 footerHeight: 0
-            )
+            ), "A header clipped to the container floats over nothing, so no room is added"
         )
 
         assert(
