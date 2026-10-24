@@ -1816,7 +1816,7 @@ private struct WeekTimelinePage: View {
                 #if os(macOS)
                 .accessibilityHint(actualSelection == nil ? "Drag to move; drop onto a different session type to link" : "")
                 #endif
-                .accessibilityLabel("\(positionedItem.item.title), \(DateFormatting.clockTime24Hour(positionedItem.item.startTime, calendar: calendar))–\(DateFormatting.clockTime24Hour(positionedItem.item.endTime, calendar: calendar))")
+                .accessibilityLabel("\(positionedItem.item.title), \(DateFormatting.sessionTimeRange(from: positionedItem.item.startTime, to: positionedItem.item.endTime, calendar: calendar))")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onSelectItem(positionedItem.item.selection) }
                 .offset(
@@ -2784,6 +2784,8 @@ private struct WeekColumnTimelineBlock: View, Equatable {
     var onTap: () -> Void
 
     @Environment(\.colorScheme) private var systemColorScheme
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         let left = lhs.positionedItem
@@ -2874,10 +2876,10 @@ private struct WeekColumnTimelineBlock: View, Equatable {
                                 .truncationMode(.tail)
 
                             if TimelineBlockPresentationPolicy.showsTime(forHeight: positionedItem.height) {
-                                Text(DateFormatting.timeRange(from: positionedItem.visibleStart, to: positionedItem.visibleEnd))
+                                Text(DateFormatting.sessionTimeRange(from: item.startTime, to: item.endTime, calendar: calendar, locale: locale))
                                     .font(AppTypography.number(.caption2))
                                     .monospacedDigit()
-                                    .lineLimit(1)
+                                    .lineLimit(positionedItem.height >= 76 ? 4 : 2)
                                     .truncationMode(.tail)
                             }
 

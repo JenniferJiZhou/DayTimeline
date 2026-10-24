@@ -45,6 +45,39 @@ enum DateFormatting {
         return "\(startTime.formatted(style)) - \(endTime.formatted(style))"
     }
 
+    /// Session labels use the original interval, even when the block is clipped to one day.
+    static func sessionTimeRange(
+        from startTime: Date,
+        to endTime: Date,
+        calendar: Calendar = .current,
+        locale: Locale = .current
+    ) -> String {
+        let timeStyle = Date.FormatStyle(
+            date: .omitted,
+            time: .shortened,
+            locale: locale,
+            calendar: calendar,
+            timeZone: calendar.timeZone
+        )
+        let dayDifference = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: startTime),
+            to: calendar.startOfDay(for: endTime)
+        ).day ?? 0
+        guard dayDifference >= 2 else {
+            return "\(startTime.formatted(timeStyle)) - \(endTime.formatted(timeStyle))"
+        }
+
+        let dateFormatter = DateFormatter()
+        dateFormatter.calendar = calendar
+        dateFormatter.timeZone = calendar.timeZone
+        dateFormatter.locale = locale
+        let startYear = calendar.dateComponents([.era, .year], from: startTime)
+        let endYear = calendar.dateComponents([.era, .year], from: endTime)
+        dateFormatter.setLocalizedDateFormatFromTemplate(startYear == endYear ? "MMMd" : "yMMMd")
+        return "\(dateFormatter.string(from: startTime)) \(startTime.formatted(timeStyle)) - \(dateFormatter.string(from: endTime)) \(endTime.formatted(timeStyle))"
+    }
+
     static func hourLabel(_ hour: Int) -> String {
         String(format: "%02d:00", hour)
     }

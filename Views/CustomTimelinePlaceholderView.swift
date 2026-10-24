@@ -1082,6 +1082,8 @@ private struct CustomDateTimelineBlock: View {
     @AppStorage(CustomAppearancePreferences.backgroundChoiceKey)
     private var backgroundChoiceRawValue = AppBackgroundChoice.system.rawValue
     @Environment(\.colorScheme) private var systemColorScheme
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
 
     private var categoryColor: Color {
         (linkedDisplayMetadata?.isProject == true ? linkedDisplayMetadata?.projectPrimaryTintColor : nil)
@@ -1116,10 +1118,10 @@ private struct CustomDateTimelineBlock: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
 
-                    Text(DateFormatting.timeRange(from: visibleStart, to: visibleEnd))
+                    Text(DateFormatting.sessionTimeRange(from: item.startTime, to: item.endTime, calendar: calendar, locale: locale))
                         .font(AppTypography.number(.caption2))
                         .monospacedDigit()
-                        .lineLimit(1)
+                        .lineLimit(availableHeight >= 76 ? 4 : 2)
                         .truncationMode(.tail)
 
                     Text(kindTitle)

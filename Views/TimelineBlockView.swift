@@ -69,6 +69,8 @@ struct TimelineBlockView: View {
     @AppStorage(CustomAppearancePreferences.backgroundChoiceKey)
     private var backgroundChoiceRawValue = AppBackgroundChoice.system.rawValue
     @Environment(\.colorScheme) private var systemColorScheme
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
 
     private var categoryColor: Color {
         primaryColorOverride ?? CategoryColor.color(
@@ -118,8 +120,9 @@ struct TimelineBlockView: View {
                                 Image(systemName: category.symbolName)
                                 Text(category.name)
                                 Text("·")
-                                Text(DateFormatting.timeRange(from: startTime, to: endTime))
+                                Text(DateFormatting.sessionTimeRange(from: startTime, to: endTime, calendar: calendar, locale: locale))
                                     .font(AppTypography.number(.caption))
+                                    .lineLimit(resolvedHeight >= 76 ? 4 : 2)
                             }
                             .font(AppTypography.text(.caption))
                             .foregroundStyle(.secondary)
