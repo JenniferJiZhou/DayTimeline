@@ -57,6 +57,8 @@ struct DayTimelineView: View {
     @State private var dragSelection: TimelineDragSelection?
     @State private var compareDragColumn: Int?
     @State private var isTinyPanelCollapsed = false
+    @State private var tinyPanelHeight: CGFloat = 0
+    @State private var allDayStripHeight: CGFloat = 0
     @State private var isShowingNewTinyTask = false
     @State private var editingTinyTask: TinyTaskEditTarget?
     @State private var duplicatingTinyTask: TinyTaskEditTarget?
@@ -136,6 +138,7 @@ struct DayTimelineView: View {
                             floatingAllDayEventsSection
                                 .padding(.horizontal)
                                 .padding(.vertical, 7)
+                                .reportsHeight(to: $allDayStripHeight)
                                 .padding(.top, topInset)
                         }
                     }
@@ -159,8 +162,9 @@ struct DayTimelineView: View {
                         store.deleteTinyTask(id: task.id)
                     }
                 )
+                .reportsHeight(to: $tinyPanelHeight)
                 .padding(.trailing, 18)
-                .padding(.bottom, 18)
+                .padding(.bottom, tinyPanelBottomSpacing)
                 }
             }
             .navigationTitle(usesCompactHeaderLayout ? "" : "Timeline")
@@ -546,7 +550,7 @@ struct DayTimelineView: View {
                     }
                     .frame(height: TimelineLayout.totalHeight + 2 * verticalPadding)
                 }
-                .calendarScrollContentInset(topOverlayInset)
+                .overlayRevealMargins(top: allDayRevealInset, bottom: tinyPanelRevealInset, chromeInset: topOverlayInset)
                 .scrollIndicators(.visible),
                 scrollProxy: scrollProxy
             )
@@ -561,13 +565,26 @@ struct DayTimelineView: View {
                         compareTimelineCanvas(width: canvasWidth)
                             .frame(width: canvasWidth, height: compareCanvasHeight)
                     }
-                    .calendarScrollContentInset(topOverlayInset)
+                    .overlayRevealMargins(top: allDayRevealInset, bottom: tinyPanelRevealInset, chromeInset: topOverlayInset)
                     .scrollIndicators(.visible),
                     scrollProxy: scrollProxy,
                     isEnabled: allowsDateSwipe
                 )
             }
         }
+    }
+
+    private var tinyPanelBottomSpacing: CGFloat { 18 }
+
+    /// Only the scroll ends move; the panels stay where they float now.
+    private var tinyPanelRevealInset: CGFloat {
+        guard actualSelection == nil else { return 0 }
+        return TimelineOverlayRevealPolicy.inset(overlayHeight: tinyPanelHeight, edgeSpacing: tinyPanelBottomSpacing)
+    }
+
+    private var allDayRevealInset: CGFloat {
+        guard !displayedAllDayOccurrences.isEmpty else { return 0 }
+        return TimelineOverlayRevealPolicy.inset(overlayHeight: allDayStripHeight, edgeSpacing: 0)
     }
 
     @ViewBuilder
@@ -2634,6 +2651,29 @@ private struct DayTinyTaskRowView: View {
 
     private var displayTitle: String {
         TinyTaskPresentation.displayTitle(for: task)
+    }
+}
+
+private extension View {
+    func reportsHeight(to height: Binding<CGFloat>) -> some View {
+        background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { height.wrappedValue = proxy.size.height }
+                    .onChange(of: proxy.size.height) { _, newHeight in height.wrappedValue = newHeight }
+            }
+        }
+    }
+
+    /// The Mac chrome inset and the reveal room share one top margin.
+    func overlayRevealMargins(top: CGFloat, bottom: CGFloat, chromeInset: CGFloat) -> some View {
+        #if os(macOS)
+        calendarScrollContentInset(chromeInset + top)
+            .contentMargins(.bottom, bottom, for: .scrollContent)
+        #else
+        contentMargins(.top, top, for: .scrollContent)
+            .contentMargins(.bottom, bottom, for: .scrollContent)
+        #endif
     }
 }
 

@@ -255,6 +255,15 @@ enum DayHeaderLayoutPolicy {
     }
 }
 
+/// Extra scroll room at one end of the timeline so its first or last slot can
+/// scroll clear of a floating panel instead of springing back beneath it.
+enum TimelineOverlayRevealPolicy {
+    static func inset(overlayHeight: CGFloat, edgeSpacing: CGFloat) -> CGFloat {
+        guard overlayHeight > 0 else { return 0 }
+        return (overlayHeight + edgeSpacing).rounded(.up)
+    }
+}
+
 struct TimelineLayout {
     static let hourHeight: CGFloat = 72
     static let hoursPerDay = 24
