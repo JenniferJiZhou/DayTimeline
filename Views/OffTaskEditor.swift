@@ -8,6 +8,7 @@ struct OffTaskEditor: View {
     let startTime: Date
     let endTime: Date
     let color: Color
+    var onSliderEditingChanged: ((Bool) -> Void)? = nil
     @State private var resizing: (source: ActualOffTask?, result: ActualOffTask?)?
     @State private var disabledDraft: ActualOffTask?
     @State private var isDisabledBySlider = false
@@ -63,6 +64,7 @@ struct OffTaskEditor: View {
 
             HStack(spacing: 10) {
                 Slider(value: intensity, in: 0...100) { Text("Drifting intensity") }
+                    onEditingChanged: { onSliderEditingChanged?($0) }
                     .labelsHidden()
                     .accessibilityValue("\(Int(intensity.wrappedValue.rounded())) percent")
                 Text("\(Int(intensity.wrappedValue.rounded()))%")
@@ -219,45 +221,56 @@ struct OffTaskEditor: View {
 struct ActualOffTaskDetailEditor: View {
     let store: CalendarStore
     let session: ActualSession
+    let sessionInteraction: TimelineSessionInteraction
     @State private var configuration: ActualOffTask?
     @State private var errorMessage: String?
     @State private var editorID = UUID()
+    @State private var isSliding = false
 
-    init(store: CalendarStore, session: ActualSession) {
+    private var duration: TimeInterval { session.endTime.timeIntervalSince(session.startTime) }
+
+    init(store: CalendarStore, session: ActualSession, sessionInteraction: TimelineSessionInteraction) {
         self.store = store
         self.session = session
+        self.sessionInteraction = sessionInteraction
         _configuration = State(initialValue: session.offTask)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             OffTaskEditor(configuration: $configuration, startTime: session.startTime,
-                endTime: session.endTime, color: CategoryColor.color(for: session.category.colorName))
+                endTime: session.endTime, color: CategoryColor.color(for: session.category.colorName),
+                onSliderEditingChanged: { editing in
+                    isSliding = editing
+                    if !editing { commit() }
+                })
                 .id(editorID)
             if let errorMessage {
                 Text(errorMessage).font(AppTypography.text(.caption)).foregroundStyle(.red)
             }
-            if configuration != session.offTask {
-                HStack {
-                    Spacer()
-                    Button("Cancel") {
-                        configuration = session.offTask; errorMessage = nil; editorID = UUID()
-                    }
-                    Button("Save") {
-                        do {
-                            try store.setActualOffTask(id: session.id, configuration: configuration)
-                            configuration = configuration?.normalized(duration: session.endTime.timeIntervalSince(session.startTime))
-                            errorMessage = nil
-                        } catch { errorMessage = error.localizedDescription }
-                    }
-                    .calendarProminentButtonStyle()
-                    .disabled(configuration?.isValid(duration: session.endTime.timeIntervalSince(session.startTime)) == false)
-                }
-            }
+        }
+        .onChange(of: configuration) { _, _ in
+            if !isSliding { commit() }
         }
         .onChange(of: session.offTask) { old, new in
             if configuration == old { configuration = new; editorID = UUID() }
         }
         .calendarControlTint()
+    }
+
+    /// Saves valid drafts as they change; the undo notice restores the previous Drifting.
+    private func commit() {
+        guard configuration != session.offTask,
+              configuration?.isValid(duration: duration) != false else { return }
+        let previous = session.offTask
+        let sessionID = session.id
+        do {
+            try store.setActualOffTask(id: sessionID, configuration: configuration)
+            configuration = configuration?.normalized(duration: duration)
+            errorMessage = nil
+            sessionInteraction.publishUndo("Drifting updated") {
+                try store.setActualOffTask(id: sessionID, configuration: previous)
+            }
+        } catch { errorMessage = error.localizedDescription }
     }
 }
