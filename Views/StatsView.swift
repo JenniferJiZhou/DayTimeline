@@ -108,7 +108,7 @@ struct StatsView: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 22)
 
-            Text(row.category.name)
+            Text(row.category.displayName)
                 .lineLimit(1)
 
             Spacer()

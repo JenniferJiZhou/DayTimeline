@@ -7,4 +7,6 @@ struct DeadlineCategory: Identifiable, Codable, Hashable {
     var colorName: String
     var sortOrder: Int
     var parentCategoryId: UUID?
+
+    var displayName: String { CategoryNameFormatting.displayName(name) }
 }

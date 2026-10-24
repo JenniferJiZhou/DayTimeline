@@ -176,7 +176,7 @@ struct TimelineItemDetailView: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(detail.title)
+                        Text(CategoryNameFormatting.title(detail.title, categoryName: detail.categoryName))
                             .font(AppTypography.text(.title2, weight: .semibold))
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -335,7 +335,7 @@ struct TimelineItemDetailView: View {
                     .background(.quaternary, in: Capsule())
             }
 
-            Text(plan.title)
+            Text(CategoryNameFormatting.title(plan.title, categoryName: plan.categoryName))
                 .font(AppTypography.text(.subheadline, weight: .semibold))
                 .lineLimit(2)
 
@@ -374,7 +374,7 @@ struct TimelineItemDetailView: View {
                 .fill(CategoryColor.color(for: colorName))
                 .frame(width: 7, height: 7)
 
-            Text(name)
+            Text(CategoryNameFormatting.displayName(name))
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
@@ -383,7 +383,7 @@ struct TimelineItemDetailView: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(.quaternary.opacity(0.6), in: Capsule())
-        .accessibilityLabel("Category \(name)")
+        .accessibilityLabel("Category \(CategoryNameFormatting.displayName(name))")
     }
 
     private func formattedDateTime(_ date: Date, includeYear: Bool) -> String {
@@ -770,7 +770,7 @@ struct TimelineItemDetailView: View {
 
     private func linkedPlanMetadataText(_ plan: TimelineLinkedPlan) -> String? {
         let values = [
-            plan.categoryName,
+            plan.categoryName.map(CategoryNameFormatting.displayName),
             plan.locationName,
         ]
         .compactMap { value -> String? in
@@ -798,12 +798,12 @@ struct TimelineItemDetailView: View {
             rawValues = [
                 workingOn.kind.linkDisplayLabel,
                 dateText,
-                workingOn.categoryName,
+                workingOn.categoryName.map(CategoryNameFormatting.displayName),
             ]
         } else {
             rawValues = [
                 workingOn.kind.linkDisplayLabel,
-                workingOn.categoryName,
+                workingOn.categoryName.map(CategoryNameFormatting.displayName),
                 dateText,
             ]
         }

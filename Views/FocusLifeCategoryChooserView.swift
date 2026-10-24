@@ -91,7 +91,7 @@ struct FocusLifeCategoryChooserView: View {
                             .foregroundStyle(color(for: category.colorName))
                             .frame(width: 24)
 
-                        Text(category.name)
+                        Text(category.displayName)
                             .foregroundStyle(.primary)
                             .lineLimit(1)
 

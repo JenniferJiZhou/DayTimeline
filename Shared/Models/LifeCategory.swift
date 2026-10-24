@@ -7,6 +7,8 @@ struct LifeCategory: Identifiable, Codable, Hashable {
     var colorName: String
     var sortOrder: Int
     var parentColorName: String? = nil
+
+    var displayName: String { CategoryNameFormatting.displayName(name) }
 }
 
 enum LifeCategoryHierarchyPolicy {

@@ -263,7 +263,7 @@ private struct AppearanceLabPaletteView: View {
                     HStack {
                         Image(systemName: category.symbolName).frame(width: 24)
                         VStack(alignment: .leading) {
-                            Text(category.name)
+                            Text(CategoryNameFormatting.displayName(category.name))
                             if let parent = palette.categories.first(where: { $0.id == category.parentID }) {
                                 Text(parent.name).font(.caption).foregroundStyle(.secondary)
                             }
@@ -272,7 +272,7 @@ private struct AppearanceLabPaletteView: View {
                         ForEach(palette.surfaces, id: \.rawValue) { surface in
                             Circle().fill(palette.categoryColor(category.colorName, on: surface, scheme: colorScheme))
                                 .frame(width: 22, height: 22)
-                                .accessibilityLabel("\(category.name) on \(surface.displayName)")
+                                .accessibilityLabel("\(CategoryNameFormatting.displayName(category.name)) on \(surface.displayName)")
                         }
                     }
                 }

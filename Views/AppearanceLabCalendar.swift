@@ -64,7 +64,7 @@ struct AppearanceLabCalendar: View {
                 List {
                     Section {
                         Text(item.title).font(.title3)
-                        Label(item.category.name, systemImage: item.category.symbolName)
+                        Label(item.category.displayName, systemImage: item.category.symbolName)
                         Text(DateFormatting.timeRange(from: item.startTime, to: item.endTime))
                         Text(item.kind == .actualSession ? "Actual session" : "Planned event")
                         if let location = item.locationName, !location.isEmpty { Text(location) }
@@ -265,7 +265,7 @@ private struct AppearanceLabEventCard: View {
                     Text(item.title).font(AppTypography.text(.caption, weight: .semibold))
                         .lineLimit(height < 56 ? 1 : 2)
                     if height >= 56 {
-                        Text(category?.name ?? item.category.name).font(AppTypography.text(.caption2)).lineLimit(1)
+                        Text(category.map { CategoryNameFormatting.displayName($0.name) } ?? item.category.displayName).font(AppTypography.text(.caption2)).lineLimit(1)
                         Text(DateFormatting.timeRange(from: item.startTime, to: item.endTime))
                             .font(AppTypography.number(.caption2)).lineLimit(1)
                     }

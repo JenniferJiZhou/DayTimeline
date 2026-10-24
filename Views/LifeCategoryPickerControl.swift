@@ -30,7 +30,7 @@ struct LifeCategoryPickerControl: View {
                         .foregroundStyle(color(for: selectedCategory.colorName))
                         .frame(width: 22)
 
-                    Text(selectedCategory.name)
+                    Text(selectedCategory.displayName)
                         .lineLimit(1)
                 } else {
                     Image(systemName: "tag")
@@ -244,7 +244,7 @@ private struct LifeCategoryPickerSheet: View {
                             .foregroundStyle(color(for: category.colorName))
                             .frame(width: 22)
 
-                        Text(category.name)
+                        Text(category.displayName)
                             .foregroundStyle(.primary)
 
                         Spacer()

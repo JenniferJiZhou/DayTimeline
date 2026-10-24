@@ -988,7 +988,7 @@ private struct TaskLifeCategoryChooserView: View {
                 HStack(spacing: 10) {
                     categoryIcon(for: category)
 
-                    Text(displayName(for: category))
+                    Text(CategoryNameFormatting.displayName(displayName(for: category)))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
 

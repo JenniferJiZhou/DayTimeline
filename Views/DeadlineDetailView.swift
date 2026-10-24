@@ -154,7 +154,7 @@ struct DeadlineDetailView: View {
                 .fill(categoryColor(category.colorName))
                 .frame(width: 7, height: 7)
 
-            Text(category.name)
+            Text(category.displayName)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
@@ -163,7 +163,7 @@ struct DeadlineDetailView: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(.quaternary.opacity(0.6), in: Capsule())
-        .accessibilityLabel("Category \(category.name)")
+        .accessibilityLabel("Category \(category.displayName)")
     }
 
     private func categoryColor(_ colorName: String) -> Color {

@@ -1315,7 +1315,7 @@ struct DayTimelineView: View {
             .timelineSessionDrag(layoutItem.displayItem.sessionReference, interaction: sessionInteraction, day: displayedDate, originY: layoutItem.y, visibleStart: max(layoutItem.displayItem.startTime, calendar.startOfDay(for: displayedDate)), hourHeight: TimelineLayout.hourHeight, calendar: calendar, isEnabled: actualSelection == nil, onTap: tapAction)
             .overlay { ActualSelectionMark(selection: actualSelection, actualID: layoutItem.displayItem.sourceID) }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(layoutItem.displayItem.title), \(DateFormatting.sessionTimeRange(from: layoutItem.displayItem.startTime, to: layoutItem.displayItem.endTime, calendar: calendar))")
+            .accessibilityLabel("\(CategoryNameFormatting.title(layoutItem.displayItem.title, categoryName: layoutItem.displayItem.category.name)), \(DateFormatting.sessionTimeRange(from: layoutItem.displayItem.startTime, to: layoutItem.displayItem.endTime, calendar: calendar))")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { tapAction?() }
             .offset(x: contentX + xOffset, y: verticalPadding + layoutItem.y)
@@ -1399,7 +1399,7 @@ struct DayTimelineView: View {
             .frame(width: blockWidth, height: hitTargetHeight, alignment: .top)
             .timelineSessionDrag(comparisonSessionReference(for: layoutItem.displayItem, selection: comparisonItem?.selection), interaction: sessionInteraction, day: displayedDate, originY: layoutItem.y, visibleStart: max(layoutItem.displayItem.startTime, calendar.startOfDay(for: displayedDate)), hourHeight: TimelineLayout.hourHeight, calendar: calendar, onTap: { if let selection = comparisonItem?.selection { selectTimelineItem(selection) } })
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(layoutItem.displayItem.title), \(DateFormatting.sessionTimeRange(from: layoutItem.displayItem.startTime, to: layoutItem.displayItem.endTime, calendar: calendar))")
+            .accessibilityLabel("\(CategoryNameFormatting.title(layoutItem.displayItem.title, categoryName: layoutItem.displayItem.category.name)), \(DateFormatting.sessionTimeRange(from: layoutItem.displayItem.startTime, to: layoutItem.displayItem.endTime, calendar: calendar))")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction {
                 if let selection = comparisonItem?.selection { selectTimelineItem(selection) }
@@ -1982,7 +1982,7 @@ struct DayTimelineView: View {
 
     private func runningTimerTitle(for timer: PersistedActiveTimer) -> String {
         if let title = nonEmptyString(timer.title) {
-            return title
+            return CategoryNameFormatting.title(title, categoryName: timer.categoryName)
         }
 
         if let linkedTitle = linkedDisplayMetadata(for: timer).flatMap({ metadata in
@@ -1992,7 +1992,7 @@ struct DayTimelineView: View {
         }
 
         if let categoryName = nonEmptyString(category(for: timer).name) {
-            return categoryName
+            return CategoryNameFormatting.displayName(categoryName)
         }
 
         return timer.mode == .focus ? "Focus Timer" : "Regular Timer"

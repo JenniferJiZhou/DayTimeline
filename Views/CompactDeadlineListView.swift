@@ -248,7 +248,7 @@ struct CompactDeadlineListView: View {
 
                     if showsMetadata {
                         HStack(spacing: 6) {
-                            Text(deadline.category.name)
+                            Text(deadline.category.displayName)
                             Text(DateFormatting.clockTime24Hour(deadline.dueDate))
                                 .font(AppTypography.number(.caption))
                                 .monospacedDigit()

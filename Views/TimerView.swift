@@ -522,11 +522,11 @@ private struct FocusItemDetailView: View {
                 )
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(item.title)
+                Text(CategoryNameFormatting.title(item.title, categoryName: item.categoryName))
                     .font(AppTypography.text(.title2, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(item.categoryName)
+                Text(CategoryNameFormatting.displayName(item.categoryName))
                     .font(AppTypography.text(.subheadline))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -697,7 +697,7 @@ private struct FocusItemDetailView: View {
 
         if let categoryName = selection.categoryName?.trimmingCharacters(in: .whitespacesAndNewlines),
            !categoryName.isEmpty {
-            parts.append(categoryName)
+            parts.append(CategoryNameFormatting.displayName(categoryName))
         }
 
         if let date = selection.deadlineOccurrenceDueDate ?? selection.date {

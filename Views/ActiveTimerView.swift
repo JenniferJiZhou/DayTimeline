@@ -138,7 +138,8 @@ struct ActiveTimerView: View {
     }
 
     private var trimmedTitle: String {
-        timer.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        CategoryNameFormatting.title(timer.title, categoryName: timer.categoryName)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var titleFont: Font {

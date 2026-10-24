@@ -109,7 +109,7 @@ struct TimelineBlockView: View {
             HStack(spacing: 0) {
                 if contentStyle != .minimal {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
+                        Text(CategoryNameFormatting.title(title, categoryName: category.name))
                             .font(contentStyle == .compact
                                 ? AppTypography.text(.caption, weight: .semibold)
                                 : AppTypography.text(.subheadline, weight: .semibold))
@@ -118,7 +118,7 @@ struct TimelineBlockView: View {
                         if TimelineBlockPresentationPolicy.showsTime(forHeight: resolvedHeight) {
                             HStack(spacing: 5) {
                                 Image(systemName: category.symbolName)
-                                Text(category.name)
+                                Text(category.displayName)
                                 Text("·")
                                 Text(DateFormatting.sessionTimeRange(from: startTime, to: endTime, calendar: calendar, locale: locale))
                                     .font(AppTypography.number(.caption))
@@ -235,7 +235,7 @@ struct AllDayScheduledEventRowView: View {
             Image(systemName: category.symbolName)
                 .font(.caption2.weight(.semibold))
 
-            Text(title)
+            Text(CategoryNameFormatting.title(title, categoryName: category.name))
                 .font(AppTypography.text(.caption, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -255,7 +255,7 @@ struct AllDayScheduledEventRowView: View {
                 onTap?()
             }
         })
-        .accessibilityLabel("All-day event \(title)")
+        .accessibilityLabel("All-day event \(CategoryNameFormatting.title(title, categoryName: category.name))")
     }
 }
 

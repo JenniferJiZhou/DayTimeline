@@ -33,6 +33,8 @@
 		LCF000000000000000000004 /* OFL-LongCang.txt in Resources */ = {isa = PBXBuildFile; fileRef = LCF000000000000000000012 /* OFL-LongCang.txt */; };
 		A10000000000000000000001 /* DayTimelineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* DayTimelineApp.swift */; };
 		A10000000000000000000002 /* LifeCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* LifeCategory.swift */; };
+		CNA100000000000000000001 /* CategoryNameFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = CNA200000000000000000001 /* CategoryNameFormatting.swift */; };
+		CNA100000000000000000002 /* CategoryNameFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = CNA200000000000000000001 /* CategoryNameFormatting.swift */; };
 		APA000000000000000000001 /* AppAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = APB000000000000000000001 /* AppAppearance.swift */; };
 		ATY000000000000000000001 /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = ATY000000000000000000002 /* AppTypography.swift */; };
 		ATY000000000000000000003 /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = ATY000000000000000000002 /* AppTypography.swift */; };
@@ -265,6 +267,7 @@
 		ACB000000000000000000005 /* AppCaptureInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCaptureInboxView.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* DayTimelineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimelineApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* LifeCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeCategory.swift; sourceTree = "<group>"; };
+		CNA200000000000000000001 /* CategoryNameFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryNameFormatting.swift; sourceTree = "<group>"; };
 		APB000000000000000000001 /* AppAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAppearance.swift; sourceTree = "<group>"; };
 		ATY000000000000000000002 /* AppTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTypography.swift; sourceTree = "<group>"; };
 		CMB000000000000000000001 /* CustomAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomAppearance.swift; sourceTree = "<group>"; };
@@ -555,6 +558,7 @@
 				AFA220000000000000000004 /* LiveActivityRequestGate.swift */,
 				STF000000000000000000002 /* ScreenTimeContinuousUseCoordinator.swift */,
 				LBB000000000000000000001 /* TimerActivityAttributes.swift */,
+				CNA200000000000000000001 /* CategoryNameFormatting.swift */,
 				LBB000000000000000000002 /* TimerLiveActivityIntents.swift */,
 				LBB000000000000000000003 /* TimerLiveActivityManager.swift */,
 			);
@@ -942,6 +946,7 @@
 				EAB100000000000000000003 /* AppearanceLabView.swift in Sources */,
 				EAB100000000000000000004 /* AppearanceLabCalendar.swift in Sources */,
 				A10000000000000000000002 /* LifeCategory.swift in Sources */,
+				CNA100000000000000000001 /* CategoryNameFormatting.swift in Sources */,
 				TLP000000000000000000001 /* TimelineBlockPresentationPolicy.swift in Sources */,
 				SFP000000000000000000001 /* SharedFocusSessionPolicy.swift in Sources */,
 				FCP000000000000000000001 /* FocusTimerCompletionPolicy.swift in Sources */,
@@ -1076,6 +1081,7 @@
 				LAA000000000000000000004 /* TimerLiveActivityBundle.swift in Sources */,
 				LAA000000000000000000005 /* TimerLiveActivityWidget.swift in Sources */,
 				LAA000000000000000000006 /* TimerActivityAttributes.swift in Sources */,
+				CNA100000000000000000002 /* CategoryNameFormatting.swift in Sources */,
 				LAA000000000000000000007 /* TimerLiveActivityIntents.swift in Sources */,
 				LCA000000000000000000002 /* AppCaptureActivityAttributes.swift in Sources */,
 				LCA000000000000000000004 /* AppCaptureLiveActivityIntents.swift in Sources */,

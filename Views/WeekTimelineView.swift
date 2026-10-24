@@ -1030,12 +1030,12 @@ struct WeekTimelineView: View {
                 .frame(width: 56, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title)
+                Text(CategoryNameFormatting.title(item.title, categoryName: item.category.name))
                     .font(AppTypography.text(.subheadline, weight: .medium))
                     .lineLimit(1)
 
                 HStack(spacing: 6) {
-                    Text(item.category.name)
+                    Text(item.category.displayName)
 
                     Text(item.kind.title)
                         .padding(.horizontal, 6)
@@ -1816,7 +1816,7 @@ private struct WeekTimelinePage: View {
                 #if os(macOS)
                 .accessibilityHint(actualSelection == nil ? "Drag to move; drop onto a different session type to link" : "")
                 #endif
-                .accessibilityLabel("\(positionedItem.item.title), \(DateFormatting.sessionTimeRange(from: positionedItem.item.startTime, to: positionedItem.item.endTime, calendar: calendar))")
+                .accessibilityLabel("\(CategoryNameFormatting.title(positionedItem.item.title, categoryName: positionedItem.item.category.name)), \(DateFormatting.sessionTimeRange(from: positionedItem.item.startTime, to: positionedItem.item.endTime, calendar: calendar))")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onSelectItem(positionedItem.item.selection) }
                 .offset(
@@ -2866,7 +2866,7 @@ private struct WeekColumnTimelineBlock: View, Equatable {
                     Group {
                         if showsContent {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
+                            Text(CategoryNameFormatting.title(item.title, categoryName: item.category.name))
                                 .font(AppTypography.text(.caption, weight: .semibold))
                                 .lineLimit(
                                     TimelineBlockPresentationPolicy.titleLineLimit(

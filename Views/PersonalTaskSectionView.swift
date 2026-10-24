@@ -263,7 +263,7 @@ struct PersonalTaskSectionView: View {
         if kind == .growth {
             if let categoryName = item.categoryName?.trimmingCharacters(in: .whitespacesAndNewlines),
                !categoryName.isEmpty {
-                return categoryName
+                return CategoryNameFormatting.displayName(categoryName)
             }
         }
 

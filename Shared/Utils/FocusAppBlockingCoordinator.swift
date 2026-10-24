@@ -119,7 +119,7 @@ enum FocusAppBlockingCoordinator {
         let endDate = now.addingTimeInterval(remainingSeconds)
         Task {
             await LocalNotificationService.replaceFocusTimerCompletionNotification(
-                title: timer.title,
+                title: CategoryNameFormatting.title(timer.title, categoryName: timer.categoryName),
                 at: endDate
             )
         }

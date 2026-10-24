@@ -66,7 +66,7 @@ struct MatrixItemDetailView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 LabeledContent("Row", value: rowName)
-                LabeledContent("Category", value: categoryName)
+                LabeledContent("Category", value: CategoryNameFormatting.displayName(categoryName))
                 LabeledContent("Period", value: periodTitle)
             }
             .font(AppTypography.text(.callout))

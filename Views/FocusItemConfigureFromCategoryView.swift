@@ -49,7 +49,10 @@ struct FocusItemConfigureFromCategoryView: View {
                                 .fill(primaryColor.opacity(0.14))
                         )
 
-                    TextField("What are you focusing on?", text: $title)
+                    TextField("What are you focusing on?", text: Binding(
+                        get: { CategoryNameFormatting.title(title, categoryName: selectedCategory.name) },
+                        set: { title = $0 }
+                    ))
                         .textFieldStyle(.roundedBorder)
                 }
 

@@ -49,7 +49,10 @@ struct TimerCompletionView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    TextField("Title", text: $title)
+                    TextField("Title", text: Binding(
+                        get: { CategoryNameFormatting.title(title, categoryName: selectedCategory?.name) },
+                        set: { title = $0 }
+                    ))
                         .font(AppTypography.text(.title2, weight: .semibold))
                         .textFieldStyle(.roundedBorder)
 

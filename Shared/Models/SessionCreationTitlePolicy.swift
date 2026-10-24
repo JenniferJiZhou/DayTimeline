@@ -19,6 +19,6 @@ enum SessionCreationTitlePolicy {
         }
 
         let suggestion = resolvedTitle(enteredTitle: "", categoryName: categoryName)
-        return suggestion.isEmpty ? "Title" : suggestion
+        return suggestion.isEmpty ? "Title" : CategoryNameFormatting.displayName(suggestion)
     }
 }

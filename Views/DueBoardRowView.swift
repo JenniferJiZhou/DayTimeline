@@ -34,7 +34,7 @@ struct DueBoardRowView: View {
                                 .fill(categoryColor(deadline.category.colorName))
                                 .frame(width: 6, height: 6)
 
-                            Text(deadline.category.name)
+                            Text(deadline.category.displayName)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         }

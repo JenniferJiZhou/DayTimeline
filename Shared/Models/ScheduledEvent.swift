@@ -61,7 +61,7 @@ extension LinkedTimeBlockItemSelection {
         self.kind = kind
         self.id = id
         title = titleSnapshot
-        subtitle = categoryNameSnapshot
+        subtitle = categoryNameSnapshot.map(CategoryNameFormatting.displayName)
         categoryName = categoryNameSnapshot
         date = dateSnapshot
         self.deadlineOccurrenceDueDate = deadlineOccurrenceDueDate

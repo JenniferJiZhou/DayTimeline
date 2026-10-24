@@ -60,7 +60,7 @@ struct AppCaptureInboxView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("These captures will become normal Actual Sessions in \(selectedCategory?.name ?? "the selected category").")
+            Text("These captures will become normal Actual Sessions in \(selectedCategory?.displayName ?? "the selected category").")
         }
         .confirmationDialog(
             "Delete \(reviewSessions.count) Review Session\(reviewSessions.count == 1 ? "" : "s")?",
@@ -123,7 +123,7 @@ struct AppCaptureInboxView: View {
             Picker("Timeline Category", selection: $selectedCategoryID) {
                 Text("Choose").tag(UUID?.none)
                 ForEach(sortedCategories) { category in
-                    Label(category.name, systemImage: category.symbolName)
+                    Label(category.displayName, systemImage: category.symbolName)
                         .tag(Optional(category.id))
                 }
             }

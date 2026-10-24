@@ -1415,12 +1415,12 @@ private struct CompactPhoneTimerBar: View {
     private var displayTitle: String {
         let title = timer.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty {
-            return title
+            return CategoryNameFormatting.title(title, categoryName: timer.categoryName)
         }
 
         if let categoryName = timer.categoryName?.trimmingCharacters(in: .whitespacesAndNewlines),
            !categoryName.isEmpty {
-            return categoryName
+            return CategoryNameFormatting.displayName(categoryName)
         }
 
         return timer.mode == .focus ? "Focus" : "Timer"
@@ -1573,7 +1573,8 @@ private struct RegularTimerCompactBar: View {
     }
 
     private func trimmedTitle(for timer: PersistedActiveTimer) -> String {
-        timer.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        CategoryNameFormatting.title(timer.title, categoryName: timer.categoryName)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func pauseButtonTitle(for timer: PersistedActiveTimer) -> String {
@@ -1744,11 +1745,11 @@ private struct FocusTimerMiniBar: View {
 
     private func title(for timer: PersistedActiveTimer) -> String {
         if let title = nonEmptyString(timer.title) {
-            return title
+            return CategoryNameFormatting.title(title, categoryName: timer.categoryName)
         }
 
         if let categoryName = nonEmptyString(timer.categoryName) {
-            return categoryName
+            return CategoryNameFormatting.displayName(categoryName)
         }
 
         return "Focus Timer"

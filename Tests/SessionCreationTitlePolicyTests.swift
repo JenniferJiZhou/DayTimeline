@@ -42,12 +42,12 @@ enum SessionCreationTitlePolicyTests {
         // Ignoring focus or whitespace would expose a suggestion while typing or lose it after blur.
         let placeholderCases: [(String, String?, Bool, String?, String)] = [
             ("", "Health", false, "Health", "unfocused empty field suggests selected category"),
-            (" \n\t", "Work / Research", false, "Work / Research", "unfocused whitespace field suggests selected category label"),
+            (" \n\t", "Work / Research", false, "Research", "unfocused whitespace field suggests selected subcategory"),
             ("", "Health", true, nil, "focus hides category suggestion"),
             (" \n\t", "Health", true, nil, "focus hides suggestion for whitespace input"),
             ("", "Health", false, "Health", "blur restores category suggestion"),
-            ("", "Work / Reading", false, "Work / Reading", "first category determines fallback"),
-            ("", "Work / Writing", false, "Work / Writing", "changed category updates fallback"),
+            ("", "Work / Reading", false, "Reading", "first category determines fallback"),
+            ("", "Work / Writing", false, "Writing", "changed category updates fallback"),
             ("User title", "Health", false, nil, "typed title hides suggestion after blur"),
             ("Prepare proposal", "Work / Research", false, nil, "linked title hides suggestion"),
             ("", nil, false, "Title", "missing category retains generic title hint"),

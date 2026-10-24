@@ -53,7 +53,7 @@ private struct AppCaptureLockScreenView: View {
                     Text(context.attributes.title)
                         .font(AppTypography.text(.title3, weight: .semibold))
                         .lineLimit(1)
-                    Text(context.attributes.categoryName)
+                    Text(CategoryNameFormatting.displayName(context.attributes.categoryName))
                         .font(AppTypography.text(.caption))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

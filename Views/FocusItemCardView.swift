@@ -22,7 +22,7 @@ struct FocusItemCardView: View {
                         )
 
                     VStack(alignment: .leading, spacing: 7) {
-                        Text(item.title)
+                        Text(CategoryNameFormatting.title(item.title, categoryName: item.categoryName))
                             .font(AppTypography.text(.headline))
                             .foregroundStyle(.primary)
                             .lineLimit(1)

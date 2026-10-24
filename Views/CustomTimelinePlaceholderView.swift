@@ -1113,7 +1113,7 @@ private struct CustomDateTimelineBlock: View {
                     .frame(width: 7)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title)
+                    Text(CategoryNameFormatting.title(item.title, categoryName: item.category.name))
                         .font(AppTypography.text(.caption, weight: .semibold))
                         .lineLimit(1)
                         .truncationMode(.tail)

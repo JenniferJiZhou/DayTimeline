@@ -122,7 +122,7 @@ struct AppCaptureLabView: View {
             Picker("Timeline Category", selection: $selectedCategoryID) {
                 Text("Choose a category").tag(UUID?.none)
                 ForEach(store.categories.sorted { $0.sortOrder < $1.sortOrder }) { category in
-                    Label(category.name, systemImage: category.symbolName)
+                    Label(category.displayName, systemImage: category.symbolName)
                         .tag(Optional(category.id))
                 }
             }
@@ -468,7 +468,7 @@ struct AppCaptureReviewView: View {
                 Picker("Life Category", selection: $categoryID) {
                     Text("Choose a category").tag(UUID?.none)
                     ForEach(store.categories.sorted { $0.sortOrder < $1.sortOrder }) { category in
-                        Label(category.name, systemImage: category.symbolName)
+                        Label(category.displayName, systemImage: category.symbolName)
                             .tag(Optional(category.id))
                     }
                 }

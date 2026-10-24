@@ -291,13 +291,13 @@ struct QuickCalendarPanelView: View {
                         .frame(width: 92, alignment: .leading)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
+                        Text(CategoryNameFormatting.title(item.title, categoryName: item.category.name))
                             .font(AppTypography.text(.subheadline, weight: .medium))
                             .lineLimit(1)
                             .truncationMode(.tail)
 
                         HStack(spacing: 6) {
-                            Text(item.category.name)
+                            Text(item.category.displayName)
 
                             Text(item.kind.title)
                                 .padding(.horizontal, 5)

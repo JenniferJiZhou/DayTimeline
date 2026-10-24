@@ -225,7 +225,7 @@ struct PersonalTaskDetailView: View {
             var parts: [String] = []
             if let categoryName = item.categoryName?.trimmingCharacters(in: .whitespacesAndNewlines),
                !categoryName.isEmpty {
-                parts.append(categoryName)
+                parts.append(CategoryNameFormatting.displayName(categoryName))
             }
 
             if let targetDate = item.targetDate {

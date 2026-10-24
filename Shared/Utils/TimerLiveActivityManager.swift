@@ -156,7 +156,7 @@ enum TimerLiveActivityManager {
         ] {
             if let candidate,
                !candidate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return candidate
+                return CategoryNameFormatting.title(candidate, categoryName: timer.categoryName)
             }
         }
 

@@ -406,7 +406,7 @@ struct LinkTaskProjectChooserView: View {
 
     private func dueSubtitle(for deadline: DeadlineItem) -> String {
         [
-            deadline.category.name,
+            deadline.category.displayName,
             dueDateLabel(for: deadline.dueDate),
         ]
         .joined(separator: " · ")
@@ -420,7 +420,7 @@ struct LinkTaskProjectChooserView: View {
         var parts: [String] = []
 
         if let categoryName {
-            parts.append(categoryName)
+            parts.append(CategoryNameFormatting.displayName(categoryName))
         }
 
         if let targetDate = item.targetDate {
