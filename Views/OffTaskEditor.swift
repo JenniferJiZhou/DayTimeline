@@ -221,7 +221,6 @@ struct OffTaskEditor: View {
 struct ActualOffTaskDetailEditor: View {
     let store: CalendarStore
     let session: ActualSession
-    let sessionInteraction: TimelineSessionInteraction
     @State private var configuration: ActualOffTask?
     @State private var errorMessage: String?
     @State private var editorID = UUID()
@@ -229,10 +228,9 @@ struct ActualOffTaskDetailEditor: View {
 
     private var duration: TimeInterval { session.endTime.timeIntervalSince(session.startTime) }
 
-    init(store: CalendarStore, session: ActualSession, sessionInteraction: TimelineSessionInteraction) {
+    init(store: CalendarStore, session: ActualSession) {
         self.store = store
         self.session = session
-        self.sessionInteraction = sessionInteraction
         _configuration = State(initialValue: session.offTask)
     }
 
@@ -258,19 +256,14 @@ struct ActualOffTaskDetailEditor: View {
         .calendarControlTint()
     }
 
-    /// Saves valid drafts as they change; the undo notice restores the previous Drifting.
+    /// Saves valid drafts as they change.
     private func commit() {
         guard configuration != session.offTask,
               configuration?.isValid(duration: duration) != false else { return }
-        let previous = session.offTask
-        let sessionID = session.id
         do {
-            try store.setActualOffTask(id: sessionID, configuration: configuration)
+            try store.setActualOffTask(id: session.id, configuration: configuration)
             configuration = configuration?.normalized(duration: duration)
             errorMessage = nil
-            sessionInteraction.publishUndo("Drifting updated") {
-                try store.setActualOffTask(id: sessionID, configuration: previous)
-            }
         } catch { errorMessage = error.localizedDescription }
     }
 }

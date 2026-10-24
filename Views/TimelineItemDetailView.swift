@@ -239,7 +239,7 @@ struct TimelineItemDetailView: View {
             }
 
             if case let .actualSession(id) = item, let session = store.actualSession(id: id) {
-                ActualOffTaskDetailEditor(store: store, session: session, sessionInteraction: sessionInteraction)
+                ActualOffTaskDetailEditor(store: store, session: session)
                     .id(session.id)
             }
 
