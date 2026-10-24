@@ -576,10 +576,11 @@ struct DayTimelineView: View {
 
     private var tinyPanelBottomSpacing: CGFloat { 18 }
 
-    /// Only the scroll ends move; the panels stay where they float now.
+    /// Only the scroll ends move; the panels stay where they float now. The
+    /// last slot stops a hair above the panel rather than against its edge.
     private var tinyPanelRevealInset: CGFloat {
         guard actualSelection == nil else { return 0 }
-        return TimelineOverlayRevealPolicy.inset(overlayHeight: tinyPanelHeight, edgeSpacing: tinyPanelBottomSpacing)
+        return TimelineOverlayRevealPolicy.inset(overlayHeight: tinyPanelHeight, edgeSpacing: 2)
     }
 
     private var allDayRevealInset: CGFloat {
